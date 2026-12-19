@@ -18,16 +18,22 @@ public:
     void PlayGather(bool First);
     UTextureRenderTarget2D* Inspect(FName Id,bool Character,float Step);
     void HideInspection();
+    void HideItemInspection();
 
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Held;
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> Arms;
     UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Outfit;
     UPROPERTY() TObjectPtr<USceneCaptureComponent2D> Camera;
+    UPROPERTY() TObjectPtr<USceneCaptureComponent2D> PersonCamera;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> PersonDisplay;
+    UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> PersonOutfit;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Display;
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> ItemTarget;
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> PersonTarget;
     UPROPERTY() TObjectPtr<class UPointLightComponent> Fill;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Rim;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> PersonFill;
     UPROPERTY() TMap<FName,TObjectPtr<class UAnimSequence>> Motions;
     FName BodyMotion, ArmMotion, PreviousGait;
     bool BodyBusy=false, ArmBusy=false;

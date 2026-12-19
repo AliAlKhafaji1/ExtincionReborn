@@ -204,10 +204,90 @@ void UEREquipmentView::PlayGather(bool First)
     }
 }
 
-void UEREquipmentView::HideInspection()
+namespace ERInspection
+{
+    UPointLightComponent* MakeLight(AActor* Owner,bool Character)
+    {
+        auto* Light=NewObject<UPointLightComponent>(Owner);
+        Light->SetupAttachment(Owner->GetRootComponent());
+        Light->SetMobility(EComponentMobility::Movable);
+        // Channels one and two are reserved for these inspection components.
+        Light->SetLightingChannels(false,Character,!Character);
+        Light->SetCastShadows(false);
+        Light->SetIndirectLightingIntensity(0.f);
+        Light->SetVisibility(false);
+        Light->RegisterComponent();
+        return Light;
+    }
+
+    USkeletalMeshComponent* CopyPose(AActor* Owner,USkeletalMeshComponent* Source,USkeletalMeshComponent* Leader)
+    {
+        auto* Copy=ERVisuals::Part<USkeletalMeshComponent>(Owner,Source);
+        Copy->SetSkeletalMesh(Source->GetSkeletalMeshAsset());
+        for (int32 I=0;I<Source->GetNumMaterials();++I)
+            Copy->SetMaterial(I,Source->GetMaterial(I));
+        Copy->SetLeaderPoseComponent(Leader);
+        Copy->SetOwnerNoSee(false);
+        Copy->SetOnlyOwnerSee(false);
+        Copy->SetVisibleInSceneCaptureOnly(true);
+        Copy->SetCastShadow(false);
+        Copy->SetLightingChannels(true,true,false);
+        Copy->PrestreamTextures(8.f,true);
+        return Copy;
+    }
+
+    double FitDistance(const FVector& Extent,const FVector& View,const FVector& Right,const FVector& Up,double HalfWidth)
+    {
+        // A camera must contain each of the eight corners, including the depth of the closest corner.
+        double Distance=15.;
+        for (int32 X : {-1,1}) for (int32 Y : {-1,1}) for (int32 Z : {-1,1})
+        {
+            const FVector Corner=Extent*FVector(X,Y,Z);
+            const double Width=FMath::Max(FMath::Abs(Corner|Right),FMath::Abs(Corner|Up));
+            Distance=FMath::Max(Distance,(Corner|View)+FMath::Max(12.,Width/HalfWidth));
+        }
+        return Distance;
+    }
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERInspectionFit,"ExtinctionReborn.H1.InspectionFit",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FERInspectionFit::RunTest(const FString&)
+{
+    const FVector Extent(16,60,100);
+    const double HalfWidth=.28;
+    for (const float Yaw : {0.f,45.f,90.f,180.f,270.f})
+    {
+        const FVector View=FRotator(10,Yaw,0).Vector();
+        const FRotationMatrix Axes((-View).Rotation());
+        const FVector Right=Axes.GetUnitAxis(EAxis::Y),Up=Axes.GetUnitAxis(EAxis::Z);
+        const double Distance=ERInspection::FitDistance(Extent,View,Right,Up,HalfWidth);
+        for (int32 X : {-1,1}) for (int32 Y : {-1,1}) for (int32 Z : {-1,1})
+        {
+            const FVector Corner=Extent*FVector(X,Y,Z);
+            const double Depth=Distance-(Corner|View);
+            TestTrue(TEXT("Corner in front of camera"),Depth>=11.99);
+            TestTrue(TEXT("Corner fits horizontally"),FMath::Abs(Corner|Right)<=Depth*HalfWidth+.01);
+            TestTrue(TEXT("Corner fits vertically"),FMath::Abs(Corner|Up)<=Depth*HalfWidth+.01);
+        }
+    }
+    return true;
+}
+#endif
+
+void UEREquipmentView::HideItemInspection()
 {
     if (Display) Display->SetVisibility(false);
     if (Fill) Fill->SetVisibility(false);
+    if (Rim) Rim->SetVisibility(false);
+}
+
+void UEREquipmentView::HideInspection()
+{
+    HideItemInspection();
+    if (PersonDisplay) PersonDisplay->SetVisibility(false);
+    for (auto& C:PersonOutfit) if (C) C->SetVisibility(false);
+    if (PersonFill) PersonFill->SetVisibility(false);
 }
 
 UTextureRenderTarget2D* UEREquipmentView::Inspect(FName Id,bool Character,float Step)
@@ -215,32 +295,57 @@ UTextureRenderTarget2D* UEREquipmentView::Inspect(FName Id,bool Character,float 
     auto* P=Cast<AERCharacter>(GetOwner());
     if (!P || !P->IsLocallyControlled()) return nullptr;
     auto* Body=P->GetMesh();
-    if (Character && !Body->GetSkeletalMeshAsset()) return nullptr;
-    if (!Character)
+    UPrimitiveComponent* Focus=nullptr;
+    if (Character)
     {
-        if (Id.IsNone()) return nullptr;
+        // Never invent a character mesh: only display the loaded, compatible survivor.
+        if (!Body || !Body->GetSkeletalMeshAsset())
+        {
+            if (PersonDisplay) PersonDisplay->SetVisibility(false);
+            for (auto& C:PersonOutfit) if (C) C->SetVisibility(false);
+            if (PersonFill) PersonFill->SetVisibility(false);
+            return nullptr;
+        }
+        const bool NewBody=!PersonDisplay || PersonDisplay->GetSkeletalMeshAsset()!=Body->GetSkeletalMeshAsset();
+        if (NewBody)
+        {
+            if (PersonDisplay) PersonDisplay->DestroyComponent();
+            PersonDisplay=ERInspection::CopyPose(P,Body,Body);
+            if (!PersonFill) PersonFill=ERInspection::MakeLight(P,true);
+        }
+        bool Rebuild=NewBody || PersonOutfit.Num()!=Outfit.Num();
+        if (!Rebuild)
+            for (int32 I=0;I<Outfit.Num();++I)
+                if (!PersonOutfit[I] || !Outfit[I] || PersonOutfit[I]->GetAttachParent()!=Outfit[I].Get() ||
+                    PersonOutfit[I]->GetSkeletalMeshAsset()!=Outfit[I]->GetSkeletalMeshAsset()) { Rebuild=true; break; }
+        if (Rebuild)
+        {
+            for (auto& C:PersonOutfit) if (C) C->DestroyComponent();
+            PersonOutfit.Reset();
+            for (auto& C:Outfit) if (C && C->GetSkeletalMeshAsset())
+                PersonOutfit.Add(ERInspection::CopyPose(P,C.Get(),Body));
+        }
+        PersonDisplay->SetVisibility(true);
+        for (auto& C:PersonOutfit) C->SetVisibility(true);
+        Focus=PersonDisplay.Get();
+    }
+    else
+    {
+        if (Id.IsNone()) {HideItemInspection();return nullptr;}
         if (Id!=DisplayId || !Display)
         {
             auto* Model=ERVisuals::Asset<UStaticMesh>(TEXT("SM_")+Id.ToString());
-            if (!Model) {HideInspection();return nullptr;}
+            if (!Model) {HideItemInspection();return nullptr;}
             if (!Display)
             {
                 Display=ERVisuals::Part<UStaticMeshComponent>(P,P->GetRootComponent());
                 Display->SetVisibleInSceneCaptureOnly(true);
                 Display->SetCastShadow(false);
-                // Keep the inspection light off normal world geometry.
                 Display->SetLightingChannels(true,false,true);
-                Fill=NewObject<UPointLightComponent>(P);
-                Fill->SetupAttachment(P->GetRootComponent());
-                Fill->SetMobility(EComponentMobility::Movable);
-                Fill->SetLightingChannels(false,false,true);
-                Fill->SetCastShadows(false);
-                Fill->SetIndirectLightingIntensity(0.f);
-                Fill->SetVisibility(false);
-                Fill->RegisterComponent();
+                Fill=ERInspection::MakeLight(P,false);
+                Rim=ERInspection::MakeLight(P,false);
             }
             Display->SetStaticMesh(Model);
-
             Display->PrestreamTextures(8.f,true);
             Display->SetRelativeLocation(FVector(0,0,500));
             DisplayId=Id;
@@ -248,68 +353,69 @@ UTextureRenderTarget2D* UEREquipmentView::Inspect(FName Id,bool Character,float 
                 Id==TEXT("MetalAxe") ? 15.f : 48.f;
         }
         Display->SetVisibility(true);
+        Focus=Display.Get();
     }
-    if (!Camera)
+    auto& Capture=Character?PersonCamera:Camera;
+    if (!Capture)
     {
-        Camera=NewObject<USceneCaptureComponent2D>(P);
-        Camera->CaptureSource=ESceneCaptureSource::SCS_FinalColorLDR;
-        Camera->PostProcessSettings.bOverride_AutoExposureBias=true;
-        Camera->PostProcessSettings.AutoExposureBias=1.5f;
-        Camera->ShowFlags.SetAtmosphere(false);
-        Camera->ShowFlags.SetFog(false);
-        Camera->bCaptureEveryFrame=false;
-        Camera->bCaptureOnMovement=false;
-        Camera->PrimitiveRenderMode=ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
-        Camera->FOVAngle=36.f;
-        Camera->RegisterComponent();
+        Capture=NewObject<USceneCaptureComponent2D>(P);
+        Capture->CaptureSource=ESceneCaptureSource::SCS_FinalColorLDR;
+        Capture->PostProcessSettings.bOverride_AutoExposureBias=true;
+        Capture->PostProcessSettings.AutoExposureBias=1.5f;
+        Capture->ShowFlags.SetAtmosphere(false);
+        Capture->ShowFlags.SetFog(false);
+        Capture->bCaptureEveryFrame=false;
+        Capture->bCaptureOnMovement=false;
+        Capture->PrimitiveRenderMode=ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+        Capture->FOVAngle=36.f;
+        Capture->RegisterComponent();
     }
     auto& Target=Character?PersonTarget:ItemTarget;
     if (!Target)
     {
         Target=NewObject<UTextureRenderTarget2D>(this);
-        Target->InitAutoFormat(512,512);
+        Target->InitAutoFormat(768,768);
     }
     auto& Angle=Character?PersonAngle:ItemAngle;
-    Angle+=Step;
-    Camera->TextureTarget=Target;
-    Camera->ClearShowOnlyComponents();
-    UPrimitiveComponent* Focus=Character?static_cast<UPrimitiveComponent*>(Body):Display.Get();
-    Camera->ShowOnlyComponent(Focus);
-    if (Character) for (auto& C:Outfit) Camera->ShowOnlyComponent(C);
-    const auto Bounds=Focus->Bounds;
-    const FVector View=FRotator(!Character && Id==TEXT("Binoculars")?42.f:10.f,Angle+P->GetActorRotation().Yaw,0).Vector();
-    double Distance=FMath::Max(15.,Bounds.SphereRadius*3.6);
-    if (!Character)
-    {
-        // Fit all eight corners in the square capture, including depth towards the camera.
-        const FRotationMatrix Axes((-View).Rotation());
-        const FVector Right=Axes.GetUnitAxis(EAxis::Y), Up=Axes.GetUnitAxis(EAxis::Z);
-        const double HalfWidth=FMath::Tan(FMath::DegreesToRadians(Camera->FOVAngle*.5))*0.89;
-        Distance=15.;
-        const FBox Local=Display->GetStaticMesh()->GetBoundingBox();
-        for (int32 X : {-1,1}) for (int32 Y : {-1,1}) for (int32 Z : {-1,1})
+    Angle=FMath::UnwindDegrees(Angle+Step);
+    Capture->TextureTarget=Target;
+    Capture->ClearShowOnlyComponents();
+    Capture->ShowOnlyComponent(Focus);
+    auto Bounds=Focus->Bounds;
+    if (Character)
+        for (auto& C:PersonOutfit)
         {
-            const FVector Corner=Display->GetComponentTransform().TransformVector(Local.GetExtent()*FVector(X,Y,Z));
-            const double Width=FMath::Max(FMath::Abs(Corner|Right),FMath::Abs(Corner|Up));
-            Distance=FMath::Max(Distance,(Corner|View)+FMath::Max(12.,Width/HalfWidth));
+            Capture->ShowOnlyComponent(C);
+            Bounds=Bounds+C->Bounds;
         }
-    }
+    const FVector View=FRotator(!Character && Id==TEXT("Binoculars")?42.f:10.f,Angle+P->GetActorRotation().Yaw,0).Vector();
+    const FRotationMatrix Axes((-View).Rotation());
+    const FVector Right=Axes.GetUnitAxis(EAxis::Y),Up=Axes.GetUnitAxis(EAxis::Z);
+    const double HalfWidth=FMath::Tan(FMath::DegreesToRadians(Capture->FOVAngle*.5))*0.89;
+    const double Distance=ERInspection::FitDistance(Bounds.BoxExtent,View,Right,Up,HalfWidth);
     const FVector Offset=View*Distance;
-    Camera->SetWorldLocationAndRotation(Bounds.Origin+Offset,(-Offset).Rotation());
-    if (!Character && Fill)
+    Capture->SetWorldLocationAndRotation(Bounds.Origin+Offset,(-Offset).Rotation());
+
+    const float Radius=FMath::Max(5.f,float(Bounds.SphereRadius));
+    auto Light=[&](UPointLightComponent* L,const FVector& Position,float Power)
     {
-        const float Radius=FMath::Max(5.f,float(Bounds.SphereRadius));
-        const FVector Side=Camera->GetRightVector();
-        Fill->SetWorldLocation(Bounds.Origin+Offset*.58-Side*Radius+FVector::UpVector*Radius*.55);
-        Fill->SetAttenuationRadius(Radius*6.f);
+        if (!L) return;
+        L->SetWorldLocation(Position);
+        L->SetAttenuationRadius(Radius*6.f);
+        L->SetIntensity(Power*Radius*Radius);
+        L->SetVisibility(true);
+    };
+    if (Character)
+        Light(PersonFill.Get(),Bounds.Origin+Offset*.58-Right*Radius+Up*Radius*.55,3.5f);
+    else
+    {
         const float Power=(Id==TEXT("Binoculars") || Id==TEXT("TrailBoots")) ? 6.f : 2.5f;
-        Fill->SetIntensity(Power*Radius*Radius);
-        Fill->SetVisibility(true);
+        Light(Fill.Get(),Bounds.Origin+Offset*.58-Right*Radius+Up*Radius*.55,Power);
+        Light(Rim.Get(),Bounds.Origin-View*Radius*.9+Right*Radius*.8+Up*Radius*.65,2.0f);
     }
-    Camera->CaptureScene();
+    Capture->CaptureScene();
     if (!Character && Step==0.f && GetWorld())
     {
-        // Scene proxies and streamed textures can finish after the first capture.
         for (const float Delay : { .12f, .65f, 2.f })
         {
             FTimerHandle Handle;

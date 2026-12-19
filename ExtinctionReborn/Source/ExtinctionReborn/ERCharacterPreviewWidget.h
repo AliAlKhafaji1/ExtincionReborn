@@ -57,6 +57,9 @@ private:
     TObjectPtr<UTextBlock> PreviewPlaceholder;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> PreviewVitalsText;
+
+    UPROPERTY()
     TObjectPtr<UImage> PreviewImage;
 
     UPROPERTY()

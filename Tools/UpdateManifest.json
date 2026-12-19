@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "H1 repair station access and regression test",
+  "description": "H1 repair station access, 3D inspection and regression tests",
   "files": [
     {
       "path": "Source/ExtinctionReborn/ERGathering.cpp",
@@ -11,6 +11,31 @@
       "path": "Source/ExtinctionReborn/Tests/ERGatheringTests.cpp",
       "baseBlob": "e9b06a3934b63c34db9fc9fc365c32f8ecc30264",
       "newBlob": "2c7dbb186fe7039c7815d5f1d45182191ee8b0d4"
+    },
+    {
+      "path": "Source/ExtinctionReborn/EREquipmentView.cpp",
+      "baseBlob": "d15ee413760ed3c95094f69eb9a164ce13a411a8",
+      "newBlob": "7d78718b4130ff087111453db42b7c243c897974"
+    },
+    {
+      "path": "Source/ExtinctionReborn/EREquipmentView.h",
+      "baseBlob": "efae0f8112e1037ff03c614b66812008e9162a42",
+      "newBlob": "3730e5cd21224e45cb531e95f6ffb04496b5875c"
+    },
+    {
+      "path": "Source/ExtinctionReborn/ERItemDetailsWidget.cpp",
+      "baseBlob": "3b79777984d11e0bb8c5d076aa59ae0ec2897479",
+      "newBlob": "9c6ecf53c2e956c7d0b1beb6a398d065a61d1e59"
+    },
+    {
+      "path": "Source/ExtinctionReborn/ERCharacterPreviewWidget.cpp",
+      "baseBlob": "789b015516dfd752db793d146b0f09d1a30e3b65",
+      "newBlob": "76b7e9b90dc86d3b1f561faa5565ae3a5ff77fba"
+    },
+    {
+      "path": "Source/ExtinctionReborn/ERCharacterPreviewWidget.h",
+      "baseBlob": "48282094d3aba5dd114af9508e426577dd440b55",
+      "newBlob": "39752d7589314b2812f1272ccc6e6e55f6523e58"
     }
   ]
 }
