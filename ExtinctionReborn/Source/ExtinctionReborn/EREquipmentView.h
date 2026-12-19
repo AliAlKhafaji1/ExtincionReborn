@@ -19,6 +19,9 @@ public:
     UTextureRenderTarget2D* Inspect(FName Id,bool Character,float Step);
     void HideInspection();
     void HideItemInspection();
+    // Native cosmetic choices; empty label means no compatible variants are installed.
+    FString AppearanceLabel(int32 Slot) const;
+    bool CycleAppearance(int32 Slot);
 
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Held;
@@ -44,4 +47,7 @@ private:
     float ItemAngle=0;
     float PersonAngle=0;
     TArray<FName> Previous;
+    TArray<FName> AppearanceOptions[3];
+    int32 AppearanceChoice[3]={0,0,0};
+    bool bAppearanceScanned=false;
 };

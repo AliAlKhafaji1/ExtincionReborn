@@ -1,4 +1,3 @@
-
 #include "ERCharacterPreviewWidget.h"
 #include "EREquipmentView.h"
 #include "ERCharacter.h"
@@ -6,6 +5,9 @@
 #include "Blueprint/WidgetTree.h"
 
 #include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
 #include "Components/ScaleBox.h"
@@ -131,6 +133,25 @@ void UERCharacterPreviewWidget::BuildInterface()
 
     Root->AddChildToVerticalBox(
         CharacterLevelText);
+
+    // Only show controls for installed, skeleton-compatible cosmetic variants.
+    auto* AppearanceRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+    Root->AddChildToVerticalBox(AppearanceRow)->SetPadding(FMargin(0,4,0,0));
+    for (int32 Slot=0;Slot<3;++Slot)
+    {
+        auto* Button=WidgetTree->ConstructWidget<UButton>();
+        auto* Label=CreateText(TEXT(""),10,ERCharacterPreviewUI::White);
+        Button->AddChild(Label);
+        Button->SetVisibility(ESlateVisibility::Collapsed);
+        AppearanceButtons.Add(Button);
+        AppearanceLabels.Add(Label);
+        auto* Layout=AppearanceRow->AddChildToHorizontalBox(Button);
+        Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Layout->SetPadding(FMargin(1,0));
+        if (Slot==0) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleHair);
+        else if (Slot==1) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBeard);
+        else Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBrows);
+    }
 
     // Preview panel
 
@@ -335,6 +356,36 @@ FReply UERCharacterPreviewWidget::NativeOnMouseWheel(const FGeometry& Geometry,c
     return Super::NativeOnMouseWheel(Geometry,Event);
 }
 
+void UERCharacterPreviewWidget::CycleHair() { CycleAppearance(0); }
+void UERCharacterPreviewWidget::CycleBeard() { CycleAppearance(1); }
+void UERCharacterPreviewWidget::CycleBrows() { CycleAppearance(2); }
+
+void UERCharacterPreviewWidget::CycleAppearance(int32 Slot)
+{
+    auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
+    if (Player && Player->EquipmentView && Player->IsInventoryOpen() &&
+        Player->EquipmentView->CycleAppearance(Slot))
+    {
+        StatusDelay=0.f;
+        UpdateAppearanceControls();
+    }
+}
+
+void UERCharacterPreviewWidget::UpdateAppearanceControls()
+{
+    auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
+    for (int32 Slot=0;Slot<AppearanceButtons.Num();++Slot)
+    {
+        auto* Button=AppearanceButtons[Slot].Get();
+        auto* Label=AppearanceLabels[Slot].Get();
+        const FString Name=Player && Player->EquipmentView ?
+            Player->EquipmentView->AppearanceLabel(Slot) : FString();
+        Button->SetVisibility(Name.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
+        if (!Name.IsEmpty() && Label->GetText().ToString()!=Name)
+            Label->SetText(FText::FromString(Name));
+    }
+}
+
 void UERCharacterPreviewWidget::NativeTick(const FGeometry& Geometry,float DeltaSeconds)
 {
     Super::NativeTick(Geometry,DeltaSeconds);
@@ -342,6 +393,7 @@ void UERCharacterPreviewWidget::NativeTick(const FGeometry& Geometry,float Delta
     StatusDelay-=DeltaSeconds;
     if (StatusDelay>0.f) return;
     StatusDelay=.25f;
+    UpdateAppearanceControls();
     auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
     const auto* Stats=Player?Player->SurvivalComponent.Get():nullptr;
     if (!Stats) return;

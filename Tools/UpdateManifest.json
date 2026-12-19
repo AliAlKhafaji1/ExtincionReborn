@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "H1 repair station access, 3D inspection and regression tests",
+  "description": "H1 repair station access, 3D inspection, modular character appearance and regression tests",
   "files": [
     {
       "path": "Source/ExtinctionReborn/ERGathering.cpp",
@@ -15,12 +15,12 @@
     {
       "path": "Source/ExtinctionReborn/EREquipmentView.cpp",
       "baseBlob": "d15ee413760ed3c95094f69eb9a164ce13a411a8",
-      "newBlob": "6584560b594a8162d9ae40316ee488e8d3e52867"
+      "newBlob": "6c1004b1cf84098db78809fe2d4d09850ee97f86"
     },
     {
       "path": "Source/ExtinctionReborn/EREquipmentView.h",
       "baseBlob": "efae0f8112e1037ff03c614b66812008e9162a42",
-      "newBlob": "3730e5cd21224e45cb531e95f6ffb04496b5875c"
+      "newBlob": "99b73679d61ec96df85cc17bbf3ab4f4a15de6a1"
     },
     {
       "path": "Source/ExtinctionReborn/ERItemDetailsWidget.cpp",
@@ -30,12 +30,12 @@
     {
       "path": "Source/ExtinctionReborn/ERCharacterPreviewWidget.cpp",
       "baseBlob": "789b015516dfd752db793d146b0f09d1a30e3b65",
-      "newBlob": "fdf11c238b4768da74100b873d283040854a5ce9"
+      "newBlob": "f45d53635b3f97dafb33c18644a37d9c6942f34e"
     },
     {
       "path": "Source/ExtinctionReborn/ERCharacterPreviewWidget.h",
       "baseBlob": "48282094d3aba5dd114af9508e426577dd440b55",
-      "newBlob": "39752d7589314b2812f1272ccc6e6e55f6523e58"
+      "newBlob": "e096c4bb8881b48079d703337298101360542ff5"
     },
     {
       "path": "Source/ExtinctionReborn/ERCharacter.h",

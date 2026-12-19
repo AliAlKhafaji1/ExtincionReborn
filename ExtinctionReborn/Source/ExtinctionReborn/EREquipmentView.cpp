@@ -78,6 +78,66 @@ namespace ERVisuals
     }
 }
 
+namespace ERAppearance
+{
+    const TCHAR* SlotName(int32 Slot)
+    {
+        switch (Slot)
+        {
+        case 0: return TEXT("Hair");
+        case 1: return TEXT("Beard");
+        case 2: return TEXT("Brows");
+        default: return nullptr;
+        }
+    }
+
+    FName Variant(int32 Slot,int32 Number)
+    {
+        const TCHAR* Name=SlotName(Slot);
+        if (!Name || Number<1 || Number>8) return NAME_None;
+        return FName(*FString::Printf(TEXT("%s_%02d"),Name,Number));
+    }
+
+    int32 Next(int32 Choice,int32 Count)
+    {
+        return Count>1 && Choice>=0 && Choice<Count ? (Choice+1)%Count : 0;
+    }
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERAppearanceChoices,"ExtinctionReborn.H1.AppearanceChoices",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FERAppearanceChoices::RunTest(const FString&)
+{
+    TestTrue(TEXT("Hair name"),ERAppearance::Variant(0,1)==FName(TEXT("Hair_01")));
+    TestTrue(TEXT("Beard name"),ERAppearance::Variant(1,8)==FName(TEXT("Beard_08")));
+    TestTrue(TEXT("Brows name"),ERAppearance::Variant(2,2)==FName(TEXT("Brows_02")));
+    TestTrue(TEXT("Invalid slot"),ERAppearance::Variant(3,1).IsNone());
+    TestTrue(TEXT("Invalid style"),ERAppearance::Variant(1,9).IsNone());
+    TestEqual(TEXT("Empty"),ERAppearance::Next(0,0),0);
+    TestEqual(TEXT("Advance"),ERAppearance::Next(0,3),1);
+    TestEqual(TEXT("Wrap"),ERAppearance::Next(2,3),0);
+    TestEqual(TEXT("Invalid previous"),ERAppearance::Next(-1,3),0);
+    return true;
+}
+#endif
+
+FString UEREquipmentView::AppearanceLabel(int32 Slot) const
+{
+    const TCHAR* Name=ERAppearance::SlotName(Slot);
+    if (!Name || AppearanceOptions[Slot].Num()<2 ||
+        !AppearanceOptions[Slot].IsValidIndex(AppearanceChoice[Slot])) return FString();
+    const FName Choice=AppearanceOptions[Slot][AppearanceChoice[Slot]];
+    return FString::Printf(TEXT("%s: %s"),Name,
+        Choice.IsNone()?TEXT("Base"):*Choice.ToString().Right(2));
+}
+
+bool UEREquipmentView::CycleAppearance(int32 Slot)
+{
+    if (!ERAppearance::SlotName(Slot) || AppearanceOptions[Slot].Num()<2) return false;
+    AppearanceChoice[Slot]=ERAppearance::Next(AppearanceChoice[Slot],AppearanceOptions[Slot].Num());
+    return true;
+}
+
 void UEREquipmentView::Sync(UERInventoryComponent* Bag,bool First)
 {
     using namespace ERVisuals;
@@ -163,8 +223,29 @@ void UEREquipmentView::Sync(UERInventoryComponent* Bag,bool First)
     if (First) Update(Arms,TEXT("A_FP_"),ArmMotion,ArmBusy);
     bReady=true;
     if (!Body->GetSkeletalMeshAsset()) return;
+    if (!bAppearanceScanned)
+    {
+        bAppearanceScanned=true;
+        for (int32 Slot=0;Slot<3;++Slot)
+        {
+            AppearanceOptions[Slot].Add(NAME_None);
+            for (int32 Number=1;Number<=8;++Number)
+            {
+                const FName Name=ERAppearance::Variant(Slot,Number);
+                auto* Mesh=Asset<USkeletalMesh>(TEXT("SK_")+Name.ToString());
+                if (Mesh && Mesh->GetSkeleton()==Body->GetSkeletalMeshAsset()->GetSkeleton())
+                    AppearanceOptions[Slot].Add(Name);
+            }
+        }
+    }
     TArray<FName> Gear;
     Bag->Clothing.GenerateValueArray(Gear);
+    for (int32 Slot=0;Slot<3;++Slot)
+        if (AppearanceOptions[Slot].IsValidIndex(AppearanceChoice[Slot]))
+        {
+            const FName Name=AppearanceOptions[Slot][AppearanceChoice[Slot]];
+            if (!Name.IsNone()) Gear.AddUnique(Name);
+        }
     if (Bag->HasBackpack()) Gear.Add(Bag->bLargePack?TEXT("ExpeditionPack"):TEXT("WovenPack"));
     if (Bag->HasBoots()) Gear.Add(TEXT("TrailBoots"));
     if (Gear!=Previous)

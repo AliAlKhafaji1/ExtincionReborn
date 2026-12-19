@@ -8,6 +8,7 @@
 class UTextBlock;
 class UImage;
 class UBorder;
+class UButton;
 class UTextureRenderTarget2D;
 class UMaterialInterface;
 
@@ -72,6 +73,13 @@ private:
 
     int32 CharacterLevel = 1;
 
+    UPROPERTY() TArray<TObjectPtr<UButton>> AppearanceButtons;
+    UPROPERTY() TArray<TObjectPtr<UTextBlock>> AppearanceLabels;
+    UFUNCTION() void CycleHair();
+    UFUNCTION() void CycleBeard();
+    UFUNCTION() void CycleBrows();
+    void CycleAppearance(int32 Slot);
+    void UpdateAppearanceControls();
     void BuildInterface();
 
     UTextBlock* CreateText(
