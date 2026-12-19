@@ -1,8 +1,8 @@
+#include "EREquipmentView.h"
 #include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Misc/AutomationTest.h"
-#include "EREquipmentView.h"
 
 namespace ERMotion
 {
@@ -47,7 +47,6 @@ bool FERSurvivorMotion::RunTest(const FString&)
 #endif
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
-#include "EREquipmentView.h"
 #include "ERCharacter.h"
 #include "ERInventoryComponent.h"
 #include "Components/StaticMeshComponent.h"

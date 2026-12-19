@@ -43,6 +43,7 @@ public:
     TObjectPtr<UERInventoryComponent> InventoryComponent;
 
     AERResourceNode* GetFocusedResource() const;
+    bool IsInventoryOpen() const;
 
 protected:
 
@@ -116,7 +117,6 @@ private:
     void OpenInventory();
     void CloseInventory();
 
-    bool IsInventoryOpen() const;
 
     void AddTestItems();
 

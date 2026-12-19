@@ -3,8 +3,6 @@
 #include "EREquipmentView.h"
 #include "ERCharacter.h"
 #include "ERSurvivalComponent.h"
-#include "Engine/TextureRenderTarget2D.h"
-
 #include "Blueprint/WidgetTree.h"
 
 #include "Components/Border.h"
