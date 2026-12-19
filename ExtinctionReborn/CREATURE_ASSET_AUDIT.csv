@@ -1,0 +1,256 @@
+﻿Asset;Type;Driehoeken volgens register;Clips op skelet;PhysicsAsset;Beoordeling
+/Game/AIGeneratedRobots1/Models/MechanicalHeron/SM_MechanicalHeron;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/MechanicalHeron/SM_MechanicalHeron_Decimate_0_01;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/MechanicalHeron/SM_MechanicalHeron_Decimate_0_1;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/MotorcycleDog/SM_MotorcycleDog;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/MotorcycleDog/SM_MotorcycleDog_Decimate_0_01;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/MotorcycleDog/SM_MotorcycleDog_Decimate_0_1;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/RobotOstrich/SM_RobotOstrich;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/RobotOstrich/SM_RobotOstrich_Decimate_0_01;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/Models/RobotOstrich/SM_RobotOstrich_Decimate_0_1;StaticMesh;;0;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/AIGeneratedRobots1/RobotDog/Meshes/SK_RobotDog;SkeletalMesh;84856;54;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/AfricanAnimalsPack/Crocodile/Meshes/SK_Crocodile;SkeletalMesh;8118;20;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Elephant/Meshes/SK_Elephant;SkeletalMesh;6810;23;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Elephant/Meshes/SK_ElephantTusksBig;SkeletalMesh;596;23;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Elephant/Meshes/SK_ElephantTusksMedium;SkeletalMesh;320;23;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Elephant/Meshes/SK_ElephantTusksSmall;SkeletalMesh;176;23;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Hippopotamus/Meshes/SK_Hippopotamus;SkeletalMesh;7836;24;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/LionAndLioness/Meshes/SK_Lion_LOD0;SkeletalMesh;15131;27;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/LionAndLioness/Meshes/SK_Lioness_LOD0;SkeletalMesh;10214;27;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Rhinoceros/Meshes/SK_Rhinoceros;SkeletalMesh;6648;21;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AfricanAnimalsPack/Zebra/Meshes/SK_Zebra;SkeletalMesh;6349;24;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/Crow/Meshes/SK_Crow;SkeletalMesh;2208;17;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/DeerStagAndDoe/Meshes/SK_DeerDoe;SkeletalMesh;10544;22;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/DeerStagAndDoe/Meshes/SK_DeerStag;SkeletalMesh;11188;24;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/Fox/Meshes/SK_Fox;SkeletalMesh;9274;28;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/Pig/Meshes/SK_Pig;SkeletalMesh;11024;26;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/AnimalVarietyPack/Wolf/Meshes/SK_Wolf;SkeletalMesh;10105;29;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/ExtinctionReborn/Creatures/Atlas92/Alligator/Alligator/SkeletalMeshes/Alligator;SkeletalMesh;8872;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Allosaurus/Allosaurus/SkeletalMeshes/Allosaurus;SkeletalMesh;10952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Ankylosaurus/Ankylosaurus/SkeletalMeshes/Ankylosaurus;SkeletalMesh;13996;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Aurochs/Aurochs/SkeletalMeshes/Aurochs;SkeletalMesh;7556;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Bear/Bear/SkeletalMeshes/Bear;SkeletalMesh;7404;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Bison/Bison/SkeletalMeshes/Bison;SkeletalMesh;7748;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/BlackBear/BlackBear/SkeletalMeshes/BlackBear;SkeletalMesh;7404;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Brachiosaurus/Brachiosaurus/SkeletalMeshes/Brachiosaurus;SkeletalMesh;6568;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Carnotaurus/Carnotaurus/SkeletalMeshes/Carnotaurus;SkeletalMesh;11104;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Carp/Carp/SkeletalMeshes/Carp;SkeletalMesh;7012;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/CaveBear/CaveBear/SkeletalMeshes/CaveBear;SkeletalMesh;7404;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Chicken/Chicken/SkeletalMeshes/Chicken;SkeletalMesh;6280;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Compsognathus/Compsognathus/SkeletalMeshes/Compsognathus;SkeletalMesh;10760;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Crab/Crab/SkeletalMeshes/Crab;SkeletalMesh;4936;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Dilophosaurus/Dilophosaurus/SkeletalMeshes/Dilophosaurus;SkeletalMesh;11144;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Dimorphodon/Dimorphodon/SkeletalMeshes/Dimorphodon;SkeletalMesh;12420;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Diplodocus/Diplodocus/SkeletalMeshes/Diplodocus;SkeletalMesh;6568;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/DireWolf/DireWolf/SkeletalMeshes/DireWolf;SkeletalMesh;7016;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Dolphin/Dolphin/SkeletalMeshes/Dolphin;SkeletalMesh;2596;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Duck/Duck/SkeletalMeshes/Duck;SkeletalMesh;10120;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Dunkleosteus/Dunkleosteus/SkeletalMeshes/Dunkleosteus;SkeletalMesh;3700;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Eagle/Eagle/SkeletalMeshes/Eagle;SkeletalMesh;10196;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Gallimimus/Gallimimus/SkeletalMeshes/Gallimimus;SkeletalMesh;13448;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/GiantDeer/GiantDeer/SkeletalMeshes/GiantDeer;SkeletalMesh;13548;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/GiantSloth/GiantSloth/SkeletalMeshes/GiantSloth;SkeletalMesh;8208;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Giganotosaurus/Giganotosaurus/SkeletalMeshes/Giganotosaurus;SkeletalMesh;10952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Giraffe/Giraffe/SkeletalMeshes/Giraffe;SkeletalMesh;20036;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Glyptodon/Glyptodon/SkeletalMeshes/Glyptodon;SkeletalMesh;8172;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Goose/Goose/SkeletalMeshes/Goose;SkeletalMesh;10120;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/GreatWhiteShark/GreatWhiteShark/SkeletalMeshes/GreatWhiteShark;SkeletalMesh;3508;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Gull/Gull/SkeletalMeshes/Gull;SkeletalMesh;10120;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Hare/Hare/SkeletalMeshes/Hare;SkeletalMesh;7020;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Hawk/Hawk/SkeletalMeshes/Hawk;SkeletalMesh;10196;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Hyena/Hyena/SkeletalMeshes/Hyena;SkeletalMesh;15656;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Ichthyosaurus/Ichthyosaurus/SkeletalMeshes/Ichthyosaurus;SkeletalMesh;2596;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Iguanodon/Iguanodon/SkeletalMeshes/Iguanodon;SkeletalMesh;6568;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Leopard/Leopard/SkeletalMeshes/Leopard;SkeletalMesh;15888;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Lobster/Lobster/SkeletalMeshes/Lobster;SkeletalMesh;6280;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Megalodon/Megalodon/SkeletalMeshes/Megalodon;SkeletalMesh;3508;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Monkey/Monkey/SkeletalMeshes/Monkey;SkeletalMesh;7248;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Moose/Moose/SkeletalMeshes/Moose;SkeletalMesh;13932;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Mosasaurus/Mosasaurus/SkeletalMeshes/Mosasaurus;SkeletalMesh;3776;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/MountainGoat/MountainGoat/SkeletalMeshes/MountainGoat;SkeletalMesh;6788;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Octopus/Octopus/SkeletalMeshes/Octopus;SkeletalMesh;21888;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Orca/Orca/SkeletalMeshes/Orca;SkeletalMesh;2788;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Ostrich/Ostrich/SkeletalMeshes/Ostrich;SkeletalMesh;5512;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Oviraptor/Oviraptor/SkeletalMeshes/Oviraptor;SkeletalMesh;13640;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Owl/Owl/SkeletalMeshes/Owl;SkeletalMesh;10120;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Pachycephalosaurus/Pachycephalosaurus/SkeletalMeshes/Pachycephalosaurus;SkeletalMesh;10952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Parasaurolophus/Parasaurolophus/SkeletalMeshes/Parasaurolophus;SkeletalMesh;6644;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Parrot/Parrot/SkeletalMeshes/Parrot;SkeletalMesh;10196;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Pike/Pike/SkeletalMeshes/Pike;SkeletalMesh;7204;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Piranha/Piranha/SkeletalMeshes/Piranha;SkeletalMesh;3508;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Plesiosaurus/Plesiosaurus/SkeletalMeshes/Plesiosaurus;SkeletalMesh;3476;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/PolarBear/PolarBear/SkeletalMeshes/PolarBear;SkeletalMesh;7404;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Pteranodon/Pteranodon/SkeletalMeshes/Pteranodon;SkeletalMesh;12420;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Quetzalcoatlus/Quetzalcoatlus/SkeletalMeshes/Quetzalcoatlus;SkeletalMesh;12420;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Rabbit/Rabbit/SkeletalMeshes/Rabbit;SkeletalMesh;7020;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Raven/Raven/SkeletalMeshes/Raven;SkeletalMesh;10120;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Ray/Ray/SkeletalMeshes/Ray;SkeletalMesh;6796;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Rhamphorhynchus/Rhamphorhynchus/SkeletalMeshes/Rhamphorhynchus;SkeletalMesh;11728;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/SaberToothCat/SaberToothCat/SkeletalMeshes/SaberToothCat;SkeletalMesh;7400;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Salmon/Salmon/SkeletalMeshes/Salmon;SkeletalMesh;7012;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Seal/Seal/SkeletalMeshes/Seal;SkeletalMesh;2712;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Snake/Snake/SkeletalMeshes/Snake;SkeletalMesh;5528;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Spinosaurus/Spinosaurus/SkeletalMeshes/Spinosaurus;SkeletalMesh;11828;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Squid/Squid/SkeletalMeshes/Squid;SkeletalMesh;22272;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Stegosaurus/Stegosaurus/SkeletalMeshes/Stegosaurus;SkeletalMesh;9752;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/SteppeBison/SteppeBison/SkeletalMeshes/SteppeBison;SkeletalMesh;7748;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/TRex/TRex/SkeletalMeshes/TRex;SkeletalMesh;10952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Tapejara/Tapejara/SkeletalMeshes/Tapejara;SkeletalMesh;12612;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Therizinosaurus/Therizinosaurus/SkeletalMeshes/Therizinosaurus;SkeletalMesh;11216;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Tiger/Tiger/SkeletalMeshes/Tiger;SkeletalMesh;8920;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Triceratops/Triceratops/SkeletalMeshes/Triceratops;SkeletalMesh;8908;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Tuna/Tuna/SkeletalMeshes/Tuna;SkeletalMesh;7012;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Turtle/Turtle/SkeletalMeshes/Turtle;SkeletalMesh;8172;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Utahraptor/Utahraptor/SkeletalMeshes/Utahraptor;SkeletalMesh;13448;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/Whale/Whale/SkeletalMeshes/Whale;SkeletalMesh;2328;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/WildBoar/WildBoar/SkeletalMeshes/WildBoar;SkeletalMesh;6788;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/WoollyMammoth/WoollyMammoth/SkeletalMeshes/WoollyMammoth;SkeletalMesh;9432;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/WoollyRhino/WoollyRhino/SkeletalMeshes/WoollyRhino;SkeletalMesh;7480;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieAlphaMutant/ZombieAlphaMutant/SkeletalMeshes/ZombieAlphaMutant;SkeletalMesh;8792;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieCrawler/ZombieCrawler/SkeletalMeshes/ZombieCrawler;SkeletalMesh;7760;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieFrozen/ZombieFrozen/SkeletalMeshes/ZombieFrozen;SkeletalMesh;8292;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieHeavy/ZombieHeavy/SkeletalMeshes/ZombieHeavy;SkeletalMesh;8792;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieMutant/ZombieMutant/SkeletalMeshes/ZombieMutant;SkeletalMesh;8792;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieRunner/ZombieRunner/SkeletalMeshes/ZombieRunner;SkeletalMesh;7760;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieScientist/ZombieScientist/SkeletalMeshes/ZombieScientist;SkeletalMesh;8336;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieScreamer/ZombieScreamer/SkeletalMeshes/ZombieScreamer;SkeletalMesh;7952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieStalker/ZombieStalker/SkeletalMeshes/ZombieStalker;SkeletalMesh;7952;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieSurvivor/ZombieSurvivor/SkeletalMeshes/ZombieSurvivor;SkeletalMesh;8144;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Atlas92/ZombieSwamp/ZombieSwamp/SkeletalMeshes/ZombieSwamp;SkeletalMesh;10448;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/FaunaA/Infected/Infected/SkeletalMeshes/InfectedObject_20;SkeletalMesh;5541;4;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/ExtinctionReborn/Creatures/FaunaA/Infected/Infected/SkeletalMeshes/InfectedObject_22;SkeletalMesh;9738;4;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/ExtinctionReborn/Creatures/FaunaA/Infected/Infected/SkeletalMeshes/InfectedObject_23;SkeletalMesh;216;4;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/ExtinctionReborn/Creatures/FaunaA/Infected/Infected/SkeletalMeshes/InfectedObject_27;SkeletalMesh;108;4;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/ExtinctionReborn/Creatures/FaunaA/Raptor/Raptor/SkeletalMeshes/Raptor;SkeletalMesh;10760;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/FaunaA/Stag/Stag/SkeletalMeshes/Stag;SkeletalMesh;12252;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/FaunaA/Walker/Walker/SkeletalMeshes/Walker;SkeletalMesh;7760;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/FaunaA/WalkerFab/WalkerFab/SkeletalMeshes/WalkerFab;SkeletalMesh;15603;3;aanwezig;Niet vrijgegeven – aangepaste animatie en anatomie niet gevalideerd
+/Game/ExtinctionReborn/Creatures/Forma/Alligator/Alligator/SkeletalMeshes/Alligator;SkeletalMesh;49888;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Allosaurus/Allosaurus/SkeletalMeshes/Allosaurus;SkeletalMesh;47776;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Ankylosaurus/Ankylosaurus/SkeletalMeshes/Ankylosaurus;SkeletalMesh;47990;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Aurochs/Aurochs/SkeletalMeshes/Aurochs;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Bear/Bear/SkeletalMeshes/Bear;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Bison/Bison/SkeletalMeshes/Bison;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/BlackBear/BlackBear/SkeletalMeshes/BlackBear;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Brachiosaurus/Brachiosaurus/SkeletalMeshes/Brachiosaurus;SkeletalMesh;39540;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Carnotaurus/Carnotaurus/SkeletalMeshes/Carnotaurus;SkeletalMesh;49152;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Carp/Carp/SkeletalMeshes/Carp;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/CaveBear/CaveBear/SkeletalMeshes/CaveBear;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Chicken/Chicken/SkeletalMeshes/Chicken;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Compsognathus/Compsognathus/SkeletalMeshes/Compsognathus;SkeletalMesh;47656;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Crab/Crab/SkeletalMeshes/Crab;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Dilophosaurus/Dilophosaurus/SkeletalMeshes/Dilophosaurus;SkeletalMesh;50168;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Dimorphodon/Dimorphodon/SkeletalMeshes/Dimorphodon;SkeletalMesh;51188;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Diplodocus/Diplodocus/SkeletalMeshes/Diplodocus;SkeletalMesh;36132;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Dolphin/Dolphin/SkeletalMeshes/Dolphin;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Duck/Duck/SkeletalMeshes/Duck;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Dunkleosteus/Dunkleosteus/SkeletalMeshes/Dunkleosteus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Eagle/Eagle/SkeletalMeshes/Eagle;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Gallimimus/Gallimimus/SkeletalMeshes/Gallimimus;SkeletalMesh;46000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/GiantDeer/GiantDeer/SkeletalMeshes/GiantDeer;SkeletalMesh;47990;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/GiantSloth/GiantSloth/SkeletalMeshes/GiantSloth;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Giganotosaurus/Giganotosaurus/SkeletalMeshes/Giganotosaurus;SkeletalMesh;47776;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Giraffe/Giraffe/SkeletalMeshes/Giraffe;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Glyptodon/Glyptodon/SkeletalMeshes/Glyptodon;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Goose/Goose/SkeletalMeshes/Goose;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/GreatWhiteShark/GreatWhiteShark/SkeletalMeshes/GreatWhiteShark;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Gull/Gull/SkeletalMeshes/Gull;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Hare/Hare/SkeletalMeshes/Hare;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Hawk/Hawk/SkeletalMeshes/Hawk;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Ichthyosaurus/Ichthyosaurus/SkeletalMeshes/Ichthyosaurus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Iguanodon/Iguanodon/SkeletalMeshes/Iguanodon;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Leopard/Leopard/SkeletalMeshes/Leopard;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Lobster/Lobster/SkeletalMeshes/Lobster;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Megalodon/Megalodon/SkeletalMeshes/Megalodon;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Monkey/Monkey/SkeletalMeshes/Monkey;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Moose/Moose/SkeletalMeshes/Moose;SkeletalMesh;47990;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Mosasaurus/Mosasaurus/SkeletalMeshes/Mosasaurus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/MountainGoat/MountainGoat/SkeletalMeshes/MountainGoat;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Octopus/Octopus/SkeletalMeshes/Octopus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Orca/Orca/SkeletalMeshes/Orca;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Ostrich/Ostrich/SkeletalMeshes/Ostrich;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Oviraptor/Oviraptor/SkeletalMeshes/Oviraptor;SkeletalMesh;47276;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Owl/Owl/SkeletalMeshes/Owl;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Parasaurolophus/Parasaurolophus/SkeletalMeshes/Parasaurolophus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Parrot/Parrot/SkeletalMeshes/Parrot;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Pike/Pike/SkeletalMeshes/Pike;SkeletalMesh;50344;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Piranha/Piranha/SkeletalMeshes/Piranha;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Plesiosaurus/Plesiosaurus/SkeletalMeshes/Plesiosaurus;SkeletalMesh;47788;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/PolarBear/PolarBear/SkeletalMeshes/PolarBear;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Pteranodon/Pteranodon/SkeletalMeshes/Pteranodon;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Quetzalcoatlus/Quetzalcoatlus/SkeletalMeshes/Quetzalcoatlus;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Rabbit/Rabbit/SkeletalMeshes/Rabbit;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Raven/Raven/SkeletalMeshes/Raven;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Ray/Ray/SkeletalMeshes/Ray;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Rhamphorhynchus/Rhamphorhynchus/SkeletalMeshes/Rhamphorhynchus;SkeletalMesh;51752;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/SaberToothCat/SaberToothCat/SkeletalMeshes/SaberToothCat;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Salmon/Salmon/SkeletalMeshes/Salmon;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Seal/Seal/SkeletalMeshes/Seal;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Snake/Snake/SkeletalMeshes/Snake;SkeletalMesh;21856;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Spinosaurus/Spinosaurus/SkeletalMeshes/Spinosaurus;SkeletalMesh;49912;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Squid/Squid/SkeletalMeshes/Squid;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/SteppeBison/SteppeBison/SkeletalMeshes/SteppeBison;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/TRex/TRex/SkeletalMeshes/TRex;SkeletalMesh;47776;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Tapejara/Tapejara/SkeletalMeshes/Tapejara;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Therizinosaurus/Therizinosaurus/SkeletalMeshes/Therizinosaurus;SkeletalMesh;51336;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Tiger/Tiger/SkeletalMeshes/Tiger;SkeletalMesh;47999;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Triceratops/Triceratops/SkeletalMeshes/Triceratops;SkeletalMesh;47998;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Turtle/Turtle/SkeletalMeshes/Turtle;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Utahraptor/Utahraptor/SkeletalMeshes/Utahraptor;SkeletalMesh;46000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/Whale/Whale/SkeletalMeshes/Whale;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/WildBoar/WildBoar/SkeletalMeshes/WildBoar;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/WoollyMammoth/WoollyMammoth/SkeletalMeshes/WoollyMammoth;SkeletalMesh;47998;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/WoollyRhino/WoollyRhino/SkeletalMeshes/WoollyRhino;SkeletalMesh;47998;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieAlphaMutant/ZombieAlphaMutant/SkeletalMeshes/ZombieAlphaMutant;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieCrawler/ZombieCrawler/SkeletalMeshes/ZombieCrawler;SkeletalMesh;31144;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieFrozen/ZombieFrozen/SkeletalMeshes/ZombieFrozen;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieHeavy/ZombieHeavy/SkeletalMeshes/ZombieHeavy;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieMutant/ZombieMutant/SkeletalMeshes/ZombieMutant;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieRunner/ZombieRunner/SkeletalMeshes/ZombieRunner;SkeletalMesh;48108;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieScientist/ZombieScientist/SkeletalMeshes/ZombieScientist;SkeletalMesh;48408;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieScreamer/ZombieScreamer/SkeletalMeshes/ZombieScreamer;SkeletalMesh;49000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieStalker/ZombieStalker/SkeletalMeshes/ZombieStalker;SkeletalMesh;49956;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieSurvivor/ZombieSurvivor/SkeletalMeshes/ZombieSurvivor;SkeletalMesh;48000;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/Forma/ZombieSwamp/ZombieSwamp/SkeletalMeshes/ZombieSwamp;SkeletalMesh;48316;3;aanwezig;Afgekeurd – gegenereerd proefmodel
+/Game/ExtinctionReborn/Creatures/PBR02Ready/HyenaReal/HyenaReal/SkeletalMeshes/HyenaReal;SkeletalMesh;34392;3;aanwezig;Niet vrijgegeven – vacht, voetcontact en botsing nader controleren
+/Game/ExtinctionReborn/Creatures/PBR02Ready/TunaReal/TunaReal/SkeletalMeshes/TunaReal;SkeletalMesh;7432;1;aanwezig;Niet vrijgegeven – alleen zwemcyclus, water en botsing niet gevalideerd
+/Game/ExtinctionReborn/Creatures/Wolf/Dire_Wolf_Lite/SkeletalMeshes/Dire_Wolf_Lite;SkeletalMesh;9991;4;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Bat/bat/SkeletalMeshes/bat;SkeletalMesh;5232;1;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Cursed_Undead_Soldier_Rig/cursed_undead_soldier_rig/SkeletalMeshes/Object_20;SkeletalMesh;15495;1;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Cursed_Undead_Soldier_Rig/cursed_undead_soldier_rig/SkeletalMeshes/Object_89;SkeletalMesh;712;1;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Cursed_Undead_Soldier_Rig/cursed_undead_soldier_rig/StaticMeshes/Object_12;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Hyena_A1/Hyenas_A11;SkeletalMesh;34392;1;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Hyena_A1/Hyenas_A1_AllMotion;SkeletalMesh;34392;27;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/PBR_Pachycephalasaurus__Animated_/Pachycephalasaurus_24K;SkeletalMesh;26112;25;aanwezig;Afgekeurd – maker vermeldt low-poly
+/Game/Fab/PBR_Stegasaurus__Animated_/Stegasaurus_20K;SkeletalMesh;19839;15;aanwezig;Afgekeurd – maker vermeldt low-poly
+/Game/Fab/PBR_Velociraptor__Animated_/pbr_velociraptor_animated/SkeletalMeshes/pbr_velociraptor_animated;SkeletalMesh;15098;26;aanwezig;Afgekeurd – maker vermeldt low-poly
+/Game/Fab/Polar_Bear/Body;SkeletalMesh;71192;0;aanwezig;Niet vrijgegeven – geen animaties met exact dit skelet gevonden
+/Game/Fab/Polar_Bear/Cone;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Rhino_Animation_Walk/rhino_animation_walk/SkeletalMeshes/rhino_animation_walk;SkeletalMesh;4846;1;aanwezig;Niet vrijgegeven – bewegingen buiten lopen niet bevestigd
+/Game/Fab/Tuna_Fish/TunaFish;SkeletalMesh;7944;2;aanwezig;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Tyrannosaurus_Rex_Trex_Theme_Park_Statue/SM_trex_highpoly;StaticMesh;;0;onbekend;Alleen decoratie – statisch, expliciet behouden
+/Game/Fab/Tyrannosaurus_Rex_Trex_Theme_Park_Statue/SM_trex_lowpoly;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/Fab/Velociraptor/velociraptor/StaticMeshes/velociraptor;StaticMesh;;0;onbekend;Alleen decoratie – statisch, expliciet behouden
+/Game/MSPresets/MS_Foliage_Material/GlobalFoliageActor/Geometry/Icon_Arrow;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/MSPresets/MS_Foliage_Material/GlobalFoliageActor/Geometry/Icon_Arrow_Test;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/MSPresets/MS_Foliage_Material/GlobalFoliageActor/Geometry/Icon_Base;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/MSPresets/MS_Foliage_Material/GlobalFoliageActor/Geometry/Icon_Sock;StaticMesh;;0;onbekend;Niet vrijgegeven – visuele kwaliteit, schaal, beweging en botsing niet aangetoond
+/Game/QuadrapedCreatures/Barghest/Meshes/SK_BARGHEST;SkeletalMesh;14338;20;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Barghest/Meshes/SK_BARGHEST_MANE;SkeletalMesh;3152;20;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Barghest/Meshes/SK_BARGHEST_TAIL;SkeletalMesh;1176;20;onbekend;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Arrow_Action;SkeletalMesh;142;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Beard;SkeletalMesh;704;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Body_Armor;SkeletalMesh;5771;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Bow_Action;SkeletalMesh;1388;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Bow_idle;SkeletalMesh;1388;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Centaur;SkeletalMesh;16150;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Goaty;SkeletalMesh;230;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Mane;SkeletalMesh;1896;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Mustaches;SkeletalMesh;116;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Pork_Chops;SkeletalMesh;358;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Sheath;SkeletalMesh;1284;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Shoulder_Pads;SkeletalMesh;1850;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Sword_Action;SkeletalMesh;544;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Centaur/Meshes/SK_Sword_Idle;SkeletalMesh;544;85;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/Griffon/Meshes/SK_Griffon;SkeletalMesh;24460;38;aanwezig;Buiten lijst – fantasie, robot of onderdeel
+/Game/QuadrapedCreatures/MountainDragon/Meshes/SK_MOUNTAIN_DRAGON;SkeletalMesh;20460;41;aanwezig;Buiten lijst – fantasie, robot of onderdeel

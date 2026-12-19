@@ -1,0 +1,170 @@
+#include "ERPlayerSave.h"
+#include "ERCraftingComponent.h"
+#include "ERCharacter.h"
+#include "ERHUD.h"
+#include "ERSurvivalComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+
+bool UERPlayerSave::ValidFor(const FString& WorldName, int32 BaseSize) const
+{
+    if (Version != 1 || Map.IsEmpty() || Map != WorldName || Position.ContainsNaN() ||
+        View.ContainsNaN() || Position.GetAbsMax() > 5.e6 || XP < 0 || XP > 9900 ||
+        BaseSize < 1 || BaseSize > 1000 || Slots.Num() != BaseSize + (bPack ? (bLargePack ? 20 : 10) : 0) ||
+        Bar.Num() != 10 || Selected < INDEX_NONE || Selected >= 10 || Health <= 0) return false;
+    if ((bLargePack && !bPack) || (!ToolLinks.IsEmpty() && ToolLinks.Num()!=10)) return false;
+    for (const auto& Pair:Clothing)
+        if (Pair.Key.IsNone() || Pair.Key==TEXT("Back") || Pair.Key==TEXT("Feet") || UERInventoryComponent::WearSlot(Pair.Value)!=Pair.Key) return false;
+    TSet<FGuid> Seen;
+    for (const auto& Item:Slots)
+        if (Item.Instance.IsValid())
+        {
+            if (Seen.Contains(Item.Instance) || !Item.IsGatheringTool()) return false;
+            Seen.Add(Item.Instance);
+        }
+    for (int32 I=0;I<ToolLinks.Num();++I)
+        if (ToolLinks[I].IsValid() && !Slots.ContainsByPredicate([&](const FERInventoryItem& V){return V.Instance==ToolLinks[I] && V.ItemID==Bar[I];})) return false;
+    for (float Stat : {Health, Hunger, Thirst, Stamina})
+        if (!FMath::IsFinite(Stat) || Stat < 0 || Stat > 100) return false;
+    if (Stored.Num()>24 || Ground.Num()>64) return false;
+    TArray<FERInventoryItem> Outside=Stored;
+    if (Chests.Num()>256) return false;
+    for (const auto& Chest:Chests)
+    {
+        if (!Chest.Id.IsValid() || Seen.Contains(Chest.Id) || Chest.Location.ContainsNaN() ||
+            Chest.Location.GetAbsMax()>5.e6 || !FMath::IsFinite(Chest.Yaw) || Chest.Items.Num()>24) return false;
+        Seen.Add(Chest.Id);
+        for (const auto& V:Chest.Items)
+            if (V.ItemID==TEXT("StorageChest")) return false;
+        Outside.Append(Chest.Items);
+    }
+    for (const auto& G:Ground)
+    {
+        if (G.Location.ContainsNaN() || G.Location.GetAbsMax()>5.e6) return false;
+        Outside.Add(G.Item);
+    }
+    for (const auto& V:Outside)
+    {
+        if (V.IsEmpty() || V.MaxStack<1 || V.MaxStack>10000 || V.Quantity>V.MaxStack ||
+            V.Durability<0 || V.Durability>100 || (V.IsGatheringTool() && V.MaxStack!=1)) return false;
+        if (V.Instance.IsValid()) { if (Seen.Contains(V.Instance)) return false; Seen.Add(V.Instance); }
+    }
+    for (const auto& Item : Slots)
+    {
+        if (Item.ItemID.IsNone() != (Item.Quantity == 0) || Item.Quantity < 0 ||
+            Item.MaxStack < 1 || Item.MaxStack > 10000 || Item.Quantity > Item.MaxStack ||
+            Item.Durability < 0 || Item.Durability > 100 ||
+            (Item.IsGatheringTool() && Item.MaxStack != 1)) return false;
+    }
+    return true;
+}
+
+UERPlayerSave* UERPlayerSave::Read(const FString& Slot, const FString& WorldName, int32 BaseSize)
+{
+    if (!UGameplayStatics::DoesSaveGameExist(Slot, 0)) return nullptr;
+    auto* Save = Cast<UERPlayerSave>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+    return Save && Save->ValidFor(WorldName, BaseSize) ? Save : nullptr;
+}
+
+void AERCharacter::QuickSave() { TransferPlayer(true); }
+void AERCharacter::QuickLoad() { TransferPlayer(false); }
+
+bool AERCharacter::TransferPlayer(bool bSaving)
+{
+    auto* PC = Cast<APlayerController>(GetController());
+    auto* Bag = InventoryComponent.Get();
+    auto* Stats = SurvivalComponent.Get();
+    if (!PC || !IsLocallyControlled() || GetNetMode() != NM_Standalone ||
+        IsInventoryOpen() || !Bag || !Stats) return false;
+    auto Notify = [PC](const FString& Message, bool bSuccess)
+    {
+        if (auto* HUD = Cast<AERHUD>(PC->GetHUD())) HUD->AddInteractionWarning(Message);
+        UE_LOG(LogTemp, Log, TEXT("ER Player: %s"), *Message);
+        return bSuccess;
+    };
+    const FString MapName = UGameplayStatics::GetCurrentLevelName(this, true);
+    FString Slot = TEXT("ER_Player_") + MapName;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(), TEXT("ERCheckSave")))
+    {
+        static const FString TestId = FGuid::NewGuid().ToString();
+        Slot = TEXT("ER_Test_") + TestId;
+    }
+#endif
+    const FString Backup = Slot + TEXT("_Previous");
+    const int32 Base = Bag->InventorySlots.Num() - Bag->PackSlots();
+    auto* Previous = UERPlayerSave::Read(Slot, MapName, Base);
+    if (bSaving)
+    {
+        if (!Stats->IsAlive() || !GetCharacterMovement()->IsMovingOnGround())
+            return Notify(TEXT("Save while standing on solid ground"), false);
+        auto* Save = NewObject<UERPlayerSave>();
+        Save->Map = MapName;
+        Save->Position = GetActorLocation();
+        Save->View = PC->GetControlRotation();
+        Save->Slots = Bag->InventorySlots;
+        Save->Stored=Bag->Stored;
+        Save->Chests=Bag->Chests;
+        Save->Ground=Bag->Ground;
+        Save->Bar = Bag->HotbarSlots;
+        Save->ToolLinks=Bag->BarInstances;
+        Save->Clothing=Bag->Clothing;
+        Save->bLargePack=Bag->bLargePack;
+        Save->Selected = Bag->ActiveHotbarIndex;
+        Save->bPack = Bag->HasBackpack();
+        Save->bBoots = Bag->HasBoots();
+        Save->XP = Progression.Experience;
+        Save->Health = Stats->Health;
+        Save->Hunger = Stats->Hunger;
+        Save->Thirst = Stats->Thirst;
+        Save->Stamina = Stats->Stamina;
+        if (!Save->ValidFor(MapName, Base) ||
+            (Previous && !UGameplayStatics::SaveGameToSlot(Previous, Backup, 0)) ||
+            !UGameplayStatics::SaveGameToSlot(Save, Slot, 0))
+            return Notify(TEXT("Player save failed"), false);
+        return Notify(TEXT("Player saved"), true);
+    }
+    auto* Save = Previous ? Previous : UERPlayerSave::Read(Backup, MapName, Base);
+    if (!Save) return Notify(TEXT("No valid player save"), false);
+    TArray<FERPlacedChest> Pending=Save->Chests;
+    if (!Bag->StageChests(Pending)) return Notify(TEXT("Chest restore failed"),false);
+    for (auto& Old:Bag->Chests) if (Old.Actor.IsValid()) Old.Actor->SetActorEnableCollision(false);
+    if (!TeleportTo(Save->Position, FRotator(0, Save->View.Yaw, 0)))
+    {
+        for (auto& Temp:Pending) if (Temp.Actor.IsValid()) Temp.Actor->Destroy();
+        for (auto& Old:Bag->Chests) if (Old.Actor.IsValid()) Old.Actor->SetActorEnableCollision(true);
+        return Notify(TEXT("Saved position blocked"), false);
+    }
+    if (auto* C=FindComponentByClass<UERCraftingComponent>()) C->CancelJobs();
+    StopSprint();
+    GetCharacterMovement()->StopMovementImmediately();
+    PC->SetControlRotation(Save->View);
+    Bag->PackStations();
+    Bag->Chests=MoveTemp(Pending);
+    Bag->InventorySlots = Save->Slots;
+    Bag->Stored=Save->Stored;
+    Bag->Ground=Save->Ground;
+    Bag->InventorySize = Save->Slots.Num();
+    Bag->HotbarSlots = Save->Bar;
+    Bag->BarInstances=Save->ToolLinks;
+    Bag->Clothing=Save->Clothing;
+    Bag->bLargePack=Save->bLargePack;
+    for (auto& V:Bag->InventorySlots) if (V.IsGatheringTool() && !V.Instance.IsValid()) V.Instance=FGuid::NewGuid();
+    Bag->BarInstances.SetNum(10);
+    for (int32 I=0;I<10;++I)
+    {
+        const int32 SlotIndex=Bag->ResolveSlot(I);
+        if (SlotIndex!=INDEX_NONE) Bag->BarInstances[I]=Bag->InventorySlots[SlotIndex].Instance;
+    }
+    Bag->ActiveHotbarIndex = Save->Selected;
+    Bag->RestoreGear(Save->bPack, Save->bBoots);
+    Bag->RefreshHotbar();
+    Progression.Experience = Save->XP;
+    Stats->Health = Save->Health;
+    Stats->Hunger = Save->Hunger;
+    Stats->Thirst = Save->Thirst;
+    Stats->Stamina = Save->Stamina;
+    ClearInteraction();
+    return Notify(Previous ? TEXT("Player loaded") : TEXT("Previous player save loaded"), true);
+}

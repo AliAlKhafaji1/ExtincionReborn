@@ -1,0 +1,5 @@
+Cursed Undead Soldier Rig by DM-913
+https://www.fab.com/listings/cf236a92-88d9-4f0d-af10-d4f878560b39
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adapted for Extinction Reborn. Selected and combined body parts, rescaled the mesh, simplified the rig, remapped skin weights and created idle, walk and run animations.

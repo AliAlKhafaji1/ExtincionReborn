@@ -1,0 +1,126 @@
+﻿# Wijzigingen
+
+## 12 december 2026
+
+- Eerdere nulmeting, AI-routes, rust, animatiekoppeling en Dire Wolf Lite in ER_MainWorld. Zie PROJECT_CONTEXT.md voor de historische tests.
+- Werkafspraken, ontwerp, roadmap, voortgang, bekende problemen, licenties en wijzigingslog toegevoegd. Ontwikkelkopie gemaakt voor afzonderlijke builds.
+- H4 — ERCrowdManager en DefaultEngine.ini regelen de opruiming bij afsluiten. ERWolfAnimInstance, ERCreature.cpp en AnimationCore in ExtinctionReborn.Build.cs verzorgen C++-posemenging, terreinmetingen en Two Bone IK met begrensde voetverankering.
+- H1 — ERGathering, ERInventoryComponent, ERCharacter, ERResourceNode, ERHUD en ERItemDetailsWidget verzorgen opbrengst, slijtage en reparaties. ERCraftingComponent, ERCraftingWidget, ERInventoryWidget en ERSurvivalComponent ondersteunen twee nieuwe recepten en uitrusting. ERInventorySlotWidget reserveert ruimte voor aantallen.
+- Nieuwe C++-tests in Source/ExtinctionReborn/Tests/ERGatheringTests.cpp. Geen asset- of levelwijzigingen in deze fase.
+
+
+## Masterlijst ronde 1
+
+- ERCreatureDatabase.h/.cpp breiden de catalogus met 87 profielen uit. ERCreature.h/.cpp, ERCreatureAIController.cpp en ERGameMode.h/.cpp delen de routeplanning met drie tijdelijke soorten.
+- ERProgression.h/.cpp en ERCharacter.h/.cpp voegen voeding, vocht, vertrouwen, XP en invoer toe.
+- ERPlayerSave.h/.cpp en ERInventoryComponent.h verzorgen lokale speleropslag en het herstellen van uitrusting.
+- Tests/ERMasterTests.cpp controleert profielen, verzorging, progressie, savevalidatie en serialisatie. ERGameMode bevat een aparte proef via -ERCheckSave met een uniek testslot.
+
+## Diermodellen ronde A
+
+- ERGameMode.cpp koppelt Stag, Raptor en Walker aan de K-proef, met een startpositie op de NavMesh voor de speler indien mogelijk. Bij een ongeschikte positie blijft plaatsing bij een wolf beschikbaar. Het blokmodel is alleen een terugvaloptie.
+- ERCreature.cpp gebruikt de C++-animatieproxy voor alle drie de proefmodellen en beperkt de snelheid bij routevolging. ERWolfAnimInstance.cpp mengt de nieuwe clips met een pasfase op basis van afstand. Alleen de wolf gebruikt zijn bestaande poot-IK.
+- 46 nieuwe assets onder Content/ExtinctionReborn/Creatures/FaunaA. Originele Blender-generator, bronbestanden en Unreal-importscripts in Saved/FaunaA. Er is geen level gewijzigd.
+
+## Vaste plaatsing in ER_MainWorld op 12 december 2026
+
+ER_Hert, ER_Velociraptor en ER_Walker staan als afzonderlijke AERCreature-actors naast de vier wolven in de hoofdkaart. De 150 geladen actors zijn zichtbaar voor Play. K maakt nog een extra tijdelijke groep en is niet nodig. De oudere ontwikkelkaart bevat deze plaatsing niet. Synchroniseer nooit de ontwikkelkaart over de hoofdversie.
+
+## 12 december 2026 · Fab in ER_MainWorld
+
+In het hoofdproject zijn acht externe actorpakketten opgeslagen. ER_Hert en ER_Walker kregen nieuwe modellen. ER_Hinde, ER_Vos, ER_PackWolf, ER_Varken, ER_Kraai en ER_Velociraptor_PBR staan vóór Play op X -475, Z 96, Y respectievelijk 3910, 3600, 2700, 3300, 3000 en 2360. Alle vier oorspronkelijke wolven en ER_Velociraptor zijn behouden. De PBR-variant deelt het Velociraptor-profiel. K blijft de oude proefgroep oproepen.
+
+Content/AnimalVarietyPack en Content/Fab bevatten de imports. Onder Content/ExtinctionReborn/Creatures/FaunaA is WalkerFab de gecombineerde versie. Infected is een ongebruikte tussenimport in delen. Geen wijziging van C++ of Blueprints. Saved/FaunaA bevat de bronverwerking, pack.py en viewportbeelden. Back-up in Saved/Backups/BeforeAnimalPack. De ontwikkelkopie heeft dezelfde C++-bron maar een oudere kaart. Overschrijf de hoofdkaart nooit met die kopie.
+
+UnrealBuildTool Development Editor geslaagd, doel al actueel. PIE op de hoofdkaart startte 13 AI-controllers en is gestopt. Saved/Logs/ERPackCheck.log bevat 67 aankomsten in 120 gesimuleerde seconden, waarvan 12 voor het gedeelde raptorprofiel. Rusten en lopen per nieuw model bevestigd.
+## Hervatpunt na Fab-import op 12 december 2026
+
+Test eerst rennen en voetcontact onder belasting. Controleer de rechteronderarm en kleding van WalkerFab op vervorming en de grote referentiegrenzen van de PBR-raptor op culling. De kraai loopt en gebruikt een hopclip voor snel bewegen. Vliegen ontbreekt. Crow, PackWolf en Pig gebruiken lokale waarden zonder databaseprofiel. Controleer soortgedrag, voeding en de standaardcapsules van kleine dieren voordat deze modellen definitief worden.
+
+## 13 december 2026 · ER_MainWorld en diergedrag
+
+De hoofdkaart loopt langs X en Y van -800000 tot +800000 cm. De oorspronkelijke 2465 Landscape-componenten blijven behouden. De uitbreiding gebruikt 224 ruimtelijk geladen Static Mesh-actors ER16_* met complexe collision en 27720 aansluitpunten. Content/ExtinctionReborn/World/Outer16 bevat de meshes. De buitenzone beslaat 216,86566 km² van de 256 km². Sculpt werkt alleen op het oude Landscape. Bij wijzigingen aan de buitenrand van dat Landscape moeten de aansluitingen opnieuw gecontroleerd worden.
+
+Er zijn 27 AERCreature-actors. ER_Kraai gebruikt vlieg-, opstijg-, zweef- en landingsclips. ER_Bat blijft vliegen. De nieuwe dieren zijn Elephant, Hippopotamus, Rhinoceros, Zebra, Lion, Lioness, Crocodile en de tweede neushoorn RhinoWalk. Daarnaast zijn RobotDog, Griffon, MountainDragon, Barghest en Centaur geplaatst. RobotOstrich, MechanicalHeron en MotorcycleDog zijn statische modellen. Alle nieuwe soorten hebben lokale instellingen. De oude vier wolven staan er nog. De T. rex-import is opgeslagen als asset.
+
+ERCreature.h en .cpp sturen vliegen en de stilstand van RhinoWalk. ERCreatureAIController.h en .cpp controleren de lokale speler elke 0,22 seconde. Hert, hinde, zebra, vos en varken vluchten binnen 11,5 m. Vijandige dieren en zombies achtervolgen binnen 13,5 m en doen 6 contactschade binnen 1,55 m met zicht op het doel. Bij vertrouwen vanaf 50 vervalt de reactie. ERSurvivalComponent.h en .cpp beperken schade door alle dieren samen tot één treffer per 1,25 seconde. Honger en dorst blijven onafhankelijk.
+
+Back-up onder Saved/Backups/World16Start met merged.txt voor de 241 nieuwe actorbestanden en de aangepaste kraai. World16Test is de afzonderlijke testkopie. De terreinbouwer EROuter16.cpp met meetcode is uitsluitend in die testkopie gecompileerd. De verouderde kaart in Development mag de hoofdkaart niet overschrijven.
+
+De Win64 Development Editor-build slaagde. De testkopie vond grond op 10 m van de vier hoeken en op X 5 km. De hoofdkaart gaf nul Map Check-fouten en waarschuwingen. Play In Editor startte 27 controllers en is afgesloten. Saved/Logs/Main16Final.log bevestigt rennen bij beide herten, vlieghoogtes, landing van de kraai en contactschade zonder runtimefouten. De stilstaande testspeler midden in de groep bereikte na circa 22 spelseconden nul gezondheid.
+## 13 december 2026 · Vervolg na de wereldvergroting
+
+De buitenzone gebruikt het standaardmateriaal en heeft nog geen biomen, vegetatie, HLOD-afwerking of wereldwijde diernavigatie. De NavMesh bij de start meet circa 100 × 100 m. Controleer de aansluitnaden te voet en test streaming bij normale snelheid. De botsingstest gebruikte verticale traces. De twee bekende LogAutomationTest-meldingen Condition failed bij het starten van de editor zijn nog aanwezig.
+
+Contactschade heeft geen aparte aanvalsmontages. Test per soort het bereik, de capsules en de balans. De vluchtpatronen gebruiken een thuispunt en eenvoudige obstakelcontrole. RhinoWalk heeft één clip. Controleer huid, accessoires en voetcontact van de nieuwe modellen. De nieuwe profielen staan lokaal op de actors. Controleer later ook multiplayer, momenteel detecteert de AI speler 0.
+
+## 13 december 2026 · Atlas92
+
+ER_MainWorld bevat nu alle 102 gevraagde soorten als werkende prototypes of eerdere modellen. Van de 119 actieve AERCreature-actors zijn 92 nieuwe, nadrukkelijk gestileerde proefmodellen. Deze zijn geen definitieve realistische assets. De overige 27 bevatten varianten en extra soorten. De gebruiker wil uiteindelijk realisme zoals de bestaande wolf. Zie CREATURE_LOCATIONS.md voor vindplaatsen vóór Play.
+
+Onder Content/ExtinctionReborn/Creatures/Atlas92 staan de modellen, skeletten, clips en materialen. De 102 nieuwe externe actorbestanden omvatten 92 wezens en tien bassindelen. De vorige actors zijn behouden. ERCreature.h, ERCreature.cpp en ERCreatureAIController.cpp regelen de lokale zwemroutes, vleugelhoogte en extra vlucht- en achtervolgingsreacties. 59 nieuwe actors bewegen op land, 13 in de lucht en 20 in het transparante proefbassin. De struisvogel en kip blijven op de grond.
+
+Back-up onder Saved/Backups/Before92 inclusief merged.txt. Blender-bronnen en plaatsingsscripts onder Saved/FaunaA met export in Atlas92. World16Test/Saved/Logs/atlasAudit.log bevestigt voor alle 92 na 80 gesimuleerde seconden een mesh, animatie-instantie en minstens 201 cm maximale verplaatsing vanaf de start. Hoofdproject Win64 Editor-build geslaagd. Map Check zonder fouten of waarschuwingen. Play In Editor startte alle 119 controllers. De twee bekende opstartmeldingen Condition failed blijven aanwezig.
+## Vervolg Atlas92
+
+De 92 proefmodellen hebben eenvoudige vormen en vlakke kleuren. Vervang ze per soort door anatomisch overtuigende modellen met passende animaties en huid, veren of vacht. Behoud de bestaande ID en AI. De test bevestigt verplaatsing en controleert geen realistisch voetcontact. Het bassin gebruikt begrensde routes zonder echt watersysteem. De dieren staan dicht bij elkaar, delen standaardcapsules en kunnen elkaar kruisen. De alligator kon in de test de stilstaande speler bij de start bereiken. Controleer de spreiding en balans voordat deze opstelling als speelwereld dient.
+
+## 13 december 2026 – PBR01
+ER_MainWorld. Vier opgeslagen vervangingen op bestaande posities. ER_Velociraptor gebruikt nu de PBR-raptor, Atlas_DireWolf gebruikt Dire Wolf Lite op schaal 1. Atlas_Stegosaurus en Atlas_Pachycephalosaurus gebruiken twee nieuwe Ferocious Industries-modellen met eigen materialen in Content/ExtinctionReborn/Creatures/PBR01. De oorspronkelijke PBR-raptor en vier wolven zijn niet aangepast. Geen wijzigingen in C++ of Blueprints.
+World16Test bind.log 0 fouten en 0 waarschuwingen. pbrgame.log t=40 Stegosaurus 2230 cm, Pachycephalosaurus 2312 cm, DireWolf 2102 cm, alle drie mesh=1 clip=1. Raptor heeft geen afzonderlijke Atlas-meting. Hoofdeditor visueel gecontroleerd via Saved/PBR01/StegoSide.png en PachySide.png. FBX-import meldde ontbrekende smoothing groups. Voetcontact en snelheden nog handmatig te beoordelen. Back-up Saved/Backups/BeforePBR01. Scripts in Saved/PBR01.
+89 van de 92 Atlas-proefmodellen resteren inclusief zombies. PBR_KANDIDATEN.csv bevat zoekresultaten, geen goedgekeurde assets. Sketchfab-downloadtest HTTP 401. Controleer herkomst, licentie, anatomie en clips vóór elke volgende vervanging. Het Enterables-standbeeld is nog geen geanimeerde T. rex.
+
+## 13 december 2026 – PBR02 en Size02
+ER_MainWorld. Atlas_Hyena (1590, -1450, 96) en Atlas_Tuna (6300, 4350, 495) vervangen door Animated3D Hyena_A1 en GoldenZtuff Tuna Fish. 87 van 92 Atlas-proefmodellen resteren inclusief zombies. Content/ExtinctionReborn/Creatures/PBR02Ready, 21 assets. Zie ASSET_LICENSES.md. Geen gameplaycode, Blueprints of spelersinstellingen gewijzigd. Spelercapsule 192 cm, oogpunt circa 160 cm. Geen bevestigde zichtbare lichaamslengte.
+World16Test import04 nul fouten, twee waarschuwingen over parent transforms. bind02 en scale02 nul fouten en waarschuwingen. pbr02game t=40 vóór schaalcorrectie Hyena 2194 cm, Tuna 244 cm, beide mesh=1 clip=1. Daarna 30 bestaande Atlas-acteurs verkleind volgens Saved/PBR01/scale02.py en gemarkeerd Size02. Herladen en gemeten via ms02.py. Hyena verticale bounds 111 cm, tonijn horizontale Y-bounds 145 cm. Dit zijn benaderingen. Hoofdeditor bevestigt Size02 saved 30. Beelden Saved/PBR01/HyenaFixed.png en TunaFixed.png. Back-ups Saved/Backups/BeforePBR02 en BeforeScale02. De grote T. rex-decoratie is niet gewijzigd.
+Open punten. Originele Fab-import gaf FBX-fouten, daarom aparte GLB-conversie gebruikt. Geen bevestigde afronding van de automatische Fab-import voor ijsbeer en tonijn. Geen automatische opslag van overige dirty packages. IJsbeerbron mist animaties. Controleer in PIE na schaalwijziging voetcontact, haartransparantie hyena, zwembeweging en collision. Daarna resterende soorten via PBR_KANDIDATEN.csv beoordelen.
+
+## 13 december 2026 – dieren op verzoek verwijderd
+Actuele toestand ER_MainWorld gaat vóór alle vorige plaatsingslijsten. Geen geplaatste dieren meer. 106 dierpersonages inclusief de vier wolven, dinosaurussen en dierlijke fantasiefiguren plus drie losse robotdieren verwijderd. 12 zombies en de centaur behouden. Geen wijziging aan C++, assets van de modellen, terrein of bassin. De optionele oude preview via ERWildlife is geen standaardspawn. Geen dieren terugplaatsen zonder nieuwe opdracht.
+Testkopie en hoofdeditor bevestigden 109 verwijderingen en nul resterende doelen. 955 van 1064 externe actorbestanden behouden. Verschillen gecontroleerd tegen Saved/Backups/BeforeClearAnimals met removed.json en oorspronkelijke kaart. Historische Forma-modellen blijven beschikbaar in Content/ExtinctionReborn/Creatures/Forma.
+
+## 13 december 2026 – actuele kwaliteitsafspraak
+Volg CREATURE_QUALITY.md en CREATURE_QUALITY_102.csv boven oudere plaatsingslijsten. Geen tijdelijke modellen of low-poly creatures in de speelwereld. Laat alle niet-goedgekeurde soorten ontbreken. Behoud de twee statische decoraties SM_trex_highpoly en velociraptor. De opgeslagen ER_MainWorld bevat geen ERCreature, ook geen zombies of centaur meer. Historische plaatsingsnotities zijn achterhaald. Geen creature-assets verwijderd of geïmporteerd.
+
+## H2 – houten fundering in Development
+Alleen in de ontwikkelkopie zijn ERFoundation.cpp en ERCharacter.h/.cpp gewijzigd. H start of annuleert het voorbeeld. Enter bevestigt. 300 cm zijde, 520 cm bereik, 80 cm snapping en acht hout zijn voorlopige testwaarden. Negen grondmetingen, overlapcontrole en aftrek na plaatsing. Tijdelijke constructies bestaan alleen gedurende de sessie. Development Editor Win64 UE 5.8 build geslaagd. Test -ERFoundationTest -game -nullrhi geslaagd voor preview, annuleren, houttekort, afstand, overlap, snapping en kosten. H2game.log toont 74 naar 66 hout. Kaartbestand identiek na test. Geen visuele PIE-test, geen multiplayer of opslag van bouwdelen. Volgende stap is handmatige beeldcontrole en het koppelen van bouwdelen aan een geïsoleerd testslot. Niet naar de hoofdversie gesynchroniseerd.
+
+## 13 december 2026 – Tools & Equipment
+C++ uitgebreid met bronnen, gereedschap, inventaris, uitrusting, opslag, crafting en tests. Geen level- of assetwijzigingen. Zie [H1_STATUS.md](H1_STATUS.md).
+
+## 13 december 2026 – tweede H1-build
+H1 tweede ronde met tien bronbestanden en Poly Haven-hamer. Hoofdproject opnieuw gebouwd en getest. Zie [visuele tests](H1_VISUAL.md).
+
+## 14 december 2026 – hoofdstuk 1
+Tien C++-bestanden en 51 Unreal-assets voor H1 bijgewerkt of toegevoegd. Geen aanpassing aan opgeslagen kaart of dinosaurussen. Zie [H1_POLISH.md](H1_POLISH.md).
+
+14 december 2026 – Storage Chest. ERCraftingComponent, ERCraftingWidget en Tests/ERChapterOneTests.cpp onderscheiden ontbrekende werkbank, ingrediënten, gewicht en volle vakken. Recept behouden. Getest in Development met een volle tas en met een vrijkomend touwvak. Back-up in Saved/Backups/ChestMessage.
+
+## 14 december 2026 – opslagkisten
+Afzonderlijke plaatsingen en opslag toegevoegd met compatibiliteit voor Stored uit oudere saves. Zie [H1_CHESTS.md](H1_CHESTS.md).
+
+## 14 december 2026 – herstartproef
+Stapeloverdracht en foutmeldingen verbeterd, ChestWorld-tests uitgebreid. Zie [H1_CHESTS.md](H1_CHESTS.md).
+
+## 14 december 2026 – zwemmen en duiken
+Zwemremming, drijfvermogen, camera, zuurstofmeter, menuwaarschuwing en tests bijgewerkt. Zie [H1_WATER.md](H1_WATER.md).
+
+## 14 december 2026 – speler
+C++ bewegingskeuze getest, beide builds 9/9. Model en zichtbare animaties ontbreken. Twee eerdere opstartmeldingen blijven open. Zie [H1_SURVIVOR.md](H1_SURVIVOR.md).
+
+## 14 december 2026 – richtingskeuze
+Beide builds 9/9. PIE uitgevoerd zonder spelersmodel. De twee opstartmeldingen zijn ook in een leeg UE-project gereproduceerd. Zie [H1_SURVIVOR.md](H1_SURVIVOR.md).
+
+## 14 december 2026 – inventory en uitrusting
+Actuele waarden bij ontbrekend personage. Verouderde kisttest bijgewerkt, plaatsing en inpakken in PIE bevestigd. Beide builds 9/9. Zie [H1_SURVIVOR.md](H1_SURVIVOR.md).
+
+## 14 december 2026 – itemweergave
+Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verrekijker nog donker. Zie [H1_VISUAL.md](H1_VISUAL.md).
+
+## 19 december 2026 – alleen Development
+
+### Wereldcontrole
+[Wereldrapport en vervolg](../../ChatGPT/ExtinctionReborn/Development/WORLD_V2_AUDIT.md). De hoofdkaart heeft overlappende landschappen en een gat in Landscape4. De herstelversie staat in de ontwikkelkopie. Volledige V2 van 16 × 16 km met Z 400, geen hoogteverschil tussen opgeslagen tegelranden. Alle 80 overige actorbestanden gelijk. Oude landschapslagen zijn gearchiveerd. Beoordeel handmatige verschillen en verwijzingen vóór overdracht. Streamingpieken en de twee bekende opstartmeldingen blijven open.
+
+### Hoofdstuk 1
+[Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.

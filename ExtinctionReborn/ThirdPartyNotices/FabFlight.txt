@@ -1,0 +1,9 @@
+Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+
+Bat by matisosanimation
+https://www.fab.com/listings/1d102cf3-e42b-4cdd-a0a0-6c68d3c0b1ee
+Imported into Unreal Engine, scaled and linked to in-game movement.
+
+Rhino Animation Walk by GremorySaiyan
+https://www.fab.com/listings/aa79e91c-0547-4900-97fb-16359ae6e56d
+Imported into Unreal Engine, scaled and linked to in-game movement.

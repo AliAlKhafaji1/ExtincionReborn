@@ -1,0 +1,17 @@
+# Hoofdstuk 1 – speler, 14 december 2026
+
+EREquipmentView.h en .cpp uitgebreid. Back-up in Saved/Backups/Survivor van het hoofdproject. Beide builds UE 5.8 geslaagd, beide 9/9 tests inclusief SurvivorMotion (bewegingskeuze). Development PIE ER_MainWorld draaide 23 s, 2542 gemeten frames na opstart, gemiddeld 8,35 ms en p95 9,17 ms offscreen. Tweemaal Condition failed vóór engine-initialisatie, ook in eerdere WaterPIE-logs. Oorzaak open. Zie Saved/Logs/SurvivorPIE.log en SurvivorTests.log.
+
+Nog geen goedgekeurd lichaam, armen of clips. In /Game/ExtinctionReborn/Equipment verwacht de lokale speler SK_Survivor en SK_Arms met bijpassende A_TP_ en A_FP_ clips Idle, Walk, Run, CrouchIdle, CrouchWalk, Jump, Fall, Float, Swim. In-place richtsnelheden 450, 850 en 220 cm/s voor lopen, sprint en hurken of zwemmen. Verzamelen via Hands of item-ID, bevestiging via Grip_<ID>. Ontbrekende beweging valt terug op Idle indien beschikbaar. Geen blending of richtingsclips. Afspelen, hervatten, kleding, voetcontact en grip nog visueel testen.
+
+Volgende stap is een gekleed model met skeleton en materialen in Development beoordelen. Kandidaat https://renderpeople.com/free-3d-people/ met browsercontrole voor download. Zie https://renderpeople.com/general-terms-and-conditions/ artikelen 2.5 en 4. Commerciële gameweergave toegestaan onder voorwaarden, brondata afschermen. Geen download of import uitgevoerd. Hoofdstuk 2 blijft gepauzeerd.
+
+## 14 december 2026 – richtingskeuze
+EREquipmentView.cpp en .h gebruiken lokale snelheid en een aparte vorige gang voor de sprintdrempel. Voor Walk, Run en CrouchWalk zoekt de code optioneel naar Back, Left of Right als achtervoegsel, bijvoorbeeld A_TP_WalkLeft. Bij ontbrekende clips kiest de speler de basisclip en daarna Idle. Diagonalen gebruiken de dominante as. Geen blending. Back-up in Saved/Backups/Direction.
+Beide builds geslaagd. SurvivorMotion controleert nu ook vier richtingen en vallen. Development PIE draaide 23 s, 2535 gemeten frames, gemiddeld 8,35 ms en p95 9,20 ms offscreen. Geen visuele validatie van clips. Zie Saved/Logs/DirectionPIE.log en DirectionTests.log.
+De twee Condition failed-meldingen verschijnen ook in Development/Saved/StartupReference/Reference.log zonder projectcode vóór engine-initialisatie. Exacte oorzaak onbekend. Het lege testproces bleef na Quit draaien en is afzonderlijk beëindigd.
+Renderpeople FBX leverde geen bestand. Geen import. Volgende stap is een gekleed model met skeleton en richtingsanimaties beoordelen en grip en voetcontact visueel testen.
+
+## 14 december 2026 – status in inventory
+ERBackpackWidget.cpp verbetert zoekveld en knoppen. ERCharacterPreviewWidget.cpp en .h tonen zonder 3D-beeld vier keer per seconde de actuele gezondheid, stamina, voeding, water, temperatuur en regen. Back-up Saved/Backups/Vitals. Visueel gecontroleerd bij 1280 × 720, met 5 °C en 85% regen. Spelersmodel, kleding en animaties blijven open.
+Alleen in Development is ERFieldEquipment.cpp voor ERPolish aangepast. De oude test verwachtte een vergrendelde kit en richtte niet op de kist. De nieuwe test controleert de actor, het verdwijnen van de kit, inpakken en precies één teruggekregen kit. PIE geslaagd inclusief I en uitrusting. 3966 gemeten frames offscreen met gemiddeld 8,53 ms en p95 9,28 ms. Zie Saved/Logs/VitalsPIE.log en Saved/VitalsGear.png. Beide projecten 9/9 in Saved/Logs/VitalsTests.log. Volgende stap is een goedgekeurd gekleed model met passende clips beoordelen.
