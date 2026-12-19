@@ -388,19 +388,36 @@ bool UERCraftingComponent::Enqueue(FName Id,int32 Count,UERInventoryComponent* B
 
 void UERCraftingComponent::Advance(float Seconds,UERInventoryComponent* Bag)
 {
-    if (!Bag || Jobs.IsEmpty() || Seconds<=0.f) return;
-    const auto Tool=Bag->GetHotbarItem(Bag->ActiveHotbarIndex);
-    const bool Woodwork=Jobs[0]==TEXT("Workbench") || Jobs[0]==TEXT("WoodenPlank") || Jobs[0]==TEXT("StorageChest");
-    RemainingSeconds-=Seconds*(Woodwork && Tool.ItemID==TEXT("BuildingHammer") && Tool.Durability>0 ? 1.5f : 1.f);
-    while (RemainingSeconds<=0.f && !Jobs.IsEmpty())
+    if (!IsValid(Bag) || Jobs.IsEmpty() || !FMath::IsFinite(Seconds) || Seconds<=0.f) return;
+    // Keep progress only while the current job can actually be processed.
+    // Leaving a placed station, losing fuel/materials or filling the bag pauses work.
+    while (Seconds>0.f && !Jobs.IsEmpty())
     {
-        if (!CraftItem(Jobs[0],Bag))
+        const FName Id=Jobs[0];
+        const auto* Recipe=FindRecipe(Id);
+        if (!Recipe) { CancelJobs(); return; }
+        if (!CanCraft(Id,Bag)) return;
+
+        const auto Tool=Bag->GetHotbarItem(Bag->ActiveHotbarIndex);
+        const bool Woodwork=Id==TEXT("Workbench") || Id==TEXT("WoodenPlank") || Id==TEXT("StorageChest");
+        const float Speed=Woodwork && Tool.ItemID==TEXT("BuildingHammer") && Tool.Durability>0 ? 1.5f : 1.f;
+        const float Needed=FMath::Max(0.f,RemainingSeconds)/Speed;
+        if (Seconds<Needed)
         {
-            RemainingSeconds=.5f;
+            RemainingSeconds=FMath::Max(0.f,RemainingSeconds-Seconds*Speed);
             return;
         }
+
+        // CraftItem rechecks all constraints and rolls inventory changes back on failure.
+        if (!CraftItem(Id,Bag)) return;
+        Seconds-=Needed;
         Jobs.RemoveAt(0);
-        if (!Jobs.IsEmpty()) RemainingSeconds+=FindRecipe(Jobs[0])->Seconds;
+        if (!Jobs.IsEmpty())
+        {
+            const auto* Next=FindRecipe(Jobs[0]);
+            if (!Next) { CancelJobs(); OnFinished.Broadcast(); return; }
+            RemainingSeconds=Next->Seconds;
+        }
         else CancelJobs();
         OnFinished.Broadcast();
     }
@@ -416,10 +433,15 @@ FString UERCraftingComponent::Describe(FName Id,UERInventoryComponent* Bag) cons
 {
     const auto* R=FindRecipe(Id);
     if (!R || !Bag) return FString();
+    if (!Jobs.IsEmpty())
+    {
+        FString Reason;
+        const bool Ready=CanCraft(Jobs[0],Bag,&Reason);
+        return FString::Printf(TEXT("%d queued | %s | %s"),Jobs.Num(),*Jobs[0].ToString(),
+            Ready?*FString::Printf(TEXT("%.1f s"),RemainingSeconds):
+            *FString::Printf(TEXT("PAUSED: %s"),Reason.IsEmpty()?TEXT("UNAVAILABLE"):*Reason));
+    }
     if (!R->Station.IsNone() && !Bag->StationAvailable(R->Station))
         return FString::Printf(TEXT("REQUIRES %s"),*R->Station.ToString());
-    if (!Jobs.IsEmpty())
-        return FString::Printf(TEXT("%d queued | %s | %s"),Jobs.Num(),*Jobs[0].ToString(),
-            CanCraft(Jobs[0],Bag)?*FString::Printf(TEXT("%.1f s"),RemainingSeconds):TEXT("waiting for supplies or space"));
     return FString::Printf(TEXT("%.1f s | %s"),R->Seconds,R->Station.IsNone()?TEXT("Handcraft"):*R->Station.ToString());
 }

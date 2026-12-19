@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "H1 repair station access, 3D inspection, modular character appearance and regression tests",
+  "description": "H1 repair station access, 3D inspection, modular character appearance, processing pause and regression tests",
   "files": [
     {
       "path": "Source/ExtinctionReborn/ERGathering.cpp",
@@ -41,6 +41,16 @@
       "path": "Source/ExtinctionReborn/ERCharacter.h",
       "baseBlob": "3f11fe23a65d1a8bff1a45f769f9ee2722bd4a91",
       "newBlob": "70086f80846a9973bbec4a5dbbfb51e8ac63987f"
+    },
+    {
+      "path": "Source/ExtinctionReborn/ERCraftingComponent.cpp",
+      "baseBlob": "32dda5313952031c5d73c6cd4e4fd109b8059352",
+      "newBlob": "b95d87fea7452003f62b69d8998e9085c2a96fa0"
+    },
+    {
+      "path": "Source/ExtinctionReborn/Tests/ERChapterOneTests.cpp",
+      "baseBlob": "344e19dad1fd33d89d1abc8635fffe9c40137b65",
+      "newBlob": "bc3cc2d03c915a37ad1306932f6cd1a129ea4aaa"
     }
   ]
 }
