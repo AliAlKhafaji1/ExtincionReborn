@@ -188,6 +188,8 @@ public:
     int32 RainProtection() const;
     bool WearTool(FName Expected, int32 Loss);
     int32 Harvest(FName Resource, const FString& Name, int32 BaseAmount, int32 Available, int32 StackLimit);
+    static FName RepairMaterial(FName Tool);
+    int32 RepairCost() const;
     FString RepairSelectedTool();
 
     bool ToggleGear(FName Gear);
