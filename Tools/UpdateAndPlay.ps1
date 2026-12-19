@@ -68,7 +68,7 @@ try {
     foreach ($Entry in $Manifest.files) {
         $Relative = [string]$Entry.path
         if ($Relative -notmatch '\ASource/ExtinctionReborn/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(cpp|h|cs)\z' -or
-            $Relative.Contains('..') -or $Seen.ContainsKey($Relative) -or $Entry.baseBlob -notmatch '\A[0-9a-f]{40}\z') {
+            $Relative.Contains('..') -or $Seen.ContainsKey($Relative) -or $Entry.baseBlob -notmatch '\A[0-9a-f]{40}\z' -or $Entry.newBlob -notmatch '\A[0-9a-f]{40}\z') {
             throw "Unexpected or duplicate entry in update manifest: $Relative"
         }
         $Seen[$Relative] = $true
@@ -78,6 +78,9 @@ try {
             throw "Missing source file. Nothing copied: $Relative"
         }
         $Incoming = Get-SourceInfo $From
+        if ($Incoming.Candidates -notcontains $Entry.newBlob) {
+            throw "Unexpected incoming file hash. Nothing copied: $Relative"
+        }
         $Local = Get-SourceInfo $To
         if ($Incoming.Normal -eq $Local.Normal) { continue }
         if ($Local.Candidates -notcontains $Entry.baseBlob) {
