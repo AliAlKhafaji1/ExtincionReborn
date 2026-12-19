@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "description": "H1 repair station access and regression test",
+  "files": [
+    {
+      "path": "Source/ExtinctionReborn/ERGathering.cpp",
+      "baseBlob": "bb8defcce6f87988e83688a58eccecdacef3c323"
+    },
+    {
+      "path": "Source/ExtinctionReborn/Tests/ERGatheringTests.cpp",
+      "baseBlob": "e9b06a3934b63c34db9fc9fc365c32f8ecc30264"
+    }
+  ]
+}
