@@ -47,6 +47,28 @@ bool FERGatheringTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Partial room"),Gather(TEXT("Metal")),2);
     TestEqual(TEXT("Exactly full"),Bag->GetItemCount(TEXT("Metal")),100);
 
+    // Portable repair station remains compatible with the original inventory rules.
+    {
+        auto* RepairBag=NewObject<UERInventoryComponent>();
+        RepairBag->InventorySlots.SetNum(8);
+        RepairBag->HotbarSlots.Init(NAME_None,10);
+        RepairBag->AddItem(TEXT("StoneAxe"),TEXT("Stone Axe"),1,1);
+        RepairBag->AssignHotbarItem(0,TEXT("StoneAxe"));
+        RepairBag->SelectHotbarSlot(0);
+        TestTrue(TEXT("Repair test wear"),RepairBag->WearTool(TEXT("StoneAxe"),10));
+        RepairBag->AddItem(TEXT("Stone"),TEXT("Stone"),1);
+        RepairBag->AddItem(TEXT("Fiber"),TEXT("Fiber"),1);
+        RepairBag->RepairSelectedTool();
+        TestEqual(TEXT("No station: wear unchanged"),RepairBag->GetHotbarItem(0).Durability,90);
+        TestEqual(TEXT("No station: stone unchanged"),RepairBag->GetItemCount(TEXT("Stone")),1);
+        TestEqual(TEXT("No station: fiber unchanged"),RepairBag->GetItemCount(TEXT("Fiber")),1);
+        RepairBag->AddItem(TEXT("RepairStation"),TEXT("Repair Station"),1,1);
+        TestEqual(TEXT("Portable station repair"),RepairBag->RepairSelectedTool(),FString(TEXT("TOOL REPAIRED")));
+        TestEqual(TEXT("Station restores tool"),RepairBag->GetHotbarItem(0).Durability,100);
+        TestEqual(TEXT("Station consumes one stone"),RepairBag->GetItemCount(TEXT("Stone")),0);
+        TestEqual(TEXT("Station consumes one fiber"),RepairBag->GetItemCount(TEXT("Fiber")),0);
+    }
+
     auto* Crafting = NewObject<UERCraftingComponent>();
     Bag->ClearInventory();
     Bag->InventorySlots.SetNum(12);

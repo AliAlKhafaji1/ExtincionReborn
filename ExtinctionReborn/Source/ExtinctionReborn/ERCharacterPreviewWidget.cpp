@@ -1,15 +1,16 @@
-
 #include "ERCharacterPreviewWidget.h"
 #include "EREquipmentView.h"
 #include "ERCharacter.h"
 #include "ERSurvivalComponent.h"
-#include "Engine/TextureRenderTarget2D.h"
-
 #include "Blueprint/WidgetTree.h"
 
 #include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
+#include "Components/ScaleBox.h"
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/VerticalBox.h"
@@ -133,6 +134,25 @@ void UERCharacterPreviewWidget::BuildInterface()
     Root->AddChildToVerticalBox(
         CharacterLevelText);
 
+    // Only show controls for installed, skeleton-compatible cosmetic variants.
+    auto* AppearanceRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+    Root->AddChildToVerticalBox(AppearanceRow)->SetPadding(FMargin(0,4,0,0));
+    for (int32 AppearanceIndex=0;AppearanceIndex<3;++AppearanceIndex)
+    {
+        auto* Button=WidgetTree->ConstructWidget<UButton>();
+        auto* Label=CreateText(TEXT(""),10,ERCharacterPreviewUI::White);
+        Button->AddChild(Label);
+        Button->SetVisibility(ESlateVisibility::Collapsed);
+        AppearanceButtons.Add(Button);
+        AppearanceLabels.Add(Label);
+        auto* Layout=AppearanceRow->AddChildToHorizontalBox(Button);
+        Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Layout->SetPadding(FMargin(1,0));
+        if (AppearanceIndex==0) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleHair);
+        else if (AppearanceIndex==1) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBeard);
+        else Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBrows);
+    }
+
     // Preview panel
 
     UBorder* PreviewPanel =
@@ -165,9 +185,12 @@ void UERCharacterPreviewWidget::BuildInterface()
     PreviewImage->SetVisibility(
         ESlateVisibility::Collapsed);
 
+    // Maintain the square camera aspect ratio even in narrow inventory layouts.
+    auto* ImageScale=WidgetTree->ConstructWidget<UScaleBox>();
+    ImageScale->SetStretch(EStretch::ScaleToFit);
+    ImageScale->SetContent(PreviewImage);
     UOverlaySlot* ImageLayout =
-        PreviewOverlay->AddChildToOverlay(
-            PreviewImage);
+        PreviewOverlay->AddChildToOverlay(ImageScale);
 
     ImageLayout->SetHorizontalAlignment(
         HAlign_Fill);
@@ -179,10 +202,11 @@ void UERCharacterPreviewWidget::BuildInterface()
 
     PreviewPlaceholder =
         CreateText(
-            TEXT("SURVIVAL"),
+            TEXT("3D character model unavailable"),
             14,
             ERCharacterPreviewUI::Muted);
 
+    PreviewPlaceholder->SetAutoWrapText(true);
     PreviewPlaceholder->SetJustification(
         ETextJustify::Center);
 
@@ -195,6 +219,11 @@ void UERCharacterPreviewWidget::BuildInterface()
 
     PlaceholderLayout->SetVerticalAlignment(
         VAlign_Center);
+
+    PreviewVitalsText=CreateText(TEXT(""),12,ERCharacterPreviewUI::White);
+    PreviewVitalsText->SetJustification(ETextJustify::Center);
+    PreviewVitalsText->SetVisibility(ESlateVisibility::Collapsed);
+    Root->AddChildToVerticalBox(PreviewVitalsText)->SetPadding(FMargin(0,6,0,0));
 
     RefreshCharacterPreview();
 }
@@ -287,6 +316,7 @@ void UERCharacterPreviewWidget::RefreshCharacterPreview()
 
         PreviewBrush.DrawAs =
             ESlateBrushDrawType::Image;
+        PreviewBrush.ImageSize=FVector2D(PreviewRenderTarget->SizeX,PreviewRenderTarget->SizeY);
 
         PreviewImage->SetBrush(
             PreviewBrush);
@@ -308,12 +338,16 @@ void UERCharacterPreviewWidget::RefreshCharacterPreview()
         bHasPreview
         ? ESlateVisibility::Collapsed
         : ESlateVisibility::HitTestInvisible);
+    if (PreviewVitalsText)
+        PreviewVitalsText->SetVisibility(bHasPreview?ESlateVisibility::HitTestInvisible:ESlateVisibility::Collapsed);
 }
 
 FReply UERCharacterPreviewWidget::NativeOnMouseWheel(const FGeometry& Geometry,const FPointerEvent& Event)
 {
+    if (!PreviewImage || !PreviewRenderTarget || !PreviewImage->GetCachedGeometry().IsUnderLocation(Event.GetScreenSpacePosition()))
+        return Super::NativeOnMouseWheel(Geometry,Event);
     const float Step=15.f*Event.GetWheelDelta();
-    if (auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn()))
+    if (auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn()); Player && Player->EquipmentView)
         if (auto* RT=Player->EquipmentView->Inspect(NAME_None,true,Step))
         {
             SetPreviewRenderTarget(RT);
@@ -322,18 +356,58 @@ FReply UERCharacterPreviewWidget::NativeOnMouseWheel(const FGeometry& Geometry,c
     return Super::NativeOnMouseWheel(Geometry,Event);
 }
 
+void UERCharacterPreviewWidget::CycleHair() { CycleAppearance(0); }
+void UERCharacterPreviewWidget::CycleBeard() { CycleAppearance(1); }
+void UERCharacterPreviewWidget::CycleBrows() { CycleAppearance(2); }
+
+void UERCharacterPreviewWidget::CycleAppearance(int32 AppearanceIndex)
+{
+    auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
+    if (Player && Player->EquipmentView && Player->IsInventoryOpen() &&
+        Player->EquipmentView->CycleAppearance(AppearanceIndex))
+    {
+        StatusDelay=0.f;
+        UpdateAppearanceControls();
+    }
+}
+
+void UERCharacterPreviewWidget::UpdateAppearanceControls()
+{
+    auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
+    for (int32 AppearanceIndex=0;AppearanceIndex<AppearanceButtons.Num();++AppearanceIndex)
+    {
+        auto* Button=AppearanceButtons[AppearanceIndex].Get();
+        auto* Label=AppearanceLabels[AppearanceIndex].Get();
+        const FString Name=Player && Player->EquipmentView ?
+            Player->EquipmentView->AppearanceLabel(AppearanceIndex) : FString();
+        Button->SetVisibility(Name.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
+        if (!Name.IsEmpty() && Label->GetText().ToString()!=Name)
+            Label->SetText(FText::FromString(Name));
+    }
+}
+
 void UERCharacterPreviewWidget::NativeTick(const FGeometry& Geometry,float DeltaSeconds)
 {
     Super::NativeTick(Geometry,DeltaSeconds);
-    if (!PreviewPlaceholder || PreviewMaterial || PreviewRenderTarget) return;
+    if (!PreviewPlaceholder) return;
     StatusDelay-=DeltaSeconds;
     if (StatusDelay>0.f) return;
     StatusDelay=.25f;
-    const auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
+    UpdateAppearanceControls();
+    auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
     const auto* Stats=Player?Player->SurvivalComponent.Get():nullptr;
     if (!Stats) return;
+    // Dedicated scene capture can update the actual outfit without interrupting an item preview.
+    if (!PreviewMaterial && Player->EquipmentView && Player->IsInventoryOpen())
+    {
+        auto* RT=Player->EquipmentView->Inspect(NAME_None,true,0.f);
+        if (RT!=PreviewRenderTarget.Get()) SetPreviewRenderTarget(RT);
+    }
     const FString Info=FString::Printf(TEXT("Health  %.0f%%     Stamina  %.0f%%\nFood  %.0f%%     Water  %.0f%%\n%.0f °C     Rain  %.0f%%"),
         Stats->Health,Stats->Stamina,Stats->Hunger,Stats->Thirst,Stats->AmbientCelsius,Stats->RainIntensity*100.f);
-    if (PreviewPlaceholder->GetText().ToString()!=Info)
-        PreviewPlaceholder->SetText(FText::FromString(Info));
+    if (PreviewVitalsText && PreviewVitalsText->GetText().ToString()!=Info)
+        PreviewVitalsText->SetText(FText::FromString(Info));
+    const FString Missing=TEXT("3D character model unavailable\n\n")+Info;
+    if (PreviewPlaceholder->GetText().ToString()!=Missing)
+        PreviewPlaceholder->SetText(FText::FromString(Missing));
 }
