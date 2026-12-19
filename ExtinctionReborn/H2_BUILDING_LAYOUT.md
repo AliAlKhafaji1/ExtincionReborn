@@ -32,3 +32,23 @@ the project documentation. No Blueprint logic or purchased assets are introduced
    5.8 with existing H1 regression tests, then obtain visual playtest acceptance.
 
 No change to main, H1 branch, maps, existing project files or assets in this commit.
+
+## Round 2 – ground-floor occupancy
+- Added ERBuildingOccupancy.h, Tests/ERBuildingOccupancyTests.cpp and Tools/H2OccupancyTests.cpp.
+- Foundation cells and canonical edge slots now have independent occupancy.
+- Walls, door frames and window frames share an edge slot; duplicates are rejected.
+- Unsupported edges are rejected; removing a foundation that is the last support of
+  any incident edge is refused without mutating occupancy.
+- Removal via either side of an edge resolves the same piece.
+
+### Actual test results (standalone GCC, C++17)
+- Grid: 14,884 shared-edge cases plus snapping, boundaries and support tests PASS.
+- Occupancy: duplicate, unsupported, removal, invalid and boundary cases PASS.
+- 6 x 6 m test house: 4 foundations, 6 walls, 1 door frame, 1 window frame PASS.
+- 3,844 shared-occupancy and support-removal scenarios PASS.
+- Occupancy compiled with -Wall -Wextra -Werror -pedantic -fsanitize=undefined.
+- No Unreal build or PIE run. This house is data only, not a rendered or playable house.
+
+### Next
+Reconcile the local foundation prototype with this occupancy model before connecting
+actors and preview meshes. No changes to H1, existing maps, inventory or save files.
