@@ -78,7 +78,7 @@ private:
     UFUNCTION() void CycleHair();
     UFUNCTION() void CycleBeard();
     UFUNCTION() void CycleBrows();
-    void CycleAppearance(int32 Slot);
+    void CycleAppearance(int32 AppearanceIndex);
     void UpdateAppearanceControls();
     void BuildInterface();
 
