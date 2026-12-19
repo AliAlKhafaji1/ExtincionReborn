@@ -311,7 +311,7 @@ void UERItemDetailsWidget::RefreshItemDetails()
                 CurrentItem.ItemID)));
 
     QuantityText->SetText(FText::FromString(CurrentItem.IsGatheringTool()
-        ? FString::Printf(TEXT("%d%% | R: %d %s + 1 Fiber | %.2f kg"), CurrentItem.Durability,InventoryComponent->StationAvailable(TEXT("RepairStation"))?1:2, (CurrentItem.ItemID==TEXT("StoneAxe") || CurrentItem.ItemID==TEXT("StonePickaxe"))?TEXT("Stone"):TEXT("Metal"),FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)
+        ? FString::Printf(TEXT("%d%% | R: %d %s + 1 Fiber | %.2f kg"), CurrentItem.Durability,InventoryComponent->RepairCost(), *InventoryComponent->RepairMaterial(CurrentItem.ItemID).ToString(),FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)
         : FString::Printf(TEXT("Quantity: %d / %d | %.2f kg"), CurrentItem.Quantity, CurrentItem.MaxStack,CurrentItem.Quantity*FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)));
 
     DescriptionText->SetText(
