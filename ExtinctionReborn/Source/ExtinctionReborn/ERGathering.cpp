@@ -35,7 +35,8 @@ FString UERInventoryComponent::RepairSelectedTool()
     const FName Id=InventorySlots[Slot].ItemID;
     const bool Stone=Id==TEXT("StoneAxe") || Id==TEXT("StonePickaxe");
     const FName Supply=Stone ? FName(TEXT("Stone")) : FName(TEXT("Metal"));
-    const int32 Cost=HasItem(TEXT("RepairStation")) ? 1 : 2;
+    // Match crafting station access: a deployed station must be within reach.
+    const int32 Cost=StationAvailable(TEXT("RepairStation")) ? 1 : 2;
     if (!HasItem(Supply,Cost) || !HasItem(TEXT("Fiber"),1))
         return FString::Printf(TEXT("REPAIR NEEDS %d %s AND 1 FIBER"),Cost,*Supply.ToString());
     RemoveItem(Supply,Cost);
