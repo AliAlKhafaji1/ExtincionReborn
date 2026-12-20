@@ -52,3 +52,6 @@ In the isolated map, build a supported upper door frame. PageUp, select the fram
 
 ## Round 18 – upper material acceptance
 Use the isolated map and test wallet. Place an upper door frame, close it, upgrade it with numpad + twice (12 Stone, 18 Metal); verify no extra debit at Metal. Verify frame and panel share material, no duplicate floor, ground and upper tier states independent. Test insufficient balance, removal cleanup, saved v9 tiers after restart, and v8 migration to Wood with closed door intact. Native test added; run it locally alongside all prior acceptance items. 24 portable suites passed. No native build/playtest was performed.
+
+## Round 19 – upper furnishing acceptance
+PageUp then F2–F4; place chest/table/bed on supported upper floor, verify cost, ghost/visibility, collision, one per tile, blocked stair landing and roof-floor removal guard. Place same-key chest on ground; deposit/withdraw with F5–F7 independently. Reject deletion of stocked chest; v10 wallet save/restart restores both floors, v9 migrates with no upper furniture, normal mode rejects stocked chests on either floor. Obstructed restore must preserve present state. Run extended native tests locally. 25 standalone suites passed; UE checks pending.

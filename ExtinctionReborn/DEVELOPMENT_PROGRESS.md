@@ -216,3 +216,6 @@ Bovenverdieping: schakelen van deurpanelen, vrijeruimtecontrole, behoud bij ande
 
 ## 21 december 2026 – H2 ronde 18
 Bovenste materiaalupgrades toegevoegd, inclusief betaling na staging, paneelmateriaal, behoud/pruning en v9 save-records. 24 zelfstandige suites geslaagd. De volgende concrete stap blijft lokale Unreal 5.8 Development Editor build in de aparte ontwikkelkopie en H2_ACCEPTANCE.md uitvoeren; daarna resterende H2-features integreren. Geen wijzigingen aan H1 of de wereld.
+
+## 21 december 2026 – H2 ronde 19
+Bovenverdieping ondersteunt kist, tafel en bed; plaatsing/preview, resourcebetaling, kastruimte en traplandingbescherming, v10 migratie. 25 zelfstandige suites geslaagd. Volgende: lokale UE 5.8 Development Editor build en H2_ACCEPTANCE.md; resterende utiliteitsnetwerken/eigendom en finale assets. Geen wijziging aan H1 of hoofdwereld.

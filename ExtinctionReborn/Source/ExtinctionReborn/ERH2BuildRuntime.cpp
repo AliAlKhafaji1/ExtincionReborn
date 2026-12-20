@@ -218,7 +218,7 @@ namespace
 }
 bool AERH2BuildRuntime::SaveIsolatedTest()
 {
-    if(!IsInGameThread() || (!bEconomyActive && ERBuildingLayout::HasFurnitureStock(Furniture))) return false;
+    if(!IsInGameThread() || (!bEconomyActive && (ERBuildingLayout::HasFurnitureStock(Furniture) || ERBuildingLayout::HasFurnitureStock(Upper.Furniture)))) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying)
         return false;
     if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
@@ -253,7 +253,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
 bool AERH2BuildRuntime::LoadIsolatedTest()
 {
     using namespace ERBuildingLayout;
-    if(!IsInGameThread() || (!bEconomyActive && HasFurnitureStock(Furniture))) return false;
+    if(!IsInGameThread() || (!bEconomyActive && (HasFurnitureStock(Furniture) || HasFurnitureStock(Upper.Furniture)))) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying) return false;
     UWorld* World=GetWorld();
     if(!IsValid(World) || !World->IsGameWorld()) return false;
@@ -311,6 +311,12 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
         const auto E=ERH2WorldQueryBridge::GatherPlacementEvidence(World,GetUpperGrid(),R,CurrentStructure.Get());
         if(PrepareUpperBuild(Candidate.Capture(),CandidateFurniture,VerifiedUpper,R,MAX_int32,E,Next).Status!=ETransactionStatus::Success) return false;
         VerifiedUpper=std::move(Next);
+    }
+    for(const auto& P:CandidateUpper.Furniture)
+    {
+        std::vector<ERBuildingLayout::FBox> Parts;
+        if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
+        for(const auto& B:Parts) if(!DoorPanelClear(World,GetUpperGrid(),CurrentStructure.Get(),B)) return false;
     }
     auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades,CandidateFurniture,bTestSunlight,CandidateUpper);
     if(!IsValid(Staged)) return false;
@@ -389,7 +395,7 @@ ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
 }
 
 ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,
-    UERInventoryComponent* Inventory)
+    UERInventoryComponent* Inventory,bool bUpper)
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
@@ -399,6 +405,13 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuilding
     TGuardValue<bool> Applying(bApplying,true);
     const auto S=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
+    if(bUpper)
+        return CommitUpperFurnish(S,Furniture,Upper,Request,GetBuildResource(EStoredResource::Wood,Inventory),
+            [&](const ERBuildingLayout::FBox& B){return DoorPanelClear(GetWorld(),GetUpperGrid(),CurrentStructure.Get(),B);},
+            [&](const FUpperStorey& C){Staged=StageCandidate(S,ClosedDoors,Upgrades,Furniture,bTestSunlight,C);return IsValid(Staged);},
+            [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
+            [&](int N){return DebitBuildResource(EStoredResource::Wood,N,Inventory);},
+            [&](){PublishCandidate(Staged);});
     return CommitFurnish(S,Furniture,Request,GetBuildResource(EStoredResource::Wood,Inventory),
         [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},
         [&](const FFurnishings& Candidate)
@@ -413,7 +426,7 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuilding
 }
 
 ERBuildingLayout::EStorageStatus AERH2BuildRuntime::TryStorage(const ERBuildingLayout::FFurnishRequest& Request,
-    ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory)
+    ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory,bool bUpper)
 {
     using namespace ERBuildingLayout;
     FCell Cell;
@@ -423,20 +436,22 @@ ERBuildingLayout::EStorageStatus AERH2BuildRuntime::TryStorage(const ERBuildingL
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
         Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return EStorageStatus::Invalid;
     TGuardValue<bool> Applying(bApplying,true);
-    if(bEconomyActive) return TransferTestWallet(Furniture,Wallet,Cell,Resource,Amount,Deposit);
-    return TransferStorage(Furniture,Cell,Resource,Amount,Deposit,[&](EStoredResource Item,int N,bool In)
+    auto& Storage=bUpper?Upper.Furniture:Furniture;
+    if(bEconomyActive) return TransferTestWallet(Storage,Wallet,Cell,Resource,Amount,Deposit);
+    return TransferStorage(Storage,Cell,Resource,Amount,Deposit,[&](EStoredResource Item,int N,bool In)
         {return ERH2InventoryBridge::TryTransferStorage(Inventory,Item,N,In);});
 }
 
 int32 AERH2BuildRuntime::GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,
-    ERBuildingLayout::EStoredResource Resource) const
+    ERBuildingLayout::EStoredResource Resource,bool bUpper) const
 {
     using namespace ERBuildingLayout;
     FCell Cell;
     const auto I=static_cast<std::size_t>(Resource);
     if(!IsInGameThread() || I>=3 || Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return 0;
-    const auto It=Furniture.find(Cell);
-    return It==Furniture.end() || It->second.Kind!=EFurniture::Chest?0:It->second.Stock[I];
+    const auto& Storage=bUpper?Upper.Furniture:Furniture;
+    const auto It=Storage.find(Cell);
+    return It==Storage.end() || It->second.Kind!=EFurniture::Chest?0:It->second.Stock[I];
 }
 
 bool AERH2BuildRuntime::OwnsStructure(const AActor* Actor) const
@@ -445,13 +460,19 @@ bool AERH2BuildRuntime::OwnsStructure(const AActor* Actor) const
 }
 
 ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,
-    UERInventoryComponent* Inventory) const
+    UERInventoryComponent* Inventory,bool bUpper) const
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    if(bUpper)
+    {
+        FUpperStorey Candidate;
+        return PrepareUpperFurnish(Layout.Capture(),Furniture,Upper,Request,GetBuildResource(EStoredResource::Wood,Inventory),
+            [&](const ERBuildingLayout::FBox& B){return DoorPanelClear(GetWorld(),GetUpperGrid(),CurrentStructure.Get(),B);},Candidate);
+    }
     FFurnishings Candidate;
     auto Result=PrepareFurnish(Layout.Capture(),Furniture,Request,GetBuildResource(EStoredResource::Wood,Inventory),
         [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},Candidate);

@@ -12,8 +12,11 @@ namespace ERBuildingLayout
         std::vector<FCell> Roofs;
         FClosedDoors ClosedDoors;
         FUpgradeState Upgrades;
-        std::size_t Count() const {return Edges.size()+Roofs.size();}
+        FFurnishings Furniture;
+        std::size_t Count() const {return Edges.size()+Roofs.size()+Furniture.size();}
     };
+    inline bool IsUpperFurniture(EFurniture Kind)
+    {return Kind==EFurniture::Chest || Kind==EFurniture::Table || Kind==EFurniture::Bed;}
     inline bool TryMakeUpperLayout(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
         const FUpperStorey& Upper,FOccupancy& Out)
     {
@@ -27,6 +30,8 @@ namespace ERBuildingLayout
         std::vector<FBox> Panels;
         if(!TryDoorGeometry(Candidate.Capture(),Upper.ClosedDoors,Panels) ||
             !ValidateUpgrades(Candidate.Capture(),Upper.Upgrades)) return false;
+        if(!ValidateFurnishings(Candidate.Capture(),Upper.Furniture)) return false;
+        for(const auto& P:Upper.Furniture) if(!IsUpperFurniture(P.second.Kind)) return false;
         for(const auto& P:Upper.Upgrades)
             if(P.first.Part==EBuildPart::Foundation) return false; // virtual floor is a ground roof
         // A stair must have an unobstructed exit at its roof landing.
@@ -35,7 +40,7 @@ namespace ERBuildingLayout
             {
                 FCell Landing; EEdgePart Part;
                 const auto Side=StairSide(P.second.Kind);
-                if(!TryAdjacent(P.first,Side,Landing) || Candidate.TryGetEdge(Landing,OppositeSide(Side),Part)) return false;
+                if(!TryAdjacent(P.first,Side,Landing) || Candidate.TryGetEdge(Landing,OppositeSide(Side),Part) || Upper.Furniture.count(Landing)) return false;
             }
         Out=std::move(Candidate);return true;
     }
@@ -50,6 +55,12 @@ namespace ERBuildingLayout
         // The helper emits one box per foundation first. Virtual foundations
         // are already present as ground roofs, so never render them twice.
         Result.erase(Result.begin(),Result.begin()+S.Foundations.size());
+        for(const auto& P:Upper.Furniture)
+        {
+            std::vector<FBox> Parts;
+            if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
+            for(const auto& B:Parts) Result.push_back({B,EBuildTier::Wood});
+        }
         for(auto& B:Result) B.Box.Z+=UpperStoreyZ;
         Out.swap(Result);return true;
     }
@@ -72,7 +83,7 @@ namespace ERBuildingLayout
         auto Result=PreparePaidBuild(L,Request,Wood,Evidence,Next);
         if(Result.Status!=ETransactionStatus::Success) return Result;
         const auto S=Next.Capture();
-        FUpperStorey Candidate{S.Edges,S.Roofs,RetainExistingDoors(S,Upper.ClosedDoors),RetainUpgrades(S,Upper.Upgrades)};
+        FUpperStorey Candidate{S.Edges,S.Roofs,RetainExistingDoors(S,Upper.ClosedDoors),RetainUpgrades(S,Upper.Upgrades),Upper.Furniture};
         FOccupancy Check;
         if(!TryMakeUpperLayout(Base,Furniture,Candidate,Check) ||
             Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Candidate.Count()>MaxIsolatedSavePieces)
@@ -92,6 +103,33 @@ namespace ERBuildingLayout
         if(!PrepareDoorToggle(Virtual.Capture(),Upper.ClosedDoors,Request,Clear,Candidate.ClosedDoors)) return false;
         Out=std::move(Candidate);
         return true;
+    }
+    template<class TClear>
+    FFurnishOutcome PrepareUpperFurnish(const FOccupancySnapshot& Base,const FFurnishings& Ground,
+        const FUpperStorey& Upper,const FFurnishRequest& R,int Wood,TClear&& Clear,FUpperStorey& Out)
+    {
+        if(!IsUpperFurniture(R.Kind)) return {};
+        FOccupancy Virtual;
+        if(!TryMakeUpperLayout(Base,Ground,Upper,Virtual)) return {};
+        FUpperStorey Candidate=Upper;
+        auto Result=PrepareFurnish(Virtual.Capture(),Upper.Furniture,R,Wood,Clear,Candidate.Furniture);
+        if(Result.Status!=EFurnishStatus::Success) return Result;
+        FOccupancy Check;
+        if(Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Ground.size()+Candidate.Count()>MaxIsolatedSavePieces ||
+            !TryMakeUpperLayout(Base,Ground,Candidate,Check)) return {EFurnishStatus::StageRejected,Result.Cost};
+        Out=std::move(Candidate);return Result;
+    }
+    template<class TClear,class TStage,class TDiscard,class TDebit,class TPublish>
+    FFurnishOutcome CommitUpperFurnish(const FOccupancySnapshot& Base,const FFurnishings& Ground,
+        FUpperStorey& Upper,const FFurnishRequest& R,int Wood,TClear&& Clear,TStage&& Stage,
+        TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+    {
+        FUpperStorey Candidate;
+        auto Result=PrepareUpperFurnish(Base,Ground,Upper,R,Wood,Clear,Candidate);
+        if(Result.Status!=EFurnishStatus::Success) return Result;
+        if(!Stage(Candidate)){Discard();return {EFurnishStatus::StageRejected,Result.Cost};}
+        if(Result.Cost && !Debit(Result.Cost)){Discard();return {EFurnishStatus::PaymentRejected,Result.Cost};}
+        Upper=std::move(Candidate);Publish();return Result;
     }
     template<class TStage,class TDiscard,class TDebit,class TPublish>
     FUpgradeOutcome CommitUpperUpgrade(const FOccupancySnapshot& Base,const FFurnishings& Furniture,

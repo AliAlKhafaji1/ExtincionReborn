@@ -109,6 +109,25 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     TestTrue(TEXT("v8 upper migrates to wood"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
     TestEqual(TEXT("no upper tier after migration"),static_cast<int32>(LoadedUpper.Upgrades.size()),0);
     TestEqual(TEXT("closed upper door preserved"),static_cast<int32>(LoadedUpper.ClosedDoors.size()),1);
+    TestTrue(TEXT("encode v10 layout"),Save->Encode(FullHouse));
+    Upper.Furniture.emplace(FCell{0,0},FFurnitureRecord{EFurniture::Chest,{5,3,2}});
+    TestFalse(TEXT("normal mode rejects stocked upper chest"),Save->EncodeUpper(FullHouse,WaterState,Upper));
+    FTestWallet UpperWallet{{100,50,25}};
+    TestTrue(TEXT("encode wallet for upper stock"),Save->EncodeWallet(UpperWallet));
+    TestTrue(TEXT("encode stocked upper chest"),Save->EncodeUpper(FullHouse,WaterState,Upper));
+    TestTrue(TEXT("decode stocked upper chest"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
+    if(LoadedUpper.Furniture.size()==1)
+        TestEqual(TEXT("upper chest wood"),LoadedUpper.Furniture.begin()->second.Stock[0],5);
+    Save->UpperFurnitureRecords.Add(Save->UpperFurnitureRecords[0]);
+    TestFalse(TEXT("duplicate upper furniture rejected"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
+    Save->UpperFurnitureRecords.Pop();
+    Save->UpperFurnitureRecords[0].StockWood=101;
+    TestFalse(TEXT("oversized upper stock rejected"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
+    Save->Version=9;
+    TestFalse(TEXT("v9 cannot contain upper furniture"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
+    Save->UpperFurnitureRecords.Reset();
+    TestTrue(TEXT("v9 migrates with empty upper furniture"),Save->DecodeUpper(FullHouse,WaterState,LoadedUpper));
+    TestEqual(TEXT("no upper furniture after migration"),static_cast<int32>(LoadedUpper.Furniture.size()),0);
     TestTrue(TEXT("encode economy layout"),Save->Encode(GateLayout));
     FTestWallet Wallet{{100,50,25}},DecodedWallet;
     TestTrue(TEXT("encode test wallet"),Save->EncodeWallet(Wallet));

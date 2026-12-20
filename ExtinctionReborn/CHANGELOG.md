@@ -180,3 +180,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 18
 - Upper material-tier progression, staged payment, panel material participation, v9 save/load records and independent regression suite. 24 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 19
+- Upper chest/table/bed placement, preview, stock transfer, landing protection and v10 migration. 25 zelfstandige suites geslaagd; UE-validatie open.

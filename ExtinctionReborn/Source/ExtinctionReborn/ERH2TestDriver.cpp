@@ -168,8 +168,8 @@ void AERH2TestDriver::Tick(float DeltaSeconds)
         FCell Cell;
         std::vector<ERBuildingLayout::FBox> Boxes;
         if(!MakeFurnitureRequest(false,R,Inventory) || !TryResolveFurniture(R,Cell) || !TryFurnitureGeometry(Cell,R.Kind,Boxes)) return;
-        const auto Color=Runtime->PreviewFurnish(R,Inventory).Status==EFurnishStatus::Success?FColor::Green:FColor::Red;
-        const auto& Grid=Runtime->GetFixedGrid();
+        const auto Color=Runtime->PreviewFurnish(R,Inventory,bUpperLevel).Status==EFurnishStatus::Success?FColor::Green:FColor::Red;
+        const auto Grid=bUpperLevel?Runtime->GetUpperGrid():Runtime->GetFixedGrid();
         for(const auto& Box:Boxes)
             DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(Box.X,Box.Y,Box.Z)),
                 FVector(Box.SizeX/2,Box.SizeY/2,Box.SizeZ/2),Grid.GetRotation(),Color,false,0.12f,0,2.0f);
@@ -195,7 +195,7 @@ void AERH2TestDriver::Apply(bool bRemove)
     {
         FFurnishRequest R; UERInventoryComponent* Inv=nullptr;
         if(!MakeFurnitureRequest(bRemove,R,Inv)) {Message(TEXT("Aim at furniture tile"));return;}
-        const auto Result=Runtime->TryFurnish(R,Inv);
+        const auto Result=Runtime->TryFurnish(R,Inv,bUpperLevel);
         if(Result.Status==EFurnishStatus::Success)
             Message(FString::Printf(TEXT("H2 furniture applied; %d Wood"),Result.Cost));
         else Message(FString::Printf(TEXT("H2 furniture rejected (%d)"),static_cast<int32>(Result.Status)));
@@ -235,9 +235,9 @@ void AERH2TestDriver::Upgrade()
 void AERH2TestDriver::SelectFence(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Fence;Message(TEXT("Fence: 4 Wood"));}
 void AERH2TestDriver::SelectGate(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::GateFrame;Message(TEXT("Gate frame: 6 Wood"));}
 
-void AERH2TestDriver::SelectChest(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Chest;Message(TEXT("Chest: 12 Wood; F5 resource, F6 deposit, F7 withdraw"));}
-void AERH2TestDriver::SelectTable(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Table;Message(TEXT("Table: 8 Wood"));}
-void AERH2TestDriver::SelectBed(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Bed;Message(TEXT("Bed: 10 Wood (prototype furniture)"));}
+void AERH2TestDriver::SelectChest(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Chest;Message(TEXT("Chest: 12 Wood; F5 resource, F6 deposit, F7 withdraw"));}
+void AERH2TestDriver::SelectTable(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Table;Message(TEXT("Table: 8 Wood"));}
+void AERH2TestDriver::SelectBed(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Bed;Message(TEXT("Bed: 10 Wood (prototype furniture)"));}
 
 namespace
 {
@@ -261,9 +261,9 @@ void AERH2TestDriver::Transfer(bool bDeposit)
     if(!bFurnishing || SelectedFurniture!=EFurniture::Chest){Message(TEXT("Select chest first (F2)"));return;}
     FFurnishRequest R; UERInventoryComponent* Inv=nullptr;
     if(!MakeFurnitureRequest(true,R,Inv)) {Message(TEXT("Aim at chest; close inventory"));return;}
-    const auto Result=Runtime->TryStorage(R,StoredResource,5,bDeposit,Inv);
+    const auto Result=Runtime->TryStorage(R,StoredResource,5,bDeposit,Inv,bUpperLevel);
     if(Result==EStorageStatus::Success)
-        Message(FString::Printf(TEXT("Chest: %d %s after transfer"),Runtime->GetChestStock(R,StoredResource),StorageName(StoredResource)));
+        Message(FString::Printf(TEXT("Chest: %d %s after transfer"),Runtime->GetChestStock(R,StoredResource,bUpperLevel),StorageName(StoredResource)));
     else Message(FString::Printf(TEXT("H2 storage rejected (%d)"),static_cast<int32>(Result)));
 }
 bool AERH2TestDriver::MakeFurnitureRequest(bool bExisting,ERBuildingLayout::FFurnishRequest& Out,
@@ -277,7 +277,7 @@ bool AERH2TestDriver::MakeFurnitureRequest(bool bExisting,ERBuildingLayout::FFur
     if(!IsValid(Inventory) || Inventory->IsInventoryOpen()) return false;
     FVector Camera;FRotator Rotation;
     Controller->GetPlayerViewPoint(Camera,Rotation);
-    const auto& Grid=Runtime->GetFixedGrid();
+    const auto Grid=bUpperLevel?Runtime->GetUpperGrid():Runtime->GetFixedGrid();
     const FVector Local=Grid.InverseTransformPosition(Camera);
     const FVector Dir=Grid.InverseTransformVectorNoScale(Rotation.Vector());
     const FVector Source=Grid.InverseTransformPosition(Pawn->GetActorLocation());
@@ -372,7 +372,7 @@ void AERH2TestDriver::SelectUpperLevel()
 {
     bUpperLevel=true;bFurnishing=false;
     Selected=ERBuildingLayout::EBuildPart::Wall;
-    Message(TEXT("H2 upper level: walls, door/window frames and roof on lower roof floors"));
+    Message(TEXT("H2 upper level: walls, frames, roof, chest, table and bed on supported floor"));
 }
 
 namespace
@@ -467,7 +467,7 @@ void AERH2TestDriver::CreateHud()
                     ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                     [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 1-5  Structures\n- / *  Fence / Gate\nPgUp / PgDn  Upper / Ground\nF2-F4  Chest / Table / Bed\n/  Utilities   F9 / F10  Stair / Bridge"))).AutoWrapText(true)
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 1-5  Structures\n- / *  Fence / Gate\nPgUp / PgDn  Upper / Ground\nF2-F4  Chest / Table / Bed (both levels)\n/  Utilities   F9 / F10  Stair / Bridge"))).AutoWrapText(true)
                     ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                     [

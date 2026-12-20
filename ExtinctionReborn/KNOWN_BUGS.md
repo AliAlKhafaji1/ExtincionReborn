@@ -105,3 +105,6 @@ Bovenste deurframes hebben nu optionele panelen in de H2-testcode. Deuren blijve
 
 ## 21 december 2026 – H2 ronde 18
 Bovenste constructies hebben nu Wood/Stone/Metal tiers in testcode; echte materialen moeten lokaal geconfigureerd en visueel beoordeeld worden. Geen derde bouwlaag, bovenste meubels, bewegende deuren, echte leidingen/bedrading, eigendom of productie-save. Native compile, playtest, migratie en collision niet geverifieerd.
+
+## 21 december 2026 – H2 ronde 19
+Bovenste kisten/tafels/bedden zijn boxprototypes, één meubel per tegel; traplanding blijft leeg. Kistinhoud wordt alleen in de opt-in wallet-modus opgeslagen. Geen bovenste nutsvoorzieningen, slaapfunctionaliteit of definitieve meubels. Native UE-build, zichtlijn, collision en echte save/restart niet geverifieerd. Eerdere openstaande beperkingen blijven gelden.

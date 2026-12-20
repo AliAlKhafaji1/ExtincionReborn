@@ -42,10 +42,10 @@ public:
     bool ToggleTestSunlight();
     bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;
     bool OwnsStructure(const AActor* Actor) const;
-    ERBuildingLayout::FFurnishOutcome PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory) const;
-    ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory);
-    ERBuildingLayout::EStorageStatus TryStorage(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory);
-    int32 GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource) const;
+    ERBuildingLayout::FFurnishOutcome PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false) const;
+    ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false);
+    ERBuildingLayout::EStorageStatus TryStorage(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory,bool bUpper=false);
+    int32 GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,bool bUpper=false) const;
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool SaveIsolatedTest();

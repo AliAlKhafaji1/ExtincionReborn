@@ -347,3 +347,6 @@ Deuren op de onderste en bovenste bouwlaag hebben gescheiden standen; test-save 
 
 ## 21 december 2026 – geïsoleerde H2 ronde 18
 Bovenste wanden, raam-/deurframes en daken ondersteunen nu de bestaande Wood/Stone/Metal test-economie, geometrie en v9 test-save. Virtuele vloeren blijven de bestaande onderste daken. 24 zelfstandige C++17-suites geslaagd. Unreal en definitieve visuals ontbreken.
+
+## 21 december 2026 – geïsoleerde H2 ronde 19
+Kist, tafel en bed op bovenverdieping, afzonderlijke voorraad en v10 testopslag toegevoegd. 25 zelfstandige C++17-suites geslaagd. UE-native build en speelsessie blijven open.
