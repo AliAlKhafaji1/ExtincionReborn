@@ -201,3 +201,6 @@ Native test-upgradeadapter voor Stone/Metal, drie configureerbare materiaalcompo
 
 ## 20 december 2026 – H2 ronde 13
 Testmeubels, afzonderlijke grondstoffenkisten met rollback, leeg-meubelopslag v4, zonnepaneel-/lampnetwerk en watercapaciteit/plantbakoverzicht toegevoegd. Zestien standalone C++17-suites geslaagd. Werkelijke UE-build en speeltests ontbreken; geen permanente kistinhoud of echte water/farming. Zie H2_ACCEPTANCE.md.
+
+## 20 december 2026 – H2 ronde 14
+Traptestprototypes in vier richtingen, ondersteunde aangrenzende daklanding, plaatsingskosten en verwijderbeveiliging. Zeventien zelfstandige suites geslaagd. Werkelijke Unreal-traploop en algemene verdiepingen ontbreken.

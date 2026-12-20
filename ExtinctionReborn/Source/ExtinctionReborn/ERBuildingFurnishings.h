@@ -5,7 +5,7 @@
 
 namespace ERBuildingLayout
 {
-    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter };
+    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest };
     enum class EStoredResource : std::uint8_t { Wood, Stone, Metal };
     constexpr int ChestCapacity=100;
     constexpr double FurnitureAnchorZ=45.0;
@@ -33,8 +33,21 @@ namespace ERBuildingLayout
         case EFurniture::Lamp: return 6;
         case EFurniture::WaterTank: return 12;
         case EFurniture::Planter: return 8;
+        case EFurniture::StairNorth: case EFurniture::StairEast:
+        case EFurniture::StairSouth: case EFurniture::StairWest: return 18;
         }
         return 0;
+    }
+    inline bool IsStair(EFurniture Kind)
+    {return Kind>=EFurniture::StairNorth && Kind<=EFurniture::StairWest;}
+    inline ESide StairSide(EFurniture Kind)
+    {return static_cast<ESide>(static_cast<std::uint8_t>(Kind)-static_cast<std::uint8_t>(EFurniture::StairNorth));}
+    inline bool StairSupported(const FOccupancy& Layout,FCell Cell,EFurniture Kind)
+    {
+        if(!IsStair(Kind)) return true;
+        FCell Neighbor;
+        return Layout.HasFoundation(Cell) && !Layout.HasRoof(Cell) &&
+            TryAdjacent(Cell,StairSide(Kind),Neighbor) && Layout.HasRoof(Neighbor);
     }
     inline bool TryResolveFurniture(const FFurnishRequest& R,FCell& Out)
     {
@@ -52,7 +65,8 @@ namespace ERBuildingLayout
         if(Layout.Restore(S)!=ERestoreResult::Success) return false;
         for(const auto& P:Furniture)
         {
-            if(!Layout.HasFoundation(P.first) || FurnishCost(P.second.Kind)==0) return false;
+            if(!Layout.HasFoundation(P.first) || FurnishCost(P.second.Kind)==0 ||
+                !StairSupported(Layout,P.first,P.second.Kind)) return false;
             for(int N:P.second.Stock) if(N<0 || N>ChestCapacity) return false;
             if(P.second.Total()>ChestCapacity ||
                 (P.second.Kind!=EFurniture::Chest && P.second.Total()!=0)) return false;
@@ -74,6 +88,22 @@ namespace ERBuildingLayout
         else if(Kind==EFurniture::Bed)
         {
             Result={{X,Y,22,105,205,44},{X,Y+94,55,105,16,66}};
+        }
+        else if(IsStair(Kind))
+        {
+            constexpr int Steps=15;
+            constexpr double StepDepth=CellSizeCm/Steps;
+            constexpr double Rise=(WallHeightCm+RoofDepthCm)/Steps;
+            const auto Side=StairSide(Kind);
+            const bool AlongX=Side==ESide::East || Side==ESide::West;
+            const double Sign=(Side==ESide::North || Side==ESide::East)?1.0:-1.0;
+            for(int I=0;I<Steps;++I)
+            {
+                const double Offset=Sign*(-CellSizeCm/2+(I+0.5)*StepDepth);
+                const double Height=(I+1)*Rise;
+                Result.push_back({X+(AlongX?Offset:0),Y+(AlongX?0:Offset),Height/2,
+                    AlongX?StepDepth:110,AlongX?110:StepDepth,Height});
+            }
         }
         else if(Kind==EFurniture::SolarPanel)
             Result={{X,Y,25,30,30,50},{X,Y,55,150,90,10}};
@@ -102,7 +132,7 @@ namespace ERBuildingLayout
         FCell Cell;
         if(!TryResolveFurniture(R,Cell) || !ValidateFurnishings(S,Furniture)) return {};
         FOccupancy Layout;Layout.Restore(S);
-        if(!Layout.HasFoundation(Cell)) return {EFurnishStatus::Unsupported};
+        if(!Layout.HasFoundation(Cell) || !StairSupported(Layout,Cell,R.Kind)) return {EFurnishStatus::Unsupported};
         auto Candidate=Furniture;
         const auto It=Candidate.find(Cell);
         const int Cost=R.Action==EBuildAction::Place?FurnishCost(R.Kind):0;

@@ -165,3 +165,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 13
 - Meubels, testkisten, transactionele grondstoffenoverdracht, v4 test-save, zonnepaneel-/lampnetwerk, watercapaciteit- en plantbakprototype, testbediening. Zestien standalone suites geslaagd; UE en echte gameplay/persistentie niet geverifieerd.
+
+## 20 december 2026 – H2 ronde 14
+- Vier traprichtingen, daklandingondersteuning, geometrie en testinvoer, testdekking. Zeventien zelfstandige suites geslaagd; UE-looptest niet uitgevoerd.

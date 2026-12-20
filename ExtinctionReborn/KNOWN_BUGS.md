@@ -90,3 +90,6 @@ Upgrades hebben nu native test-inventory- en tieropslagcode; daadwerkelijke UE-b
 
 ## 20 december 2026 – H2 ronde 13 (afzonderlijke branch)
 Kistinhoud is alleen tijdelijk; test-save/-load geweigerd zolang een kist niet leeg is. Uitloggen of beëindigen met kistinhoud kan grondstoffen verliezen; uitsluitend wegwerpinventory gebruiken. Native licht, collisions, invoer en opslag nog niet UE-geverifieerd. Water en plantbakken zijn geen farming/waternetwerk. Geen productie-integratie.
+
+## 20 december 2026 – H2 ronde 14 (afzonderlijke branch)
+Trap is boxgeometrie naar één dakniveau. Werkelijke capsule/step-up, zichtbaarheid en collision nog niet bevestigd in UE. Geen algemene verdiepingen of bruggen.

@@ -51,8 +51,9 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::F7,IE_Pressed,this,&AERH2TestDriver::Withdraw);
     InputComponent->BindKey(EKeys::Divide,IE_Pressed,this,&AERH2TestDriver::CycleUtility);
     InputComponent->BindKey(EKeys::F8,IE_Pressed,this,&AERH2TestDriver::ToggleSunlight);
+    InputComponent->BindKey(EKeys::F9,IE_Pressed,this,&AERH2TestDriver::CycleStair);
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -307,4 +308,16 @@ void AERH2TestDriver::CycleUtility()
 void AERH2TestDriver::ToggleSunlight()
 {
     if(IsValid(Runtime)) Message(Runtime->ToggleTestSunlight()?TEXT("H2 solar test mode toggled"):TEXT("H2 solar mode rejected"));
+}
+
+void AERH2TestDriver::CycleStair()
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || !IsStair(SelectedFurniture) || SelectedFurniture==EFurniture::StairWest)
+        SelectedFurniture=EFurniture::StairNorth;
+    else SelectedFurniture=static_cast<EFurniture>(static_cast<uint8>(SelectedFurniture)+1);
+    bFurnishing=true;
+    const auto Side=StairSide(SelectedFurniture);
+    const TCHAR* Direction=Side==ESide::North?TEXT("North"):Side==ESide::East?TEXT("East"):Side==ESide::South?TEXT("South"):TEXT("West");
+    Message(FString::Printf(TEXT("Stairs %s: 18 Wood, uncovered foundation toward adjacent roof"),Direction));
 }

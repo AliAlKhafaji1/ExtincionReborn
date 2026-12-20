@@ -32,6 +32,7 @@ private:
     ERBuildingLayout::EFurniture SelectedFurniture=ERBuildingLayout::EFurniture::Chest;
     ERBuildingLayout::EStoredResource StoredResource=ERBuildingLayout::EStoredResource::Wood;
 
+    void CycleStair();
     void CycleUtility();
     void ToggleSunlight();
     void SelectChest();
