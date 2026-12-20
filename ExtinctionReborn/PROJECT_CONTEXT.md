@@ -350,3 +350,6 @@ Bovenste wanden, raam-/deurframes en daken ondersteunen nu de bestaande Wood/Sto
 
 ## 21 december 2026 – geïsoleerde H2 ronde 19
 Kist, tafel en bed op bovenverdieping, afzonderlijke voorraad en v10 testopslag toegevoegd. 25 zelfstandige C++17-suites geslaagd. UE-native build en speelsessie blijven open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 20
+Native shelter-zoneanalyse voor twee verdiepingen toegevoegd: overdekte zones, openingen, gesloten deuren, bedden en visueel testoverzicht. 26 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.

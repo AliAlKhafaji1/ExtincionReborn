@@ -55,3 +55,6 @@ Use the isolated map and test wallet. Place an upper door frame, close it, upgra
 
 ## Round 19 – upper furnishing acceptance
 PageUp then F2–F4; place chest/table/bed on supported upper floor, verify cost, ghost/visibility, collision, one per tile, blocked stair landing and roof-floor removal guard. Place same-key chest on ground; deposit/withdraw with F5–F7 independently. Reject deletion of stocked chest; v10 wallet save/restart restores both floors, v9 migrates with no upper furniture, normal mode rejects stocked chests on either floor. Obstructed restore must preserve present state. Run extended native tests locally. 25 standalone suites passed; UE checks pending.
+
+## Round 20 – shelter-zone acceptance
+Build roofed rooms in isolated test map; press numpad decimal to see green enclosed tiles/orange exposed tiles and counts. Open an exterior door or replace wall with window and confirm exposed; close door and confirm recomputation. Open/close internal door to merge/split zones, place bed and verify count, repeat on supported upper floor. Confirm derived results after save/load and no resource changes. Run ExtinctionReborn.H2.ShelterZones locally. 26 standalone suites passed; UE rendering/input/playtest pending.

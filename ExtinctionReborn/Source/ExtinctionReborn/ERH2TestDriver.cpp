@@ -153,8 +153,25 @@ void AERH2TestDriver::ShowSettlement()
             Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;
             Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;StoredWater+=Group.WaterStored;Planters+=Group.Planters;Mature+=Group.MaturePlanters;
         }
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; power %d/%d, %d lit, water %d/%d, planters %d/%d mature"),
-        static_cast<int32>(Groups.size()),Tiles*9,Covered,Power,Demand,Lamps,StoredWater,Water,Mature,Planters));
+    std::vector<FShelterZone> Zones;
+    int32 Enclosed=0,EnclosedTiles=0,Beds=0;
+    if(Runtime->GetShelterZones(Zones))
+        for(const auto& Zone:Zones)
+        {
+            if(Zone.IsEnclosed())
+            {
+                ++Enclosed;EnclosedTiles+=static_cast<int32>(Zone.Tiles.size());
+                Beds+=static_cast<int32>(Zone.Beds);
+            }
+            const auto Grid=Zone.Level==1?Runtime->GetUpperGrid():Runtime->GetFixedGrid();
+            for(const auto& C:Zone.Tiles)
+                DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(C.X*CellSizeCm,C.Y*CellSizeCm,8)),
+                    FVector(CellSizeCm/2-8,CellSizeCm/2-8,2),Grid.GetRotation(),
+                    Zone.IsEnclosed()?FColor::Green:FColor::Orange,false,4.0f,0,3.0f);
+        }
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit; water %d/%d, plants %d/%d mature"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
+        Power,Demand,Lamps,StoredWater,Water,Mature,Planters));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)

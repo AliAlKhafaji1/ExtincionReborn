@@ -7,7 +7,7 @@
 #include "ERBuildingUpgrades.h"
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
-#include "ERBuildingUpperStorey.h"
+#include "ERBuildingShelter.h"
 #include "ERBuildingTestWallet.h"
 #include "ERH2BuildRuntime.generated.h"
 
@@ -48,6 +48,7 @@ public:
     int32 GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,bool bUpper=false) const;
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
+    bool GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const;
     bool SaveIsolatedTest();
     bool LoadIsolatedTest();
 

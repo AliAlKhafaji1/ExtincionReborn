@@ -219,3 +219,6 @@ Bovenste materiaalupgrades toegevoegd, inclusief betaling na staging, paneelmate
 
 ## 21 december 2026 – H2 ronde 19
 Bovenverdieping ondersteunt kist, tafel en bed; plaatsing/preview, resourcebetaling, kastruimte en traplandingbescherming, v10 migratie. 25 zelfstandige suites geslaagd. Volgende: lokale UE 5.8 Development Editor build en H2_ACCEPTANCE.md; resterende utiliteitsnetwerken/eigendom en finale assets. Geen wijziging aan H1 of hoofdwereld.
+
+## 21 december 2026 – H2 ronde 20
+Afzonderlijke overdekte zones met open/gesloten grenzen, bed-/kist-/tafelaantallen en debugkleuren. 26 zelfstandige suites geslaagd. Berekening is afgeleid uit layout (geen nieuw save-formaat). Native UE-test toegevoegd maar niet gedraaid. Volgende: lokale UE-build/acceptatie, echte utiliteitsnetwerken/eigendom en finale assets.

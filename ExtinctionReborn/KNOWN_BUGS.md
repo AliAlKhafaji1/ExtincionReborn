@@ -108,3 +108,6 @@ Bovenste constructies hebben nu Wood/Stone/Metal tiers in testcode; echte materi
 
 ## 21 december 2026 – H2 ronde 19
 Bovenste kisten/tafels/bedden zijn boxprototypes, één meubel per tegel; traplanding blijft leeg. Kistinhoud wordt alleen in de opt-in wallet-modus opgeslagen. Geen bovenste nutsvoorzieningen, slaapfunctionaliteit of definitieve meubels. Native UE-build, zichtlijn, collision en echte save/restart niet geverifieerd. Eerdere openstaande beperkingen blijven gelden.
+
+## 21 december 2026 – H2 ronde 20
+Shelter is een horizontale roosteranalyse van overdekte tegels en openingen; ramen, lage hekken en open deuren tellen als open. Geen volledige weersafdichting, ventilatie, pathfinding, temperatuur of eigendom. Debugweergave en Unreal-build niet geverifieerd; overige open punten blijven gelden.

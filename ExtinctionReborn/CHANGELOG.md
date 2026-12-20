@@ -183,3 +183,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 19
 - Upper chest/table/bed placement, preview, stock transfer, landing protection and v10 migration. 25 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 20
+- Roofed shelter zones on both levels, door-aware openings, furnishing counts, debug overlay and native test. 26 zelfstandige suites geslaagd; UE-validatie open.

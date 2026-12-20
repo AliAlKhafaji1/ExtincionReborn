@@ -130,6 +130,11 @@ bool AERH2BuildRuntime::GetSettlementGroups(std::vector<ERBuildingLayout::FSettl
     return IsInGameThread() && ERBuildingLayout::TryAnalyzeSettlement(Layout.Capture(),Out,Furniture);
 }
 
+bool AERH2BuildRuntime::GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const
+{
+    return IsInGameThread() && ERBuildingLayout::TryAnalyzeShelter(Layout.Capture(),ClosedDoors,Furniture,Upper,Out);
+}
+
 namespace
 {
     bool DoorPanelClear(UWorld* World,const FTransform& Grid,const AActor* Own,const ERBuildingLayout::FBox& Box)
