@@ -11,6 +11,7 @@
 #include "CollisionShape.h"
 #include "Components/SceneComponent.h"
 #include "Misc/GuardValue.h"
+#include "Materials/MaterialInterface.h"
 
 AERH2BuildRuntime::AERH2BuildRuntime()
 {
@@ -44,7 +45,8 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
     UWorld* World=GetWorld();
     if(!IsInGameThread() || !IsValid(World) || !World->IsGameWorld() ||
         !HasActorBegunPlay() || GetNetMode()!=NM_Standalone ||
-        !IsValid(Inventory) || Inventory->GetWorld()!=World || bApplying)
+        !IsValid(Inventory) || Inventory->GetWorld()!=World || bApplying ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")))
         return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,0};
     // Detect an unexpectedly destroyed structure instead of silently reconstructing it.
     if(!IsValid(CurrentStructure) &&
@@ -59,18 +61,15 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
     const FName Wood(TEXT("Wood"));
     AERH2PhysicalStructure* Staged=nullptr;
     FClosedDoors CandidateDoors;
+    FUpgradeState CandidateUpgrades;
     return CommitStagedBuild(Layout,LocalRequest,Inventory->GetItemCount(Wood),Evidence,
         [&](const FOccupancySnapshot& Snapshot)
         {
             if(Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()>MaxIsolatedSavePieces) return false;
             CandidateDoors=RetainExistingDoors(Snapshot,ClosedDoors);
-            FActorSpawnParameters Params;
-            Params.Owner=this;
-            Params.ObjectFlags|=RF_Transient;
-            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            Staged=World->SpawnActor<AERH2PhysicalStructure>(
-                AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
-            return IsValid(Staged) && Staged->StageSnapshot(Snapshot,CandidateDoors);
+            CandidateUpgrades=RetainUpgrades(Snapshot,Upgrades);
+            Staged=StageCandidate(Snapshot,CandidateDoors,CandidateUpgrades);
+            return IsValid(Staged);
         },
         [&]()
         {
@@ -84,14 +83,9 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
         [&](int Amount){return ERH2InventoryBridge::TryDebitWood(Inventory,Amount);},
         [&]()
         {
-            // No spawning or allocation in this phase. Old geometry stops
-            // colliding before the prebuilt candidate is made visible/solid.
-            AERH2PhysicalStructure* Old=CurrentStructure.Get();
-            if(IsValid(Old)) Old->Deactivate();
             ClosedDoors.swap(CandidateDoors);
-            CurrentStructure=Staged;
-            Staged->PublishStaged();
-            if(IsValid(Old)) Old->Destroy();
+            Upgrades.swap(CandidateUpgrades);
+            PublishCandidate(Staged);
         });
 }
 
@@ -100,7 +94,8 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewApply(
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone ||
-        !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() || bApplying)
+        !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() || bApplying ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")))
         return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,0};
     if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         (!IsValid(CurrentStructure) && (Layout.FoundationCount()+Layout.EdgeCount()+Layout.RoofCount()!=0)))
@@ -138,30 +133,18 @@ bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Req
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
-        !IsValid(CurrentStructure)) return false;
+        !IsValid(CurrentStructure) || !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
     UWorld* World=GetWorld();
     if(!IsValid(World) || !World->IsGameWorld()) return false;
     TGuardValue<bool> Applying(bApplying,true);
     const auto Snapshot=Layout.Capture();
     FClosedDoors Candidate;
-    if(!PrepareDoorToggle(Snapshot,ClosedDoors,Request,[&](const FBox& Box)
+    if(!PrepareDoorToggle(Snapshot,ClosedDoors,Request,[&](const ERBuildingLayout::FBox& Box)
         {return DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box);},Candidate)) return false;
-    FActorSpawnParameters Params;
-    Params.Owner=this;
-    Params.ObjectFlags|=RF_Transient;
-    Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
+    auto* Staged=StageCandidate(Snapshot,Candidate,Upgrades);
     if(!IsValid(Staged)) return false;
-    if(!Staged->StageSnapshot(Snapshot,Candidate))
-    {
-        Staged->Deactivate();Staged->Destroy();return false;
-    }
-    auto* Old=CurrentStructure.Get();
-    Old->Deactivate();
     ClosedDoors.swap(Candidate);
-    CurrentStructure=Staged;
-    Staged->PublishStaged();
-    Old->Destroy();
+    PublishCandidate(Staged);
     return true;
 }
 
@@ -178,13 +161,16 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
 {
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying)
         return false;
+    if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        (!IsValid(CurrentStructure) && (Layout.FoundationCount()+Layout.EdgeCount()+Layout.RoofCount()!=0))) return false;
     const FString Slot=GetIsolatedSlotName();
     if(Slot.IsEmpty()) return false;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this,true);
     // Never use the main world for test persistence.
     if(!Map.StartsWith(TEXT("ER_H2Test_"))) return false;
     auto* Save=Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass()));
-    if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors)) return false;
+    if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors) ||
+        !Save->EncodeUpgrades(Layout.Capture(),Upgrades)) return false;
     Save->MapName=Map;
     Save->Grid=FixedGrid;
     return UGameplayStatics::SaveGameToSlot(Save,Slot,0);
@@ -204,31 +190,76 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     if(!IsValid(Save) || Save->MapName!=Map || !Save->Grid.Equals(FixedGrid,0.01)) return false;
     FOccupancySnapshot Snapshot;
     FClosedDoors CandidateDoors;
-    if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors)) return false;
-    std::vector<FBox> Panels;
+    FUpgradeState CandidateUpgrades;
+    if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
+        !Save->DecodeUpgrades(Snapshot,CandidateUpgrades)) return false;
+    std::vector<ERBuildingLayout::FBox> Panels;
     if(!TryDoorGeometry(Snapshot,CandidateDoors,Panels)) return false;
     for(const auto& Box:Panels) if(!DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box)) return false;
     FOccupancy Candidate;
     if(!PrepareIsolatedRestore(Snapshot,[&](const FBuildRequest& R)
         {return ERH2WorldQueryBridge::GatherPlacementEvidence(World,FixedGrid,R,CurrentStructure.Get());},
         Candidate)) return false;
+    auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades);
+    if(!IsValid(Staged)) return false;
+    Layout=std::move(Candidate);
+    ClosedDoors.swap(CandidateDoors);
+    Upgrades.swap(CandidateUpgrades);
+    PublishCandidate(Staged);
+    return true;
+}
+
+AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+    const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers)
+{
+    UWorld* World=GetWorld();
+    if(!IsValid(World)) return nullptr;
     FActorSpawnParameters Params;
     Params.Owner=this;
     Params.ObjectFlags|=RF_Transient;
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(
-        AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
-    if(!IsValid(Staged)) return false;
-    if(!Staged->StageSnapshot(Candidate.Capture(),CandidateDoors))
+    auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
+    if(!IsValid(Staged)) return nullptr;
+    Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get());
+    if(!Staged->StageSnapshot(Snapshot,Doors,Tiers))
     {
-        Staged->Deactivate();Staged->Destroy();return false;
+        Staged->Deactivate();Staged->Destroy();return nullptr;
     }
+    return Staged;
+}
+
+void AERH2BuildRuntime::PublishCandidate(AERH2PhysicalStructure* Staged)
+{
     auto* Old=CurrentStructure.Get();
     if(IsValid(Old)) Old->Deactivate();
-    Layout=std::move(Candidate);
-    ClosedDoors.swap(CandidateDoors);
     CurrentStructure=Staged;
     Staged->PublishStaged();
     if(IsValid(Old)) Old->Destroy();
-    return true;
+}
+
+ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
+    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")))
+        return {};
+    TGuardValue<bool> Applying(bApplying,true);
+    const auto Snapshot=Layout.Capture();
+    AERH2PhysicalStructure* Staged=nullptr;
+    return CommitStagedUpgrade(Snapshot,Upgrades,Request,
+        Inventory->GetItemCount(FName(TEXT("Stone"))),Inventory->GetItemCount(FName(TEXT("Metal"))),
+        [&](const FUpgradeState& Candidate)
+        {
+            Staged=StageCandidate(Snapshot,ClosedDoors,Candidate);
+            return IsValid(Staged);
+        },
+        [&]()
+        {
+            if(IsValid(Staged)) {Staged->Deactivate();Staged->Destroy();}
+        },
+        [&](EBuildTier Tier,int Cost){return ERH2InventoryBridge::TryDebitUpgrade(Inventory,Tier,Cost);},
+        [&](){PublishCandidate(Staged);});
 }

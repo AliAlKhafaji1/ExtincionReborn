@@ -4,10 +4,12 @@
 #include "GameFramework/Actor.h"
 #include "ERBuildingStaging.h"
 #include "ERBuildingSettlement.h"
+#include "ERBuildingUpgrades.h"
 #include "ERH2BuildRuntime.generated.h"
 
 class AERH2PhysicalStructure;
 class UERInventoryComponent;
+class UMaterialInterface;
 
 // Explicit opt-in standalone PIE/test-level actor. No autonomous building or
 // player bindings. Grid captured at BeginPlay; isolated test saves only.
@@ -25,6 +27,7 @@ public:
         const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory) const;
 
     const FTransform& GetFixedGrid() const { return FixedGrid; }
+    ERBuildingLayout::FUpgradeOutcome TryUpgrade(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool SaveIsolatedTest();
@@ -46,9 +49,20 @@ private:
     UPROPERTY(EditAnywhere, Category="ER|H2|Isolated save")
     FString TestSlotId;
 
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> WoodMaterial;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> StoneMaterial;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> MetalMaterial;
+
+    AERH2PhysicalStructure* StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+        const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers);
+    void PublishCandidate(AERH2PhysicalStructure* Staged);
     FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FClosedDoors ClosedDoors;
+    ERBuildingLayout::FUpgradeState Upgrades;
     FTransform FixedGrid=FTransform::Identity;
     bool bApplying=false;
 };

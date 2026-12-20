@@ -16,7 +16,7 @@ bool FERBuildingRoofRules::RunTest(const FString& Parameters)
     TestTrue(TEXT("wall removal guarded"), House.RemoveEdge({0,0}, ESide::South) == R::WouldRemoveSupport);
     TestTrue(TEXT("roof removable"), House.RemoveRoof({0,0}) == R::Success);
     TestTrue(TEXT("wall now removable"), House.RemoveEdge({0,0}, ESide::South) == R::Success);
-    std::vector<FBox> Boxes;
+    std::vector<ERBuildingLayout::FBox> Boxes;
     TestTrue(TEXT("roofed geometry"), TryBuildGeometry(MakeDemoHouse(true), Boxes));
     TestEqual(TEXT("21 boxes"), static_cast<int32>(Boxes.size()), 21);
     return true;

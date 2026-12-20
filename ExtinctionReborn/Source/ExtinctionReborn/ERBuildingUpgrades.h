@@ -1,5 +1,6 @@
 #pragma once
 #include "ERBuildingPlacement.h"
+#include <utility>
 
 namespace ERBuildingLayout
 {
@@ -70,7 +71,7 @@ namespace ERBuildingLayout
 
     // Provisional game economy; Stone and Metal are abstract resource kinds.
     // The UE item/material adapter is deliberately separate from this logic.
-    enum class EUpgradeStatus : std::uint8_t { Success, Invalid, Missing, MaxTier, InsufficientResource, PaymentRejected };
+    enum class EUpgradeStatus : std::uint8_t { Success, Invalid, Missing, MaxTier, InsufficientResource, PaymentRejected, WorldStageRejected };
     struct FUpgradeOutcome
     {
         EUpgradeStatus Status=EUpgradeStatus::Invalid;
@@ -79,14 +80,13 @@ namespace ERBuildingLayout
     };
     constexpr int UpgradeCost(EBuildPart Part,EBuildTier To)
     {
-        const int Base=Part==EBuildPart::Foundation?8:Part==EBuildPart::Wall?5:
-            (Part==EBuildPart::Roof || Part==EBuildPart::DoorFrame || Part==EBuildPart::WindowFrame)?6:0;
+        const int Base=Part==EBuildPart::Foundation?8:Part==EBuildPart::Wall?5:Part==EBuildPart::Fence?4:
+            (Part==EBuildPart::Roof || Part==EBuildPart::DoorFrame || Part==EBuildPart::WindowFrame || Part==EBuildPart::GateFrame)?6:0;
         return To==EBuildTier::Stone?Base*2:To==EBuildTier::Metal?Base*3:0;
     }
 
-    template<class TDebit>
-    FUpgradeOutcome TryUpgradePiece(const FOccupancySnapshot& Snapshot,FUpgradeState& State,
-        const FBuildRequest& Request,int AvailableStone,int AvailableMetal,TDebit&& Debit)
+    inline FUpgradeOutcome PrepareUpgradePiece(const FOccupancySnapshot& Snapshot,const FUpgradeState& State,
+        const FBuildRequest& Request,int AvailableStone,int AvailableMetal,FUpgradeState& Out)
     {
         FPieceKey Key;
         if(Request.Action!=EBuildAction::Place || !TryResolvePieceKey(Request,Key) ||
@@ -101,8 +101,42 @@ namespace ERBuildingLayout
             return {EUpgradeStatus::InsufficientResource,Next,Cost};
         auto Candidate=State;
         Candidate[Key]=Next;
-        if(!Debit(Next,Cost)) return {EUpgradeStatus::PaymentRejected,Next,Cost};
-        State.swap(Candidate);
+        Out.swap(Candidate);
         return {EUpgradeStatus::Success,Next,Cost};
+    }
+
+    // Stage before payment. Stage/discard/publish are the same contracts used by
+    // building placement. Prepare and staging never spend resources.
+    template<class TStage,class TDiscard,class TDebit,class TPublish>
+    FUpgradeOutcome CommitStagedUpgrade(const FOccupancySnapshot& Snapshot,FUpgradeState& State,
+        const FBuildRequest& Request,int AvailableStone,int AvailableMetal,TStage&& Stage,
+        TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+    {
+        FUpgradeState Candidate;
+        auto Result=PrepareUpgradePiece(Snapshot,State,Request,AvailableStone,AvailableMetal,Candidate);
+        if(Result.Status!=EUpgradeStatus::Success) return Result;
+        if(!Stage(Candidate))
+        {
+            Discard();
+            Result.Status=EUpgradeStatus::WorldStageRejected;
+            return Result;
+        }
+        if(!Debit(Result.Resource,Result.Cost))
+        {
+            Discard();
+            Result.Status=EUpgradeStatus::PaymentRejected;
+            return Result;
+        }
+        State.swap(Candidate);
+        Publish();
+        return Result;
+    }
+
+    template<class TDebit>
+    FUpgradeOutcome TryUpgradePiece(const FOccupancySnapshot& Snapshot,FUpgradeState& State,
+        const FBuildRequest& Request,int AvailableStone,int AvailableMetal,TDebit&& Debit)
+    {
+        return CommitStagedUpgrade(Snapshot,State,Request,AvailableStone,AvailableMetal,
+            [](const FUpgradeState&){return true;},[](){},std::forward<TDebit>(Debit),[](){});
     }
 }

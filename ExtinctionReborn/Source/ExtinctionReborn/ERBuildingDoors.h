@@ -7,18 +7,21 @@ namespace ERBuildingLayout
     constexpr double DoorPanelThicknessCm=8.0;
     constexpr double DoorPanelMarginCm=1.0;
 
-    inline bool TryDoorPanel(const FOccupancySnapshot& Snapshot,const FWallKey& Key,FBox& Out)
+    inline bool TryDoorPanel(const FOccupancySnapshot& Snapshot,const FWallKey& Key,FBox& Out,EEdgePart* OutPart=nullptr)
     {
         for(const auto& Edge:Snapshot.Edges)
         {
-            if(!(Edge.Key==Key) || Edge.Part!=EEdgePart::DoorFrame) continue;
+            if(!(Edge.Key==Key) || (Edge.Part!=EEdgePart::DoorFrame && Edge.Part!=EEdgePart::GateFrame)) continue;
             const bool AlongX=Key.Axis==EAxis::AlongX;
             if(!AlongX && Key.Axis!=EAxis::AlongY) return false;
-            const double Width=DoorWidthCm-2*DoorPanelMarginCm;
-            const double Height=DoorHeightCm-2*DoorPanelMarginCm;
+            const bool Gate=Edge.Part==EEdgePart::GateFrame;
+            const double FullHeight=Gate?FenceHeightCm:DoorHeightCm;
+            const double Width=(Gate?GateWidthCm:DoorWidthCm)-2*DoorPanelMarginCm;
+            const double Height=FullHeight-2*DoorPanelMarginCm;
             Out={(Key.Cell.X+(AlongX?0.0:0.5))*CellSizeCm,
-                (Key.Cell.Y+(AlongX?0.5:0.0))*CellSizeCm,DoorHeightCm/2,
+                (Key.Cell.Y+(AlongX?0.5:0.0))*CellSizeCm,FullHeight/2,
                 AlongX?Width:DoorPanelThicknessCm,AlongX?DoorPanelThicknessCm:Width,Height};
+            if(OutPart) *OutPart=Edge.Part;
             return true;
         }
         return false;
@@ -53,14 +56,15 @@ namespace ERBuildingLayout
     bool PrepareDoorToggle(const FOccupancySnapshot& Snapshot,const FClosedDoors& Closed,
         const FBuildRequest& Request,TClear&& IsClear,FClosedDoors& Out)
     {
-        if(Request.Part!=EBuildPart::DoorFrame || Request.Action!=EBuildAction::Place) return false;
+        if((Request.Part!=EBuildPart::DoorFrame && Request.Part!=EBuildPart::GateFrame) || Request.Action!=EBuildAction::Place) return false;
         FResolvedPlacement P;
         FWallKey Key;
         if(ResolvePlacement(Request,P)!=EBuildStatus::Success || !TryWallKey(P.Cell,P.Side,Key)) return false;
         std::vector<FBox> Existing;
         if(!TryDoorGeometry(Snapshot,Closed,Existing)) return false;
         FBox Box;
-        if(!TryDoorPanel(Snapshot,Key,Box)) return false;
+        EEdgePart Actual;
+        if(!TryDoorPanel(Snapshot,Key,Box,&Actual) || Actual!=EdgePart(Request.Part)) return false;
         auto Candidate=Closed;
         if(Candidate.erase(Key)==0)
         {

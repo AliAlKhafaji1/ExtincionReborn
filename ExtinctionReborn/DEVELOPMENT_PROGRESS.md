@@ -195,3 +195,6 @@ Broncode voor optionele bouwbediening, kleurpreview en geïsoleerde layoutopslag
 
 ## 20 december 2026 – H2 ronde 11
 Geïsoleerde testdeurpanelen met overlapcontrole, zichtlijncontrole, nederzettingsoverzicht, voorlopige materiaalupgrade-regels en twaalf zelfstandige geslaagde C++17-suites. UE-build en speeltest ontbreken. Upgrades alleen pure logica zonder inventory/materialen; opslag blijft geïsoleerd. Zie H2_BUILDING_LAYOUT.md ronde 11.
+
+## 20 december 2026 – H2 ronde 12
+Native test-upgradeadapter voor Stone/Metal, drie configureerbare materiaalcomponenten, isolatie van tieropslag, hekken/poorten en v3 layoutmigratie toegevoegd. Veertien zelfstandige C++17-suites geslaagd. Werkelijke UE-build, gameplay-integratie en visuele acceptatie niet uitgevoerd. Zie H2_ACCEPTANCE.md en H2_BUILDING_LAYOUT.md ronde 12.

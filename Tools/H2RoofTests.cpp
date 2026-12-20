@@ -64,7 +64,7 @@ int main()
     assert(Shared.RemoveEdge({1,0},ESide::West)==R::Success);
 
     const auto House=MakeDemoHouse(true);
-    assert(House.Roofs.size()==4 && House.Version==2);
+    assert(House.Roofs.size()==4 && House.Version==FOccupancySnapshot::CurrentVersion);
     FOccupancy Loaded;
     assert(Loaded.Restore(House)==S::Success && Loaded.RoofCount()==4);
     auto Bad=House;
@@ -77,7 +77,7 @@ int main()
     Bad=House; Bad.Version=1;
     assert(Loaded.Restore(Bad)==S::InvalidRoof && Loaded.RoofCount()==4);
     auto Old=MakeDemoHouse(false); Old.Version=1;
-    assert(Loaded.Restore(Old)==S::Success && Loaded.RoofCount()==0 && Loaded.Capture().Version==2);
+    assert(Loaded.Restore(Old)==S::Success && Loaded.RoofCount()==0 && Loaded.Capture().Version==FOccupancySnapshot::CurrentVersion);
     assert(Loaded.Restore(House)==S::Success && Loaded.RoofCount()==4);
 
     std::vector<FBox> Boxes;

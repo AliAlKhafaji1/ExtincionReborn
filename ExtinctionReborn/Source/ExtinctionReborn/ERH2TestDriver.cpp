@@ -40,8 +40,11 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::NumPadNine,IE_Pressed,this,&AERH2TestDriver::Load);
     InputComponent->BindKey(EKeys::NumPadZero,IE_Pressed,this,&AERH2TestDriver::ToggleDoor);
     InputComponent->BindKey(EKeys::Decimal,IE_Pressed,this,&AERH2TestDriver::ShowSettlement);
+    InputComponent->BindKey(EKeys::Add,IE_Pressed,this,&AERH2TestDriver::Upgrade);
+    InputComponent->BindKey(EKeys::Subtract,IE_Pressed,this,&AERH2TestDriver::SelectFence);
+    InputComponent->BindKey(EKeys::Multiply,IE_Pressed,this,&AERH2TestDriver::SelectGate);
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -99,7 +102,7 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
 void AERH2TestDriver::ToggleDoor()
 {
     using namespace ERBuildingLayout;
-    if(Selected!=EBuildPart::DoorFrame) {Message(TEXT("Select door frame first"));return;}
+    if(Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame) {Message(TEXT("Select door/gate frame first"));return;}
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
     if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R))
@@ -155,3 +158,23 @@ void AERH2TestDriver::Apply(bool bRemove)
         Message(FString::Printf(TEXT("H2 rejected: transaction %d placement %d"),
             static_cast<int32>(Result.Status),static_cast<int32>(Result.Placement)));
 }
+
+void AERH2TestDriver::Upgrade()
+{
+    using namespace ERBuildingLayout;
+    FBuildRequest R;
+    UERInventoryComponent* Inventory=nullptr;
+    if(!MakeRequest(false,R,Inventory))
+    {
+        Message(TEXT("H2 upgrade: select and aim at existing piece"));return;
+    }
+    const auto Result=Runtime->TryUpgrade(R,Inventory);
+    if(Result.Status==EUpgradeStatus::Success)
+        Message(FString::Printf(TEXT("H2 upgraded: %d %s"),Result.Cost,
+            Result.Resource==EBuildTier::Stone?TEXT("Stone"):TEXT("Metal")));
+    else Message(FString::Printf(TEXT("H2 upgrade rejected (%d); required %d"),
+        static_cast<int32>(Result.Status),Result.Cost));
+}
+
+void AERH2TestDriver::SelectFence(){Selected=ERBuildingLayout::EBuildPart::Fence;Message(TEXT("Fence: 4 Wood"));}
+void AERH2TestDriver::SelectGate(){Selected=ERBuildingLayout::EBuildPart::GateFrame;Message(TEXT("Gate frame: 6 Wood"));}

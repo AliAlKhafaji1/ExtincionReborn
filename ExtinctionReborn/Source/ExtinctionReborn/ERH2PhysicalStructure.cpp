@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
 AERH2PhysicalStructure::AERH2PhysicalStructure()
@@ -9,38 +10,56 @@ AERH2PhysicalStructure::AERH2PhysicalStructure()
     PrimaryActorTick.bCanEverTick=false;
     SetReplicates(false);
     Meshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("StructureMeshes"));
+    StoneMeshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("StoneMeshes"));
+    MetalMeshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("MetalMeshes"));
     SetRootComponent(Meshes);
-    Meshes->SetMobility(EComponentMobility::Movable);
-    Meshes->SetCollisionObjectType(ECC_WorldDynamic);
-    Meshes->SetCollisionResponseToAllChannels(ECR_Block);
-    Meshes->SetGenerateOverlapEvents(false);
-    Meshes->SetCanEverAffectNavigation(false);
-    Meshes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    StoneMeshes->SetupAttachment(Meshes);
+    MetalMeshes->SetupAttachment(Meshes);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+    {
+        Component->SetMobility(EComponentMobility::Movable);
+        Component->SetCollisionObjectType(ECC_WorldDynamic);
+        Component->SetCollisionResponseToAllChannels(ECR_Block);
+        Component->SetGenerateOverlapEvents(false);
+        Component->SetCanEverAffectNavigation(false);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        if(Cube.Succeeded()) Component->SetStaticMesh(Cube.Object);
+    }
     SetActorEnableCollision(false);
     SetActorHiddenInGame(true);
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if(Cube.Succeeded()) Meshes->SetStaticMesh(Cube.Object);
+}
+
+void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal)
+{
+    if(Wood) Meshes->SetMaterial(0,Wood);
+    if(Stone) StoneMeshes->SetMaterial(0,Stone);
+    if(Metal) MetalMeshes->SetMaterial(0,Metal);
 }
 
 bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
-    const ERBuildingLayout::FClosedDoors& ClosedDoors)
+    const ERBuildingLayout::FClosedDoors& ClosedDoors,const ERBuildingLayout::FUpgradeState& Upgrades)
 {
+    using namespace ERBuildingLayout;
     Deactivate();
     bReady=false;
-    if(!Meshes || !Meshes->GetStaticMesh()) return false;
-    std::vector<ERBuildingLayout::FBox> Boxes;
-    if(!ERBuildingLayout::TryBuildGeometry(Snapshot,Boxes)) return false;
-    std::vector<ERBuildingLayout::FBox> Panels;
-    if(!ERBuildingLayout::TryDoorGeometry(Snapshot,ClosedDoors,Panels)) return false;
-    Boxes.insert(Boxes.end(),Panels.begin(),Panels.end());
-    Meshes->ClearInstances();
-    for(const auto& Box:Boxes)
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
     {
+        if(!Component || !Component->GetStaticMesh()) return false;
+        Component->ClearInstances();
+    }
+    std::vector<FTierBox> Boxes;
+    if(!TryBuildTierGeometry(Snapshot,ClosedDoors,Upgrades,Boxes)) return false;
+    for(const auto& Entry:Boxes)
+    {
+        const auto& Box=Entry.Box;
+        auto* Component=Entry.Tier==EBuildTier::Metal?MetalMeshes.Get():
+            Entry.Tier==EBuildTier::Stone?StoneMeshes.Get():Meshes.Get();
         const FTransform Local(FQuat::Identity,FVector(Box.X,Box.Y,Box.Z),
             FVector(Box.SizeX/100,Box.SizeY/100,Box.SizeZ/100));
-        if(Meshes->AddInstance(Local,false)==INDEX_NONE)
+        if(Component->AddInstance(Local,false)==INDEX_NONE)
         {
-            Meshes->ClearInstances();
+            for(auto* C:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()}) C->ClearInstances();
             return false;
         }
     }
@@ -51,7 +70,8 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
 void AERH2PhysicalStructure::PublishStaged()
 {
     if(!bReady) return;
-    Meshes->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+        Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     SetActorEnableCollision(true);
     SetActorHiddenInGame(false);
 }
@@ -60,5 +80,6 @@ void AERH2PhysicalStructure::Deactivate()
 {
     SetActorEnableCollision(false);
     SetActorHiddenInGame(true);
-    if(Meshes) Meshes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+        if(Component) Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }

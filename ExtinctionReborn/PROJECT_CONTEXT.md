@@ -326,3 +326,6 @@ chatgpt/h2-basebuilding bevat native opt-in numpad-testbediening, bouwpreview en
 
 ## 20 december 2026 – geïsoleerde H2 ronde 11
 chatgpt/h2-basebuilding bevat native testdeurpanelen, zichtlijncontrole, optionele gesloten-deurrecords en nederzettingsanalyse; materiaalupgrades Wood/Stone/Metal alleen pure testlogica. Twaalf standalone suites geslaagd, UE 5.8 build/PIE ontbreekt. Zie H2_BUILDING_LAYOUT.md ronde 11.
+
+## 20 december 2026 – geïsoleerde H2 ronde 12
+chatgpt/h2-basebuilding bevat native test-upgrades voor bestaande Stone/Metal, hekken en poorten, afzonderlijke materiaalniveaus en v3 save-layout. Veertien standalone suites geslaagd. Alle runtimeacties zijn beperkt tot ER_H2Test_*; UE-build/PIE ontbreekt. Zie H2_ACCEPTANCE.md en H2_BUILDING_LAYOUT.md ronde 12.

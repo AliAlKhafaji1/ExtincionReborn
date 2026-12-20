@@ -35,6 +35,21 @@ bool FERH2InventoryBridgeRules::RunTest(const FString& Parameters)
     Request.Action=EBuildAction::Remove;
     TestTrue(TEXT("remove no refund"),ERH2InventoryBridge::TryCommitLogicalBuild(Layout,Request,{},Inventory).Status==ETransactionStatus::Success);
     TestEqual(TEXT("no duplicate credit"),Inventory->GetItemCount(Wood),0);
+    const FName Stone(TEXT("Stone")),Metal(TEXT("Metal"));
+    Inventory->InventorySlots.SetNum(3);
+    Inventory->InventorySlots[0].ItemID=Stone;
+    Inventory->InventorySlots[0].Quantity=7;
+    Inventory->InventorySlots[1].ItemID=Stone;
+    Inventory->InventorySlots[1].Quantity=9;
+    Inventory->InventorySlots[2].ItemID=Metal;
+    Inventory->InventorySlots[2].Quantity=24;
+    TestFalse(TEXT("insufficient stone rejected"),ERH2InventoryBridge::TryDebitUpgrade(Inventory,EBuildTier::Stone,17));
+    TestEqual(TEXT("stone unchanged"),Inventory->GetItemCount(Stone),16);
+    TestTrue(TEXT("stone debited across stacks"),ERH2InventoryBridge::TryDebitUpgrade(Inventory,EBuildTier::Stone,16));
+    TestEqual(TEXT("zero stone"),Inventory->GetItemCount(Stone),0);
+    TestEqual(TEXT("metal untouched"),Inventory->GetItemCount(Metal),24);
+    TestTrue(TEXT("metal debit"),ERH2InventoryBridge::TryDebitUpgrade(Inventory,EBuildTier::Metal,24));
+    TestEqual(TEXT("zero metal"),Inventory->GetItemCount(Metal),0);
     return true;
 }
 #endif

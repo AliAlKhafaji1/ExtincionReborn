@@ -6,7 +6,7 @@ namespace ERBuildingLayout
 {
     constexpr double BuildReachCm = 520.0;
 
-    enum class EBuildPart : std::uint8_t { Foundation, Wall, DoorFrame, WindowFrame, Roof };
+    enum class EBuildPart : std::uint8_t { Foundation, Wall, DoorFrame, WindowFrame, Roof, Fence, GateFrame };
     enum class EBuildAction : std::uint8_t { Place, Remove };
     enum class EBuildStatus : std::uint8_t
     {
@@ -38,13 +38,27 @@ namespace ERBuildingLayout
     }
 
     inline bool IsEdgePart(EBuildPart Part)
-    { return Part==EBuildPart::Wall || Part==EBuildPart::DoorFrame || Part==EBuildPart::WindowFrame; }
+    { return Part==EBuildPart::Wall || Part==EBuildPart::DoorFrame || Part==EBuildPart::WindowFrame || Part==EBuildPart::Fence || Part==EBuildPart::GateFrame; }
 
     inline EEdgePart EdgePart(EBuildPart Part)
     {
         if (Part==EBuildPart::DoorFrame) return EEdgePart::DoorFrame;
         if (Part==EBuildPart::WindowFrame) return EEdgePart::WindowFrame;
+        if (Part==EBuildPart::Fence) return EEdgePart::Fence;
+        if (Part==EBuildPart::GateFrame) return EEdgePart::GateFrame;
         return EEdgePart::Wall;
+    }
+
+    inline EBuildPart BuildPart(EEdgePart Part)
+    {
+        switch(Part)
+        {
+        case EEdgePart::DoorFrame: return EBuildPart::DoorFrame;
+        case EEdgePart::WindowFrame: return EBuildPart::WindowFrame;
+        case EEdgePart::Fence: return EBuildPart::Fence;
+        case EEdgePart::GateFrame: return EBuildPart::GateFrame;
+        default: return EBuildPart::Wall;
+        }
     }
 
     // Midpoint snapping for a canonical edge, including the minimum-grid boundary.

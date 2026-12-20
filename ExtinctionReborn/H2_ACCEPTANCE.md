@@ -1,0 +1,28 @@
+# H2 acceptance and local handoff
+
+This is an isolated source branch. Do not copy binaries into a running editor or change ER_MainWorld. Do not close Unreal without permission. Compare local ERFoundation, ERCharacter and H1 development changes before any merge. Build and test in the separate Development copy with UE 5.8. No acquired assets or external cost.
+
+## Test evidence
+
+- Standalone: from repository root run `bash Tools/RunH2Tests.sh` (GCC or compatible CXX). All fourteen suites passed on 20 December 2026.
+- Unreal Editor development build: pending; no installed Unreal toolchain in the cloud environment.
+- Unreal Automation: pending; run group `ExtinctionReborn.H2` and existing H1 regression suites after successful build. Do not classify standalone tests as Unreal playtests.
+- Real rendering, interaction, collision, disk persistence and performance: pending.
+
+## Disposable local map
+
+1. Create a separate flat level with a name beginning `ER_H2Test_`. Never use the main world. Use a disposable player inventory and unique isolated slot. Do not overwrite any existing map.
+2. Place AERH2BuildRuntime at a suitable grid origin (unit scale, yaw only, local Z=0 at foundation top; terrain top approximately 30 cm below). Place AERH2TestDriver, assign runtime and explicitly enable test input. Optionally assign three approved existing materials for Wood, Stone and Metal. Leave unset if none approved. Enable isolated test saves only with a unique slot ID (alphanumerics/underscore).
+3. In standalone PIE or a standalone game with correct pawn and existing inventory component, use numpad 1-5 to choose foundation, wall, door frame, window frame, roof. Minus fence; multiply gate. 6 place, 7 remove, 0 toggle selected door/gate, plus upgrade, decimal settlement overview; 8/9 isolated layout save/load.
+4. Verify actual placement, exact resource accounting and rejection without debit: obstruction, height mismatch, range, unsupported roof, duplicates, insufficient inventory. Four foundations + six walls + two frames + four roofs cost 98 Wood. A fence costs 4 Wood, gate frame 6. Upgrade a foundation with 16 Stone then 24 Metal; reject further upgrade. Check distinct material visuals if assigned.
+5. Check door/gate cannot close on pawn or prop; opening removes only the panel. Verify no roof supported by fence/gate; roof load blocks removal of necessary supports. Check no placing through intervening visibility-blocking geometry, no input route when inventory open, no H2 runtime outside test map.
+6. Save, modify, reload and restart: layout, closed doors/gates and upgrades preserved. Block new panel volume before load to verify failure preserves current layout. Reject map/grid mismatch and malformed records; legacy v1/v2 migration. Layout-only reload intentionally does NOT restore inventory; never use for real player progression.
+7. Record UE build/test logs, screenshots and issues. Do not publish, merge to main, or overwrite local work until reviewed.
+
+## Remaining scope before H2 completion
+
+- Native test source exists for foundations/floor surface, walls, roofs, frames, fence, gate, snapping, reach, overlap, prototype costs and tier upgrades. Production verification and visual assets pending. Separate elevated floors, stairs and bridges pending.
+- Real hinged doors/window gameplay, final materials, meshes, sound and UX pending.
+- H1 contains storage-chest functionality; H2 must reconcile placement, ownership, real inventory and world-save transactions. Current isolated layout save is not production.
+- Settlement metrics exist, but settlement ownership, infrastructure, furnishings, beds, lighting, power, water, farms, greenhouses, animal enclosures, harbors and gameplay pending. Plan farming overlap with H5.
+- Final local build, playtests, performance and integration acceptance pending. Do not mark H2 complete until tested against the roadmap and master list.

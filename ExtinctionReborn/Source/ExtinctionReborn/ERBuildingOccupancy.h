@@ -8,7 +8,9 @@
 
 namespace ERBuildingLayout
 {
-    enum class EEdgePart : std::uint8_t { Wall = 0, DoorFrame = 1, WindowFrame = 2 };
+    enum class EEdgePart : std::uint8_t { Wall = 0, DoorFrame = 1, WindowFrame = 2, Fence = 3, GateFrame = 4 };
+    constexpr bool IsRoofSupport(EEdgePart Part)
+    { return Part==EEdgePart::Wall || Part==EEdgePart::DoorFrame || Part==EEdgePart::WindowFrame; }
     enum class EPlacementResult : std::uint8_t
     {
         Success, Invalid, Occupied, Unsupported, Missing, WouldRemoveSupport
@@ -40,7 +42,7 @@ namespace ERBuildingLayout
 
     struct FOccupancySnapshot
     {
-        static constexpr std::uint32_t CurrentVersion = 2;
+        static constexpr std::uint32_t CurrentVersion = 3;
         std::uint32_t Version = CurrentVersion;
         std::vector<FCell> Foundations;
         std::vector<FEdgeRecord> Edges;
@@ -88,7 +90,7 @@ namespace ERBuildingLayout
         {
             FWallKey Key;
             if (!TryWallKey(Cell,Side,Key) ||
-                (Part!=EEdgePart::Wall && Part!=EEdgePart::DoorFrame && Part!=EEdgePart::WindowFrame))
+                (!IsRoofSupport(Part) && Part!=EEdgePart::Fence && Part!=EEdgePart::GateFrame))
                 return EPlacementResult::Invalid;
             if (Edges.count(Key)!=0) return EPlacementResult::Occupied;
             if (!IsWallSupported(Cell,Side,[this](FCell C){ return HasFoundation(C); }))
@@ -120,7 +122,11 @@ namespace ERBuildingLayout
             for (const ESide Side : {ESide::North, ESide::East, ESide::South, ESide::West})
             {
                 FWallKey Key;
-                if (TryWallKey(Cell, Side, Key)) Count += Edges.count(Key);
+                if (TryWallKey(Cell, Side, Key))
+                {
+                    const auto It=Edges.find(Key);
+                    if(It!=Edges.end() && IsRoofSupport(It->second)) ++Count;
+                }
             }
             return Count;
         }
@@ -151,11 +157,12 @@ namespace ERBuildingLayout
         {
             FWallKey Key;
             if (!TryWallKey(Cell,Side,Key)) return EPlacementResult::Invalid;
-            if (Edges.count(Key) == 0) return EPlacementResult::Missing;
-            if (HasRoof(Cell) && RoofSupportCount(Cell) <= 2)
+            const auto It=Edges.find(Key);
+            if (It==Edges.end()) return EPlacementResult::Missing;
+            if (IsRoofSupport(It->second) && HasRoof(Cell) && RoofSupportCount(Cell) <= 2)
                 return EPlacementResult::WouldRemoveSupport;
             FCell Neighbor;
-            if (TryAdjacent(Cell, Side, Neighbor) && HasRoof(Neighbor) && RoofSupportCount(Neighbor) <= 2)
+            if (IsRoofSupport(It->second) && TryAdjacent(Cell, Side, Neighbor) && HasRoof(Neighbor) && RoofSupportCount(Neighbor) <= 2)
                 return EPlacementResult::WouldRemoveSupport;
             Edges.erase(Key);
             return EPlacementResult::Success;
@@ -198,7 +205,7 @@ namespace ERBuildingLayout
         ERestoreResult Restore(const FOccupancySnapshot& Snapshot)
         {
             // Version 1 had no roof records. Accept only empty roofs for v1.
-            if (Snapshot.Version != FOccupancySnapshot::CurrentVersion && Snapshot.Version != 1)
+            if (Snapshot.Version != FOccupancySnapshot::CurrentVersion && Snapshot.Version != 1 && Snapshot.Version != 2)
                 return ERestoreResult::UnsupportedVersion;
             if (Snapshot.Version == 1 && !Snapshot.Roofs.empty())
                 return ERestoreResult::InvalidRoof;
@@ -208,6 +215,7 @@ namespace ERBuildingLayout
                     return ERestoreResult::InvalidFoundation;
             for (const FEdgeRecord& Record : Snapshot.Edges)
             {
+                if(Snapshot.Version<3 && !IsRoofSupport(Record.Part)) return ERestoreResult::InvalidEdge;
                 FCell Cell = Record.Key.Cell;
                 ESide Side;
                 // The minimum boundary has a canonical key one cell outside

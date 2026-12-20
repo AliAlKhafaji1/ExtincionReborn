@@ -9,7 +9,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
     Version=static_cast<int32>(C.Version);
-    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();
+    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
     for(const auto& Edge:C.Edges)
@@ -26,7 +26,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=static_cast<int32>(FOccupancySnapshot::CurrentVersion)) return false;
+    if(Version!=1 && Version!=2 && Version!=static_cast<int32>(FOccupancySnapshot::CurrentVersion)) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
     FOccupancySnapshot Candidate;
@@ -52,7 +52,10 @@ bool UERH2TestSave::EncodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snap
         FERH2SavedEdge R;
         R.Cell=FIntPoint(Key.Cell.X,Key.Cell.Y);
         R.Axis=static_cast<uint8>(Key.Axis);
-        R.Part=static_cast<uint8>(ERBuildingLayout::EEdgePart::DoorFrame);
+        ERBuildingLayout::FBox Box;
+        ERBuildingLayout::EEdgePart Part;
+        if(!ERBuildingLayout::TryDoorPanel(Snapshot,Key,Box,&Part)) return false;
+        R.Part=static_cast<uint8>(Part);
         ClosedDoorRecords.Add(R);
     }
     return true;
@@ -65,11 +68,46 @@ bool UERH2TestSave::DecodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snap
     FClosedDoors Candidate;
     for(const auto& R:ClosedDoorRecords)
     {
-        if(R.Part!=static_cast<uint8>(EEdgePart::DoorFrame) ||
-            !Candidate.insert({{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)}).second) return false;
+        const FWallKey Key{{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)};
+        ERBuildingLayout::FBox Box; EEdgePart Part;
+        if(!TryDoorPanel(Snapshot,Key,Box,&Part) || R.Part!=static_cast<uint8>(Part) ||
+            !Candidate.insert(Key).second) return false;
     }
-    std::vector<FBox> Panels;
+    std::vector<ERBuildingLayout::FBox> Panels;
     if(!TryDoorGeometry(Snapshot,Candidate,Panels)) return false;
+    Out.swap(Candidate);
+    return true;
+}
+
+bool UERH2TestSave::EncodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FUpgradeState& Upgrades)
+{
+    using namespace ERBuildingLayout;
+    if(Upgrades.size()>MaxIsolatedSavePieces || !ValidateUpgrades(Snapshot,Upgrades)) return false;
+    UpgradeRecords.Reset();
+    for(const auto& Entry:Upgrades)
+    {
+        FERH2SavedUpgrade R;
+        R.Cell=FIntPoint(Entry.first.Cell.X,Entry.first.Cell.Y);
+        R.Axis=static_cast<uint8>(Entry.first.Axis);
+        R.Part=static_cast<uint8>(Entry.first.Part);
+        R.Tier=static_cast<uint8>(Entry.second);
+        UpgradeRecords.Add(R);
+    }
+    return true;
+}
+
+bool UERH2TestSave::DecodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FUpgradeState& Out) const
+{
+    using namespace ERBuildingLayout;
+    if(UpgradeRecords.Num()>static_cast<int32>(MaxIsolatedSavePieces)) return false;
+    FUpgradeState Candidate;
+    for(const auto& R:UpgradeRecords)
+    {
+        const FPieceKey Key{static_cast<EBuildPart>(R.Part),{R.Cell.X,R.Cell.Y},
+            static_cast<ERBuildingLayout::EAxis>(R.Axis)};
+        if(!Candidate.emplace(Key,static_cast<EBuildTier>(R.Tier)).second) return false;
+    }
+    if(!ValidateUpgrades(Snapshot,Candidate)) return false;
     Out.swap(Candidate);
     return true;
 }

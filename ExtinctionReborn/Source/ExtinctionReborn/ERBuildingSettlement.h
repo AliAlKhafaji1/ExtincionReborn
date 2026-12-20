@@ -43,7 +43,11 @@ namespace ERBuildingLayout
                     {
                         EEdgePart Part;
                         if(!Layout.TryGetEdge(Tile,Side,Part)) ++Group.ExteriorOpenEdges;
-                        else if(Part==EEdgePart::DoorFrame) ++Group.ExteriorEntrances;
+                        else
+                        {
+                            if(!IsRoofSupport(Part)) ++Group.ExteriorOpenEdges;
+                            if(Part==EEdgePart::DoorFrame || Part==EEdgePart::GateFrame) ++Group.ExteriorEntrances;
+                        }
                     }
                 }
             }

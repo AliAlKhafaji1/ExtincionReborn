@@ -14,6 +14,8 @@ namespace ERBuildingLayout
         {
         case EBuildPart::Foundation: return 8;
         case EBuildPart::Wall: return 5;
+        case EBuildPart::Fence: return 4;
+        case EBuildPart::GateFrame: return 6;
         case EBuildPart::DoorFrame:
         case EBuildPart::WindowFrame:
         case EBuildPart::Roof: return 6;

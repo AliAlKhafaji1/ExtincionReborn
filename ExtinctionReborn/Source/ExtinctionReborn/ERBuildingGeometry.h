@@ -15,6 +15,8 @@ namespace ERBuildingLayout
     constexpr double WindowWidthCm = 120.0;
     constexpr double WindowSillCm = 90.0;
     constexpr double WindowHeightCm = 100.0;
+    constexpr double FenceHeightCm = 150.0;
+    constexpr double GateWidthCm = 150.0;
 
     struct FBox
     {
@@ -46,6 +48,17 @@ namespace ERBuildingLayout
         if (Edge.Part == EEdgePart::Wall)
         {
             Strip(-Half, Half, 0.0, WallHeightCm);
+            return;
+        }
+        if(Edge.Part==EEdgePart::Fence)
+        {
+            Strip(-Half,Half,0.0,FenceHeightCm);
+            return;
+        }
+        if(Edge.Part==EEdgePart::GateFrame)
+        {
+            Strip(-Half,-GateWidthCm/2,0.0,FenceHeightCm);
+            Strip(GateWidthCm/2,Half,0.0,FenceHeightCm);
             return;
         }
         const bool Door = Edge.Part == EEdgePart::DoorFrame;

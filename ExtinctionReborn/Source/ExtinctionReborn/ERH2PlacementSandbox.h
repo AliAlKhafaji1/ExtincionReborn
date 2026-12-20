@@ -10,7 +10,7 @@ class UInstancedStaticMeshComponent;
 UENUM()
 enum class EERH2SandboxPart : uint8
 {
-    Foundation = 0, Wall = 1, DoorFrame = 2, WindowFrame = 3, Roof = 4
+    Foundation = 0, Wall = 1, DoorFrame = 2, WindowFrame = 3, Roof = 4, Fence = 5, GateFrame = 6
 };
 
 // Optional editor-only, session-local placement experiment. No player bindings,

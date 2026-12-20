@@ -27,8 +27,7 @@ namespace ERBuildingLayout
         for(const auto& Edge:C.Edges)
         {
             const bool AlongX=Edge.Key.Axis==EAxis::AlongX;
-            const auto Part=Edge.Part==EEdgePart::DoorFrame?EBuildPart::DoorFrame:
-                Edge.Part==EEdgePart::WindowFrame?EBuildPart::WindowFrame:EBuildPart::Wall;
+            const auto Part=BuildPart(Edge.Part);
             Append(Part,{(Edge.Key.Cell.X+(AlongX?0.0:0.5))*CellSizeCm,
                 (Edge.Key.Cell.Y+(AlongX?0.5:0.0))*CellSizeCm,WallHeightCm/2});
         }

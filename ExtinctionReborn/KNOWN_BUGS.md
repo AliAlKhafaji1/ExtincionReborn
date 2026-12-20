@@ -84,3 +84,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 11 (afzonderlijke branch)
 Native deurcollision, zichtlijn, weergave en test-save I/O zijn niet in UE 5.8 uitgevoerd. Deur is een testpaneel zonder animatie; upgrade-economie heeft nog geen inventory- of materiaaladapter. Nederzettingsanalyse is geen gameplay. Layout-only testload herstelt geen inventory. Zie H2_BUILDING_LAYOUT.md ronde 11.
+
+## 20 december 2026 – H2 ronde 12 (afzonderlijke branch)
+Upgrades hebben nu native test-inventory- en tieropslagcode; daadwerkelijke UE-betalingen, materiaalcomponenten en save-I/O niet geverifieerd. Als geen drie materialen zijn toegewezen blijven de kubussen visueel gelijk. Deuren/poorten zijn niet geanimeerd. Layout-only load herstelt of verrekent geen inventory; alleen wegwerp-testmap/slot gebruiken. Zie H2_ACCEPTANCE.md.

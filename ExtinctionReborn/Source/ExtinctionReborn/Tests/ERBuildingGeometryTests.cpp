@@ -8,7 +8,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERBuildingGeometryRules, "ExtinctionReborn.H2.
 bool FERBuildingGeometryRules::RunTest(const FString& Parameters)
 {
     using namespace ERBuildingLayout;
-    std::vector<FBox> Boxes;
+    std::vector<ERBuildingLayout::FBox> Boxes;
     const auto House = MakeDemoHouse();
     TestTrue(TEXT("geometry built"), TryBuildGeometry(House, Boxes));
     TestEqual(TEXT("seventeen geometry boxes"), static_cast<int32>(Boxes.size()), 17);

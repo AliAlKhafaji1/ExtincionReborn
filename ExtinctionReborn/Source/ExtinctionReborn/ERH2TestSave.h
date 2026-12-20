@@ -4,6 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "ERBuildingRestore.h"
 #include "ERBuildingDoors.h"
+#include "ERBuildingUpgrades.h"
 #include "ERH2TestSave.generated.h"
 
 USTRUCT()
@@ -15,13 +16,23 @@ struct FERH2SavedEdge
     UPROPERTY(SaveGame) uint8 Part=0;
 };
 
+USTRUCT()
+struct FERH2SavedUpgrade
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) FIntPoint Cell=FIntPoint::ZeroValue;
+    UPROPERTY(SaveGame) uint8 Axis=0;
+    UPROPERTY(SaveGame) uint8 Part=0;
+    UPROPERTY(SaveGame) uint8 Tier=0;
+};
+
 // Separate test save; never used by existing player or world saves.
 UCLASS()
 class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=2;
+    UPROPERTY(SaveGame) int32 Version=3;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;
@@ -29,6 +40,9 @@ public:
     UPROPERTY(SaveGame) TArray<FIntPoint> Roofs;
 
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> ClosedDoorRecords;
+    UPROPERTY(SaveGame) TArray<FERH2SavedUpgrade> UpgradeRecords;
+    bool EncodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FUpgradeState& Upgrades);
+    bool DecodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FUpgradeState& Out) const;
     bool Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot);
     bool EncodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FClosedDoors& Doors);
     bool DecodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FClosedDoors& Out) const;

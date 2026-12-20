@@ -159,3 +159,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 11
 - ERBuildingDoors.h, ERBuildingSettlement.h, ERBuildingUpgrades.h, testdriver/runtime, physical structure, test-save, tests en reproduceerbaar testscript: deurpanelen, zichtlijn, groepsanalyse, voorlopige materiaalupgrade-regels. Twaalf standalone suites geslaagd. Werkelijke UE-build, gameplay-upgrades en definitieve opslag ontbreken.
+
+## 20 december 2026 – H2 ronde 12
+- Materiaalupgrade-adapter, staged debits, tier-geometrie, save records, hekken/poorten, roof support, v3 migratie en testinput. Veertien zelfstandige C++17-suites geslaagd. Unreal-build en speeltests niet uitgevoerd; geen definitieve assets.

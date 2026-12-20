@@ -2,22 +2,38 @@
 #include "ERInventoryComponent.h"
 #include "CoreMinimal.h"
 
-bool ERH2InventoryBridge::TryDebitWood(UERInventoryComponent* Inventory,int Amount)
+namespace
+{
+bool TryDebitItem(UERInventoryComponent* Inventory,FName Item,int Amount)
 {
     if (!IsInGameThread() || !IsValid(Inventory) || Amount<=0) return false;
-    const FName Wood(TEXT("Wood"));
-    if (!Inventory->HasItem(Wood,Amount)) return false;
+    if (!Inventory->HasItem(Item,Amount)) return false;
     const auto Slots=Inventory->InventorySlots;
     const auto Hotbar=Inventory->HotbarSlots;
     const auto Instances=Inventory->BarInstances;
     const int32 Active=Inventory->ActiveHotbarIndex;
-    const int32 Before=Inventory->GetItemCount(Wood);
-    if (Inventory->RemoveItem(Wood,Amount) && Inventory->GetItemCount(Wood)==Before-Amount)
+    const int32 Before=Inventory->GetItemCount(Item);
+    if (Inventory->RemoveItem(Item,Amount) && Inventory->GetItemCount(Item)==Before-Amount)
         return true;
     Inventory->InventorySlots=Slots;
     Inventory->HotbarSlots=Hotbar;
     Inventory->BarInstances=Instances;
     Inventory->ActiveHotbarIndex=Active;
+    return false;
+}
+
+}
+
+bool ERH2InventoryBridge::TryDebitWood(UERInventoryComponent* Inventory,int Amount)
+{
+    return TryDebitItem(Inventory,FName(TEXT("Wood")),Amount);
+}
+
+bool ERH2InventoryBridge::TryDebitUpgrade(UERInventoryComponent* Inventory,ERBuildingLayout::EBuildTier Resource,int Amount)
+{
+    using namespace ERBuildingLayout;
+    if(Resource==EBuildTier::Stone) return TryDebitItem(Inventory,FName(TEXT("Stone")),Amount);
+    if(Resource==EBuildTier::Metal) return TryDebitItem(Inventory,FName(TEXT("Metal")),Amount);
     return false;
 }
 

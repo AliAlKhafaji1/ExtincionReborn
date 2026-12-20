@@ -33,11 +33,14 @@ private:
     void SelectDoor();
     void SelectWindow();
     void SelectRoof();
+    void SelectFence();
+    void SelectGate();
     void Place();
     void Remove();
     void Save();
     void Load();
     void ToggleDoor();
+    void Upgrade();
     void ShowSettlement();
     bool MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& Out,UERInventoryComponent*& Inventory) const;
     void Apply(bool bRemove);
