@@ -177,3 +177,7 @@ Dakpanelen toegevoegd aan occupancy, versieerbare snapshots en 3D-preview. 6×6 
 
 ## 20 december 2026 – H2 ronde 6
 Gerichte bouwplaatsing met 3D-bereik, snapping, veilige preview/confirm en getypeerd verwijderen. Zestien gevalideerde commando's bouwen het complete 6×6 m testhuis; zes standalone C++17-testsuites geslaagd. Native optionele editor-sandbox toegevoegd, nog niet in Unreal gecompileerd of getest. Geen echte spelerinvoer, terreintests, botsingscontrole of inventorykoppeling. Hervat met lokale bronvergelijking en aparte Development-test; zie H2_BUILDING_LAYOUT.md ronde 6.
+
+
+## 20 december 2026 – H2 ronde 7
+Bouwkosten, transactionele logische plaatsing, negen terreinmetingen als invoercontract, blokkadecontrole en houtbudget voor editor-sandbox toegevoegd. Native optionele inventorybridge voor bestaande UERInventoryComponent, niet aangeroepen door gameplay. Alle zeven standalone C++17-suites geslaagd; testhuis exact 98 Wood, mislukte plaatsing geen verlies. UE-brugtest en andere UE-tests niet uitgevoerd. Volgende stap: echte wereldtraces, actortransactie en vergelijking met lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 7.

@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "ERBuildingPlacement.h"
+#include "ERBuildingTransaction.h"
 #include "ERH2PlacementSandbox.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -14,7 +14,7 @@ enum class EERH2SandboxPart : uint8
 };
 
 // Optional editor-only, session-local placement experiment. No player bindings,
-// auto-spawn, collisions, inventory or changes to the existing game actors.
+// auto-spawn, actual collisions, real inventory or changes to existing actors.
 UCLASS()
 class EXTINCTIONREBORN_API AERH2PlacementSandbox : public AActor
 {
@@ -52,10 +52,26 @@ private:
     UPROPERTY(EditAnywhere, Category = "ER|H2")
     FVector TargetLocalCm = FVector::ZeroVector;
 
+    UPROPERTY(EditAnywhere, Category = "ER|H2|Simulated checks")
+    bool bSimulatedClearance = true;
+
+    UPROPERTY(EditAnywhere, Category = "ER|H2|Simulated checks")
+    bool bSimulatedGroundHit = true;
+
+    UPROPERTY(EditAnywhere, Category = "ER|H2|Simulated checks")
+    double SimulatedGroundHeightCm = -30.0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|H2|Simulated budget", meta = (ClampMin = "0"))
+    int32 StartingWood = 100;
+
+    UPROPERTY(VisibleAnywhere, Transient, Category = "ER|H2|Simulated budget")
+    int32 WoodRemaining = 100;
+
     UPROPERTY(VisibleAnywhere, Transient, Category = "ER|H2")
     FString Status;
 
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FBuildRequest MakeRequest() const;
+    ERBuildingLayout::FBuildEvidence MakeSimulatedEvidence(const ERBuildingLayout::FBuildRequest& Request) const;
     void Display(const ERBuildingLayout::FOccupancySnapshot& Snapshot);
 };

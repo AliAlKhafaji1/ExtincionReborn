@@ -308,3 +308,7 @@ De GitHub-branch chatgpt/h2-basebuilding ondersteunt nu dakoccupancy en preview.
 
 ## 20 december 2026 – geïsoleerde H2 ronde 6
 De GitHub-branch chatgpt/h2-basebuilding heeft nu native gerichte bouwplaatsingslogica en een optionele editor-only sandbox voor bevestigen/annuleren. Alle zes zelfstandige suites geslaagd. Werkelijke spelerinvoer, terrein, collision, kosten, actorplaatsing en opslag moeten worden gekoppeld na vergelijking van de nog niet gepubliceerde lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 6.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 7
+chatgpt/h2-basebuilding bevat nu betaalde logische plaatsing en optionele inventorybridge zonder wijziging van H1-bestanden. Terrein- en obstakelgegevens moeten nog door echte traces worden aangeleverd; sandboxwaarden zijn gesimuleerd. Alle zeven standalone suites geslaagd, UE-tests niet uitgevoerd. Zie H2_BUILDING_LAYOUT.md ronde 7 voor exact vervolg.

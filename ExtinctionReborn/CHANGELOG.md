@@ -141,3 +141,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 6
 - ERBuildingPlacement.h, ERH2PlacementSandbox.h/.cpp, Tests/ERBuildingPlacementTests.cpp en Tools/H2PlacementTests.cpp: getypeerde plaatsingscommando's, bereik, snapping, preview, confirm, annuleren en optionele editor-sandbox. Zes standalone suites geslaagd. Unreal-build en editorproef nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 7 (afzonderlijke branch)
+- ERBuildingTransaction.h, ERH2InventoryBridge.h/.cpp, editor-sandbox en tests: voorlopige houtkosten, blokkade-/terreingegevensvalidatie, transactionele logische plaatsing en gesimuleerd budget. Alle zeven zelfstandige suites geslaagd. Unreal-build, echte traces en gameplay-integratie nog niet uitgevoerd.

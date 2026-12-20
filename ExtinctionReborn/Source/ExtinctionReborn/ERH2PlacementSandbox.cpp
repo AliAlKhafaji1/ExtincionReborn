@@ -21,6 +21,21 @@ namespace
         default: return TEXT("Invalid request");
         }
     }
+
+    const TCHAR* DescribeOutcome(const ERBuildingLayout::FBuildOutcome& Result)
+    {
+        using S=ERBuildingLayout::ETransactionStatus;
+        switch(Result.Status)
+        {
+        case S::Success: return TEXT("Valid");
+        case S::PlacementRejected: return Describe(Result.Placement);
+        case S::MissingEvidence: return TEXT("Placement evidence missing");
+        case S::Obstructed: return TEXT("Simulated obstacle");
+        case S::InvalidGround: return TEXT("Simulated terrain unsuitable");
+        case S::InsufficientWood: return TEXT("Insufficient simulated wood");
+        default: return TEXT("Payment rejected");
+        }
+    }
 }
 
 AERH2PlacementSandbox::AERH2PlacementSandbox()
@@ -44,7 +59,7 @@ void AERH2PlacementSandbox::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
     Display(Layout.Capture());
-    Status=TEXT("Edit local source/target, then Preview or Confirm.");
+    Status=TEXT("Simulated checks and budget only; Preview or Confirm.");
 }
 
 ERBuildingLayout::FBuildRequest AERH2PlacementSandbox::MakeRequest() const
@@ -53,6 +68,21 @@ ERBuildingLayout::FBuildRequest AERH2PlacementSandbox::MakeRequest() const
     return {static_cast<EBuildPart>(Part),bRemove?EBuildAction::Remove:EBuildAction::Place,
             {SourceLocalCm.X,SourceLocalCm.Y,SourceLocalCm.Z},
             {TargetLocalCm.X,TargetLocalCm.Y,TargetLocalCm.Z}};
+}
+
+ERBuildingLayout::FBuildEvidence AERH2PlacementSandbox::MakeSimulatedEvidence(
+    const ERBuildingLayout::FBuildRequest& Request) const
+{
+    using namespace ERBuildingLayout;
+    FBuildEvidence Evidence;
+    FResolvedPlacement Resolved;
+    if (ResolvePlacement(Request,Resolved)!=EBuildStatus::Success) return Evidence;
+    Evidence.HasAnchor=true;
+    Evidence.Part=Request.Part;
+    Evidence.Anchor=Resolved.Anchor;
+    Evidence.Clearance=bSimulatedClearance?EClearance::Clear:EClearance::Blocked;
+    Evidence.Ground.fill({bSimulatedGroundHit,SimulatedGroundHeightCm});
+    return Evidence;
 }
 
 void AERH2PlacementSandbox::Display(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
@@ -70,25 +100,34 @@ void AERH2PlacementSandbox::PreviewChange()
 {
     using namespace ERBuildingLayout;
     FOccupancySnapshot Proposed;
-    const auto Result=PreviewPlacement(Layout,MakeRequest(),Proposed);
-    if(Result==EBuildStatus::Success)
+    const auto Request=MakeRequest();
+    const auto Result=PreviewPaidBuild(Layout,Request,WoodRemaining,MakeSimulatedEvidence(Request),Proposed);
+    if(Result.Status==ETransactionStatus::Success)
     {
         Display(Proposed);
-        Status=TEXT("Preview only; Confirm to apply.");
+        Status=FString::Printf(TEXT("Preview only; cost %d simulated Wood"),Result.RequiredWood);
     }
     else
     {
         Display(Layout.Capture());
-        Status=Describe(Result);
+        Status=DescribeOutcome(Result);
     }
 }
 
 void AERH2PlacementSandbox::ConfirmChange()
 {
     using namespace ERBuildingLayout;
-    const auto Result=ApplyPlacement(Layout,MakeRequest());
+    const auto Request=MakeRequest();
+    const auto Result=CommitPaidBuild(Layout,Request,WoodRemaining,MakeSimulatedEvidence(Request),
+        [this](int Amount)
+        {
+            if (Amount>WoodRemaining) return false;
+            WoodRemaining-=Amount;
+            return true;
+        });
     Display(Layout.Capture());
-    Status=Result==EBuildStatus::Success?TEXT("Applied to sandbox session"):Describe(Result);
+    Status=Result.Status==ETransactionStatus::Success?
+        FString::Printf(TEXT("Applied; %d simulated Wood remaining"),WoodRemaining):FString(DescribeOutcome(Result));
 }
 
 void AERH2PlacementSandbox::CancelPreview()
@@ -100,6 +139,7 @@ void AERH2PlacementSandbox::CancelPreview()
 void AERH2PlacementSandbox::ResetSandbox()
 {
     Layout=ERBuildingLayout::FOccupancy{};
+    WoodRemaining=FMath::Max(0,StartingWood);
     Display(Layout.Capture());
     Status=TEXT("Sandbox reset");
 }
