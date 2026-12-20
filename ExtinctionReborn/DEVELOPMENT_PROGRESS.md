@@ -173,3 +173,7 @@ H2 zet een gevalideerde bouwsnapshot om in 3D-boxgeometrie en bevat een nieuwe n
 
 ## 20 december 2026 – H2 ronde 5
 Dakpanelen toegevoegd aan occupancy, versieerbare snapshots en 3D-preview. 6×6 m testhuis met vier dakdelen, 21 boxen, verwijderbeveiliging van dragende muur/fundering volgens vereenvoudigde spelregels. V1-snapshotmigratie en alle vijf standalone C++17-suites geslaagd; UE 5.8-build en PIE niet uitgevoerd. Exact vervolg: H2_BUILDING_LAYOUT.md ronde 5. Geen wijzigingen aan H1, main, kaart, assets of echte saves.
+
+
+## 20 december 2026 – H2 ronde 6
+Gerichte bouwplaatsing met 3D-bereik, snapping, veilige preview/confirm en getypeerd verwijderen. Zestien gevalideerde commando's bouwen het complete 6×6 m testhuis; zes standalone C++17-testsuites geslaagd. Native optionele editor-sandbox toegevoegd, nog niet in Unreal gecompileerd of getest. Geen echte spelerinvoer, terreintests, botsingscontrole of inventorykoppeling. Hervat met lokale bronvergelijking en aparte Development-test; zie H2_BUILDING_LAYOUT.md ronde 6.
