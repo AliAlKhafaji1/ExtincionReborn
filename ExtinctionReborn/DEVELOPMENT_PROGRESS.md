@@ -181,3 +181,7 @@ Gerichte bouwplaatsing met 3D-bereik, snapping, veilige preview/confirm en getyp
 
 ## 20 december 2026 – H2 ronde 7
 Bouwkosten, transactionele logische plaatsing, negen terreinmetingen als invoercontract, blokkadecontrole en houtbudget voor editor-sandbox toegevoegd. Native optionele inventorybridge voor bestaande UERInventoryComponent, niet aangeroepen door gameplay. Alle zeven standalone C++17-suites geslaagd; testhuis exact 98 Wood, mislukte plaatsing geen verlies. UE-brugtest en andere UE-tests niet uitgevoerd. Volgende stap: echte wereldtraces, actortransactie en vergelijking met lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 7.
+
+
+## 20 december 2026 – H2 ronde 8
+Native Unreal wereldqueryadapter en afzonderlijke querygeometrie toegevoegd. Plaatsingssandbox kan optioneel echte grondtraces en overlapqueries uitvoeren; houtbudget blijft gesimuleerd. Acht standalone C++17-testsuites geslaagd. Werkelijke UWorld-query, UE-build, actorplaatsing, spelerinvoer en SaveGame nog niet geverifieerd. Zie H2_BUILDING_LAYOUT.md ronde 8 voor testopstelling en hervatpunt.

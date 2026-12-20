@@ -14,7 +14,7 @@ enum class EERH2SandboxPart : uint8
 };
 
 // Optional editor-only, session-local placement experiment. No player bindings,
-// auto-spawn, actual collisions, real inventory or changes to existing actors.
+// auto-spawn, physical building collision, real inventory or existing actor edits.
 UCLASS()
 class EXTINCTIONREBORN_API AERH2PlacementSandbox : public AActor
 {
@@ -52,6 +52,9 @@ private:
     UPROPERTY(EditAnywhere, Category = "ER|H2")
     FVector TargetLocalCm = FVector::ZeroVector;
 
+    UPROPERTY(EditAnywhere, Category = "ER|H2|World checks")
+    bool bUseWorldChecks = false;
+
     UPROPERTY(EditAnywhere, Category = "ER|H2|Simulated checks")
     bool bSimulatedClearance = true;
 
@@ -72,6 +75,6 @@ private:
 
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FBuildRequest MakeRequest() const;
-    ERBuildingLayout::FBuildEvidence MakeSimulatedEvidence(const ERBuildingLayout::FBuildRequest& Request) const;
+    ERBuildingLayout::FBuildEvidence MakeEvidence(const ERBuildingLayout::FBuildRequest& Request) const;
     void Display(const ERBuildingLayout::FOccupancySnapshot& Snapshot);
 };

@@ -312,3 +312,7 @@ De GitHub-branch chatgpt/h2-basebuilding heeft nu native gerichte bouwplaatsings
 
 ## 20 december 2026 – geïsoleerde H2 ronde 7
 chatgpt/h2-basebuilding bevat nu betaalde logische plaatsing en optionele inventorybridge zonder wijziging van H1-bestanden. Terrein- en obstakelgegevens moeten nog door echte traces worden aangeleverd; sandboxwaarden zijn gesimuleerd. Alle zeven standalone suites geslaagd, UE-tests niet uitgevoerd. Zie H2_BUILDING_LAYOUT.md ronde 7 voor exact vervolg.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 8
+chatgpt/h2-basebuilding heeft een native world-queryadapter en sandboxoptie voor actuele terrein- en overlapqueries. Acht standalone suites geslaagd, geen UE 5.8 build/PIE. Native queries nog niet geverifieerd, lokale ERFoundation-bron ontbreekt nog op GitHub. Zie H2_BUILDING_LAYOUT.md ronde 8.

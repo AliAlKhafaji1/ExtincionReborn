@@ -1,4 +1,5 @@
 #include "ERH2PlacementSandbox.h"
+#include "ERH2WorldQueryBridge.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -30,8 +31,8 @@ namespace
         case S::Success: return TEXT("Valid");
         case S::PlacementRejected: return Describe(Result.Placement);
         case S::MissingEvidence: return TEXT("Placement evidence missing");
-        case S::Obstructed: return TEXT("Simulated obstacle");
-        case S::InvalidGround: return TEXT("Simulated terrain unsuitable");
+        case S::Obstructed: return TEXT("Placement obstructed");
+        case S::InvalidGround: return TEXT("Terrain unsuitable");
         case S::InsufficientWood: return TEXT("Insufficient simulated wood");
         default: return TEXT("Payment rejected");
         }
@@ -59,7 +60,8 @@ void AERH2PlacementSandbox::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
     Display(Layout.Capture());
-    Status=TEXT("Simulated checks and budget only; Preview or Confirm.");
+    Status=bUseWorldChecks?TEXT("World queries enabled; simulated Wood budget."):
+        TEXT("Simulated checks and budget only; Preview or Confirm.");
 }
 
 ERBuildingLayout::FBuildRequest AERH2PlacementSandbox::MakeRequest() const
@@ -70,10 +72,11 @@ ERBuildingLayout::FBuildRequest AERH2PlacementSandbox::MakeRequest() const
             {TargetLocalCm.X,TargetLocalCm.Y,TargetLocalCm.Z}};
 }
 
-ERBuildingLayout::FBuildEvidence AERH2PlacementSandbox::MakeSimulatedEvidence(
+ERBuildingLayout::FBuildEvidence AERH2PlacementSandbox::MakeEvidence(
     const ERBuildingLayout::FBuildRequest& Request) const
 {
     using namespace ERBuildingLayout;
+    if(bUseWorldChecks) return ERH2WorldQueryBridge::GatherPlacementEvidence(GetWorld(),GetActorTransform(),Request,this);
     FBuildEvidence Evidence;
     FResolvedPlacement Resolved;
     if (ResolvePlacement(Request,Resolved)!=EBuildStatus::Success) return Evidence;
@@ -101,7 +104,7 @@ void AERH2PlacementSandbox::PreviewChange()
     using namespace ERBuildingLayout;
     FOccupancySnapshot Proposed;
     const auto Request=MakeRequest();
-    const auto Result=PreviewPaidBuild(Layout,Request,WoodRemaining,MakeSimulatedEvidence(Request),Proposed);
+    const auto Result=PreviewPaidBuild(Layout,Request,WoodRemaining,MakeEvidence(Request),Proposed);
     if(Result.Status==ETransactionStatus::Success)
     {
         Display(Proposed);
@@ -118,7 +121,7 @@ void AERH2PlacementSandbox::ConfirmChange()
 {
     using namespace ERBuildingLayout;
     const auto Request=MakeRequest();
-    const auto Result=CommitPaidBuild(Layout,Request,WoodRemaining,MakeSimulatedEvidence(Request),
+    const auto Result=CommitPaidBuild(Layout,Request,WoodRemaining,MakeEvidence(Request),
         [this](int Amount)
         {
             if (Amount>WoodRemaining) return false;
