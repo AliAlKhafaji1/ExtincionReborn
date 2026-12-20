@@ -40,7 +40,7 @@ void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMateri
 
 bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
     const ERBuildingLayout::FClosedDoors& ClosedDoors,const ERBuildingLayout::FUpgradeState& Upgrades,
-    const ERBuildingLayout::FFurnishings& Furniture,bool bSunlight,const ERBuildingLayout::FUpperStorey& Upper)
+    const ERBuildingLayout::FFurnishings& Furniture,bool bSunlight,const ERBuildingLayout::FUpperStorey& Upper,const ERBuildingLayout::FUtilityNetwork& Network)
 {
     using namespace ERBuildingLayout;
     Deactivate();
@@ -77,7 +77,7 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
         }
     }
     std::vector<FUtilityGroup> Utilities;
-    if(!TryAnalyzeUtilities(Snapshot,Furniture,bSunlight,Utilities)) return false;
+    if(!TryAnalyzeUtilities(Snapshot,Furniture,bSunlight,Utilities,Network)) return false;
     for(const auto& Group:Utilities)
         for(const auto& Cell:Group.PoweredLamps)
         {

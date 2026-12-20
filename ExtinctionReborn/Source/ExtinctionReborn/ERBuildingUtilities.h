@@ -1,5 +1,7 @@
 #pragma once
 #include "ERBuildingFurnishings.h"
+#include "ERBuildingDoors.h"
+#include "ERBuildingRestore.h"
 #include <algorithm>
 
 namespace ERBuildingLayout
@@ -8,6 +10,69 @@ namespace ERBuildingLayout
     constexpr int LampDemand=1;
     constexpr int GeneratorOutput=3;
     constexpr int GeneratorRechargeCost=3;
+    constexpr int UtilityLinkCost=2; // abstract game Wood
+    struct FUtilityNetwork
+    {
+        bool Explicit=false;
+        FClosedDoors Links; // canonical shared-edge keys; no door occupancy relationship
+    };
+    inline bool TryUtilityBanks(const FWallKey& Key,FCell& A,FCell& B)
+    {
+        if(Key.Axis!=EAxis::AlongX && Key.Axis!=EAxis::AlongY) return false;
+        if(!IsValid(Key.Cell)) return false;
+        A=Key.Cell;
+        return TryAdjacent(A,Key.Axis==EAxis::AlongX?ESide::North:ESide::East,B);
+    }
+    inline bool ValidateUtilityNetwork(const FOccupancySnapshot& S,const FUtilityNetwork& Network)
+    {
+        if(!Network.Explicit && !Network.Links.empty()) return false;
+        if(Network.Links.size()>MaxIsolatedSavePieces) return false;
+        FOccupancy Layout;
+        if(Layout.Restore(S)!=ERestoreResult::Success) return false;
+        for(const auto& Key:Network.Links)
+        {
+            FCell A,B;
+            if(!TryUtilityBanks(Key,A,B) || !Layout.HasFoundation(A) || !Layout.HasFoundation(B)) return false;
+        }
+        return true;
+    }
+    inline bool TryUtilityNeighbor(const FOccupancy& Layout,const FFurnishings& Furniture,
+        const FUtilityNetwork& Network,FCell C,ESide Side,FCell& Neighbor)
+    {
+        if(!Network.Explicit) return TryConnectedFoundation(Layout,Furniture,C,Side,Neighbor);
+        FWallKey Key;
+        return TryWallKey(C,Side,Key) && Network.Links.count(Key)!=0 &&
+            TryAdjacent(C,Side,Neighbor) && Layout.HasFoundation(Neighbor);
+    }
+    enum class EUtilityLinkStatus : std::uint8_t {Success,Invalid,Unsupported,Duplicate,Missing,InsufficientWood,StageRejected,PaymentRejected};
+    template<class TStage,class TDiscard,class TDebit,class TPublish>
+    EUtilityLinkStatus CommitUtilityLink(const FOccupancySnapshot& S,FUtilityNetwork& Network,
+        const FBuildRequest& R,int Wood,TStage&& Stage,TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+    {
+        if(!Network.Explicit || R.Part!=EBuildPart::Wall || !ValidateUtilityNetwork(S,Network)) return EUtilityLinkStatus::Invalid;
+        FResolvedPlacement P;FWallKey Key;
+        if(ResolvePlacement(R,P)!=EBuildStatus::Success || !TryWallKey(P.Cell,P.Side,Key)) return EUtilityLinkStatus::Invalid;
+        FCell A,B;FOccupancy Layout;
+        if(!TryUtilityBanks(Key,A,B) || Layout.Restore(S)!=ERestoreResult::Success ||
+            !Layout.HasFoundation(A) || !Layout.HasFoundation(B)) return EUtilityLinkStatus::Unsupported;
+        auto Candidate=Network;
+        const int Cost=R.Action==EBuildAction::Place?UtilityLinkCost:0;
+        if(R.Action==EBuildAction::Place)
+        {
+            if(Candidate.Links.count(Key)) return EUtilityLinkStatus::Duplicate;
+            if(Wood<Cost) return EUtilityLinkStatus::InsufficientWood;
+            Candidate.Links.insert(Key);
+        }
+        else if(R.Action==EBuildAction::Remove)
+        {
+            if(!Candidate.Links.erase(Key)) return EUtilityLinkStatus::Missing;
+        }
+        else return EUtilityLinkStatus::Invalid;
+        if(!ValidateUtilityNetwork(S,Candidate) || !Stage(Candidate)){Discard();return EUtilityLinkStatus::StageRejected;}
+        if(Cost && !Debit(Cost)){Discard();return EUtilityLinkStatus::PaymentRejected;}
+        Network=std::move(Candidate);Publish();
+        return EUtilityLinkStatus::Success;
+    }
     struct FUtilityGroup
     {
         FCell Id;
@@ -18,9 +83,9 @@ namespace ERBuildingLayout
     // Adjacency of foundation tiles represents the provisional utility network.
     // No physical wiring, real electrical specifications, water flow or farming.
     inline bool TryAnalyzeUtilities(const FOccupancySnapshot& S,const FFurnishings& Furniture,
-        bool Sunlight,std::vector<FUtilityGroup>& Out)
+        bool Sunlight,std::vector<FUtilityGroup>& Out,const FUtilityNetwork& Network={})
     {
-        if(!ValidateFurnishings(S,Furniture)) return false;
+        if(!ValidateFurnishings(S,Furniture) || !ValidateUtilityNetwork(S,Network)) return false;
         FOccupancy Layout;
         if(Layout.Restore(S)!=ERestoreResult::Success) return false;
         std::set<FCell,FCellLess> Unvisited(S.Foundations.begin(),S.Foundations.end());
@@ -59,7 +124,7 @@ namespace ERBuildingLayout
                 for(auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
                 {
                     FCell Neighbor;
-                    if(TryConnectedFoundation(Layout,Furniture,C,Side,Neighbor) && Unvisited.erase(Neighbor)) Queue.push_back(Neighbor);
+                    if(TryUtilityNeighbor(Layout,Furniture,Network,C,Side,Neighbor) && Unvisited.erase(Neighbor)) Queue.push_back(Neighbor);
                 }
             }
             int Remaining=Group.PowerAvailable;
@@ -92,10 +157,10 @@ namespace ERBuildingLayout
     }
     struct FPowerStep {int ChargeUsed=0,PoweredBefore=0,PoweredAfter=0;};
     inline bool PreparePowerStep(const FOccupancySnapshot& S,const FFurnishings& Furniture,bool Sunlight,
-        FFurnishings& Out,FPowerStep& StepOut)
+        FFurnishings& Out,FPowerStep& StepOut,const FUtilityNetwork& Network={})
     {
         std::vector<FUtilityGroup> Groups;
-        if(!TryAnalyzeUtilities(S,Furniture,Sunlight,Groups)) return false;
+        if(!TryAnalyzeUtilities(S,Furniture,Sunlight,Groups,Network)) return false;
         FFurnishings Candidate=Furniture;
         FPowerStep Step;
         for(const auto& Group:Groups)
@@ -108,7 +173,7 @@ namespace ERBuildingLayout
                 --Candidate.at(C).Charge;++Step.ChargeUsed;Needed-=GeneratorOutput;
             }
         }
-        if(!TryAnalyzeUtilities(S,Candidate,Sunlight,Groups)) return false;
+        if(!TryAnalyzeUtilities(S,Candidate,Sunlight,Groups,Network)) return false;
         for(const auto& Group:Groups) Step.PoweredAfter+=static_cast<int>(Group.PoweredLamps.size());
         Out.swap(Candidate);StepOut=Step;return true;
     }
@@ -120,10 +185,10 @@ namespace ERBuildingLayout
     // A single explicit abstract test pulse. No real-time weather, crop species,
     // seeds or physical pipes. Rain fills exposed tanks, then available water
     // is allocated to immature planters in deterministic cell order.
-    inline bool TryAdvanceWater(const FOccupancySnapshot& S,FFurnishings& Furniture,bool Rain,FWaterStep& Out)
+    inline bool TryAdvanceWater(const FOccupancySnapshot& S,FFurnishings& Furniture,bool Rain,FWaterStep& Out,const FUtilityNetwork& Network={})
     {
         std::vector<FUtilityGroup> Groups;
-        if(!TryAnalyzeUtilities(S,Furniture,false,Groups)) return false;
+        if(!TryAnalyzeUtilities(S,Furniture,false,Groups,Network)) return false;
         FOccupancy Layout;
         if(Layout.Restore(S)!=ERestoreResult::Success) return false;
         FFurnishings Candidate=Furniture;

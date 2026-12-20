@@ -43,6 +43,8 @@ public:
     bool HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request);
     bool ToggleTestSunlight();
     bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;
+    const ERBuildingLayout::FUtilityNetwork& GetUtilityNetwork() const {return UtilityNetwork;}
+    ERBuildingLayout::EUtilityLinkStatus TryUtilityLink(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
     bool OwnsStructure(const AActor* Actor) const;
     ERBuildingLayout::FFurnishOutcome PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false) const;
     ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false);
@@ -79,12 +81,16 @@ private:
 
     AERH2PhysicalStructure* StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
         const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
-        const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState);
+        const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState,
+        const ERBuildingLayout::FUtilityNetwork* NetworkOverride=nullptr);
     void PublishCandidate(AERH2PhysicalStructure* Staged);
     UPROPERTY(EditAnywhere, Category="ER|H2|Isolated economy")
     bool bUseIsolatedEconomy=false;
     UPROPERTY(EditAnywhere, Category="ER|H2|Isolated economy")
     FIntVector StartingTestResources=FIntVector(2000,1000,1000);
+    UPROPERTY(EditAnywhere, Category="ER|H2|Utilities")
+    bool bUseExplicitUtilities=false;
+    ERBuildingLayout::FUtilityNetwork UtilityNetwork;
     bool bEconomyActive=false;
     ERBuildingLayout::FTestWallet Wallet;
     bool DebitBuildResource(ERBuildingLayout::EStoredResource Resource,int Amount,UERInventoryComponent* Inventory);

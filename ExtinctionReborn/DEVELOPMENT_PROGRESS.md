@@ -225,3 +225,6 @@ Afzonderlijke overdekte zones met open/gesloten grenzen, bed-/kist-/tafelaantall
 
 ## 21 december 2026 – H2 ronde 21
 Testgenerator, abstract opladen en verbruik volgens groepsvraag, zonneprioriteit en persistente testwallet-reserve. 27 zelfstandige suites geslaagd. Native UE-save-test uitgebreid maar niet uitgevoerd. Resterend: lokale UE-build/acceptatie, echte utiliteitsnetwerken/eigendom en definitieve modellen.
+
+## 21 december 2026 – H2 ronde 22
+Expliciete conduitmodus toegevoegd, verbindingen op gedeelde funderingsranden, grondstofkosten en steunbeveiliging; stroom- en wateranalyses gebruiken dezelfde optionele graaf. 28 zelfstandige suites geslaagd. Native save-test uitgebreid maar niet uitgevoerd. Resterend: lokale UE-build/acceptatie, echte kabel-/leidingmodellen, eigendom en definitieve modellen.

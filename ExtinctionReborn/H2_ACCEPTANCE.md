@@ -61,3 +61,6 @@ Build roofed rooms in isolated test map; press numpad decimal to see green enclo
 
 ## Round 21 – generator acceptance
 Ground utility cycle / selects generator. Place for 18 Wood, aim at it and Home adds one charge for 3 Wood (cap five). Confirm invalid/insufficient transactions do not debit. Place lamps and solar; F8 toggles test sun, End advances one explicit pulse. Verify only needed generators consume charge, empty generator lights go out, isolated groups never share power. Test v11 wallet save/restart, legacy migration and normal-mode charged-generator save/load rejection. No real-time or physical fuel simulation. 27 standalone tests passed; run native save test and playtest locally.
+
+## Round 22 – explicit utility acceptance
+In disposable map enable bUseExplicitUtilities before Play. Build adjacent foundations with solar/generator, lamp, tank and planter. Verify disconnected lamp stays dark and planter dry. Select ground wall and aim at shared edge; Insert costs 2 Wood and connects, Delete removes with no refund. Verify duplicate/insufficient requests and linked foundation deletion reject; remove conduit first. Decimal draws cyan links, test F8/End/F11 pulses and restart with v12 isolated link slot. Confirm automatic mode still works with previous slots and legacy formats. 28 standalone suites passed; native save/build/playtest pending.

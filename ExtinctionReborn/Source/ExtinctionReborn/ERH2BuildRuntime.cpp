@@ -27,6 +27,8 @@ void AERH2BuildRuntime::BeginPlay()
 {
     Super::BeginPlay();
     FixedGrid=GetActorTransform();
+    UtilityNetwork.Explicit=bUseExplicitUtilities && GetNetMode()==NM_Standalone &&
+        UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     bEconomyActive=bUseIsolatedEconomy && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     if(bEconomyActive)
@@ -75,7 +77,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
         [&](const FOccupancySnapshot& Snapshot)
         {
             if(Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+Furniture.size()+Upper.Count()>MaxIsolatedSavePieces ||
-                !ValidateFurnishings(Snapshot,Furniture)) return false;
+                !ValidateFurnishings(Snapshot,Furniture) || !ValidateUtilityNetwork(Snapshot,UtilityNetwork)) return false;
             FOccupancy UpperCheck;
             if(!TryMakeUpperLayout(Snapshot,Furniture,Upper,UpperCheck)) return false;
             CandidateDoors=RetainExistingDoors(Snapshot,ClosedDoors);
@@ -117,7 +119,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewApply(
         GetWorld(),FixedGrid,LocalRequest,CurrentStructure.Get());
     auto Result=PreparePaidBuild(Layout,LocalRequest,GetBuildResource(EStoredResource::Wood,Inventory),Evidence,Candidate);
     if(Result.Status==ETransactionStatus::Success && (Candidate.FoundationCount()+Candidate.EdgeCount()+Candidate.RoofCount()+Furniture.size()+Upper.Count()>MaxIsolatedSavePieces ||
-        !ValidateFurnishings(Candidate.Capture(),Furniture)))
+        !ValidateFurnishings(Candidate.Capture(),Furniture) || !ValidateUtilityNetwork(Candidate.Capture(),UtilityNetwork)))
         Result.Status=ETransactionStatus::WorldStageRejected;
     FOccupancy UpperCheck;
     if(Result.Status==ETransactionStatus::Success && !TryMakeUpperLayout(Candidate.Capture(),Furniture,Upper,UpperCheck))
@@ -186,7 +188,8 @@ FString AERH2BuildRuntime::GetIsolatedSlotName() const
     for(const TCHAR C:TestSlotId)
         if(!((C>=TEXT('a') && C<=TEXT('z')) || (C>=TEXT('A') && C<=TEXT('Z')) ||
              (C>=TEXT('0') && C<=TEXT('9')) || C==TEXT('_'))) return {};
-    return FString(bEconomyActive?TEXT("ER_H2_Economy_"):TEXT("ER_H2_Isolated_"))+TestSlotId;
+    return FString(UtilityNetwork.Explicit?(bEconomyActive?TEXT("ER_H2_LinkEconomy_"):TEXT("ER_H2_LinkLayout_")):
+        (bEconomyActive?TEXT("ER_H2_Economy_"):TEXT("ER_H2_Isolated_")))+TestSlotId;
 }
 
 namespace
@@ -196,7 +199,7 @@ namespace
     {
         return IsValid(Save) && Save->MapName==Map && Save->Grid.Equals(Grid,0.01);
     }
-    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid)
+    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid,bool bExplicit)
     {
         if(!SameTestLocation(Save,Map,Grid) || Save->SaveGeneration<=0) return 0;
         FTestWallet Wallet;
@@ -205,9 +208,10 @@ namespace
         FUpgradeState Tiers;
         FFurnishings Furniture;
         FUpperStorey Upper;
+        FUtilityNetwork Network;
         if(!Save->DecodeWallet(Wallet) || !Save->Decode(Base) || !Save->DecodeDoors(Base,Doors) ||
             !Save->DecodeUpgrades(Base,Tiers) || !Save->DecodeFurniture(Base,Furniture) ||
-            !Save->DecodeUpper(Base,Furniture,Upper)) return 0;
+            !Save->DecodeUpper(Base,Furniture,Upper) || !Save->DecodeUtilityNetwork(Base,Network) || Network.Explicit!=bExplicit) return 0;
         return Save->SaveGeneration;
     }
     FString CheckpointSlot(const FString& Base,ECheckpoint Which)
@@ -236,7 +240,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     TStrongObjectPtr<UERH2TestSave> SaveRef(Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass())));
     auto* Save=SaveRef.Get();
     if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || (bEconomyActive && !Save->EncodeWallet(Wallet)) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors) ||
-        !Save->EncodeUpgrades(Layout.Capture(),Upgrades) || !Save->EncodeFurniture(Layout.Capture(),Furniture) || !Save->EncodeUpper(Layout.Capture(),Furniture,Upper)) return false;
+        !Save->EncodeUpgrades(Layout.Capture(),Upgrades) || !Save->EncodeFurniture(Layout.Capture(),Furniture) || !Save->EncodeUpper(Layout.Capture(),Furniture,Upper) || !Save->EncodeUtilityNetwork(Layout.Capture(),UtilityNetwork)) return false;
     Save->MapName=Map;
     Save->Grid=FixedGrid;
     if(!bEconomyActive) return UGameplayStatics::SaveGameToSlot(Save,Slot,0);
@@ -246,13 +250,13 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
     if((A.IsValid() && !SameTestLocation(A.Get(),Map,FixedGrid)) ||
         (B.IsValid() && !SameTestLocation(B.Get(),Map,FixedGrid))) return false;
-    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid),
-        ValidEconomyGeneration(B.Get(),Map,FixedGrid));
+    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit),
+        ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit));
     if(Plan.NextGeneration<=0) return false;
     Save->SaveGeneration=Plan.NextGeneration;
     if(!UGameplayStatics::SaveGameToSlot(Save,CheckpointSlot(Slot,Plan.Write),0)) return false;
     const auto* Verified=ReadCheckpoint(Slot,Plan.Write);
-    return ValidEconomyGeneration(Verified,Map,FixedGrid)==Plan.NextGeneration;
+    return ValidEconomyGeneration(Verified,Map,FixedGrid,UtilityNetwork.Explicit)==Plan.NextGeneration;
 }
 
 bool AERH2BuildRuntime::LoadIsolatedTest()
@@ -271,8 +275,8 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     {
         TStrongObjectPtr<UERH2TestSave> A(ReadCheckpoint(Slot,ECheckpoint::A));
         TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
-        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid),
-            ValidEconomyGeneration(B.Get(),Map,FixedGrid));
+        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit),
+            ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit));
         if(Plan.Read==ECheckpoint::None) return false;
         Selected.Reset(Plan.Read==ECheckpoint::A?A.Get():B.Get());
     }
@@ -286,8 +290,10 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     FUpgradeState CandidateUpgrades;
     FFurnishings CandidateFurniture;
     FUpperStorey CandidateUpper;
+    FUtilityNetwork CandidateNetwork;
     if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
-        !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture) || !Save->DecodeUpper(Snapshot,CandidateFurniture,CandidateUpper)) return false;
+        !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture) || !Save->DecodeUpper(Snapshot,CandidateFurniture,CandidateUpper) ||
+        !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit) return false;
     for(const auto& P:CandidateFurniture)
     {
         std::vector<ERBuildingLayout::FBox> Boxes;
@@ -323,13 +329,14 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
         if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
         for(const auto& B:Parts) if(!DoorPanelClear(World,GetUpperGrid(),CurrentStructure.Get(),B)) return false;
     }
-    auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades,CandidateFurniture,bTestSunlight,CandidateUpper);
+    auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades,CandidateFurniture,bTestSunlight,CandidateUpper,&CandidateNetwork);
     if(!IsValid(Staged)) return false;
     Layout=std::move(Candidate);
     ClosedDoors.swap(CandidateDoors);
     Upgrades.swap(CandidateUpgrades);
     Furniture.swap(CandidateFurniture);
     Upper=std::move(CandidateUpper);
+    UtilityNetwork=std::move(CandidateNetwork);
     if(bEconomyActive) Wallet=CandidateWallet;
     PublishCandidate(Staged);
     return true;
@@ -337,7 +344,7 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
 
 AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
     const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
-    const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState)
+    const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState,const ERBuildingLayout::FUtilityNetwork* NetworkOverride)
 {
     UWorld* World=GetWorld();
     if(!IsValid(World)) return nullptr;
@@ -348,7 +355,7 @@ AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout
     auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
     if(!IsValid(Staged)) return nullptr;
     Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get());
-    if(!Staged->StageSnapshot(Snapshot,Doors,Tiers,FurnitureState,bSunlight,UpperState))
+    if(!Staged->StageSnapshot(Snapshot,Doors,Tiers,FurnitureState,bSunlight,UpperState,NetworkOverride?*NetworkOverride:UtilityNetwork))
     {
         Staged->Deactivate();Staged->Destroy();return nullptr;
     }
@@ -491,8 +498,26 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::PreviewFurnish(const ERBuil
 
 bool AERH2BuildRuntime::GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const
 {
-    return IsInGameThread() && ERBuildingLayout::TryAnalyzeUtilities(Layout.Capture(),Furniture,bTestSunlight,Out);
+    return IsInGameThread() && ERBuildingLayout::TryAnalyzeUtilities(Layout.Capture(),Furniture,bTestSunlight,Out,UtilityNetwork);
 }
+ERBuildingLayout::EUtilityLinkStatus AERH2BuildRuntime::TryUtilityLink(
+    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return EUtilityLinkStatus::Invalid;
+    TGuardValue<bool> Applying(bApplying,true);
+    const auto S=Layout.Capture();
+    AERH2PhysicalStructure* Staged=nullptr;
+    return CommitUtilityLink(S,UtilityNetwork,Request,GetBuildResource(EStoredResource::Wood,Inventory),
+        [&](const FUtilityNetwork& C){Staged=StageCandidate(S,ClosedDoors,Upgrades,Furniture,bTestSunlight,Upper,&C);return IsValid(Staged);},
+        [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
+        [&](int N){return DebitBuildResource(EStoredResource::Wood,N,Inventory);},
+        [&](){PublishCandidate(Staged);});
+}
+
 bool AERH2BuildRuntime::ToggleTestSunlight()
 {
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
@@ -536,7 +561,7 @@ bool AERH2BuildRuntime::AdvanceTestPower(ERBuildingLayout::FPowerStep& Out)
     const auto S=Layout.Capture();
     FFurnishings Candidate;
     FPowerStep Step;
-    if(!PreparePowerStep(S,Furniture,bTestSunlight,Candidate,Step)) return false;
+    if(!PreparePowerStep(S,Furniture,bTestSunlight,Candidate,Step,UtilityNetwork)) return false;
     if(Step.ChargeUsed>0)
     {
         auto* Staged=StageCandidate(S,ClosedDoors,Upgrades,Candidate,bTestSunlight,Upper);
@@ -553,7 +578,7 @@ bool AERH2BuildRuntime::AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep
         !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
     TGuardValue<bool> Applying(bApplying,true);
-    return ERBuildingLayout::TryAdvanceWater(Layout.Capture(),Furniture,bRain,Out);
+    return ERBuildingLayout::TryAdvanceWater(Layout.Capture(),Furniture,bRain,Out,UtilityNetwork);
 }
 bool AERH2BuildRuntime::HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request)
 {

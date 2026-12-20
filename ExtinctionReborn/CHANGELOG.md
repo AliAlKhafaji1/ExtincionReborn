@@ -189,3 +189,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 21
 - Abstract ground generator, staged charge, demand-driven manual consumption, solar priority and v11 save rules. 27 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 22
+- Optional explicit conduit graph, staged link costs, support guard, shared power/water network, debug lines and v12 records. 28 zelfstandige suites geslaagd; UE-validatie open.

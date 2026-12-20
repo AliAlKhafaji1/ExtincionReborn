@@ -114,3 +114,6 @@ Shelter is een horizontale roosteranalyse van overdekte tegels en openingen; ram
 
 ## 21 december 2026 – H2 ronde 21
 Generator is boxprototype met uitsluitend spelwaarden en handmatige energiepulsen. Geen tijdgestuurd verbruik, fysieke kabels, echte elektrische/fuel-simulatie of bovenste generator. Normale H1-inventory testmodus weigert save/load met aanwezige generatorlading (walletmodus ondersteunt v11). Werkelijke UE-invoer/licht/rendering/opslag ontbreekt.
+
+## 21 december 2026 – H2 ronde 22
+Expliciete nutsverbindingen zijn gedeelde abstracte conduits op grondfunderingen, zichtbaar als tijdelijke debuglijnen. Geen gescheiden fysieke kabels/leidingen, bovenste netwerken of brugconduits. Automatische modus blijft default. Native input, rendering, collision en opslag niet geverifieerd. Geen productie-integratie of eigendom.

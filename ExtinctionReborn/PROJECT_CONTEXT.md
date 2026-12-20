@@ -356,3 +356,6 @@ Native shelter-zoneanalyse voor twee verdiepingen toegevoegd: overdekte zones, o
 
 ## 21 december 2026 – geïsoleerde H2 ronde 21
 Abstract generatorprototype met begrensde reserve, staged betaling, handmatige energiepuls, zonneprioriteit en v11 testopslag. 27 zelfstandige C++17-suites geslaagd. Native build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 22
+Opt-in expliciete nutsverbindingen, staged aanleg/verwijdering, gescheiden utiliteitsgroepen, debugweergave en v12 testopslag. 28 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.

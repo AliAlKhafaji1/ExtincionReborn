@@ -54,6 +54,9 @@ private:
     void ToggleSunlight();
     void ChargeGenerator();
     void PowerPulse();
+    void AddUtilityLink();
+    void RemoveUtilityLink();
+    void EditUtilityLink(bool bRemove);
     void SelectChest();
     void SelectTable();
     void SelectBed();

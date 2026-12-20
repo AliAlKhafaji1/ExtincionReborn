@@ -25,7 +25,7 @@ public:
         const ERBuildingLayout::FClosedDoors& ClosedDoors={},
         const ERBuildingLayout::FUpgradeState& Upgrades={},
         const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true,
-        const ERBuildingLayout::FUpperStorey& Upper={});
+        const ERBuildingLayout::FUpperStorey& Upper={},const ERBuildingLayout::FUtilityNetwork& Network={});
     void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
     void PublishStaged();
     void Deactivate();

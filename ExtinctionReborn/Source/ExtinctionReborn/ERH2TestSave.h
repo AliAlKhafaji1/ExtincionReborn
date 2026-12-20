@@ -8,6 +8,7 @@
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUpperStorey.h"
 #include "ERBuildingTestWallet.h"
+#include "ERBuildingUtilities.h"
 #include "ERH2TestSave.generated.h"
 
 USTRUCT()
@@ -49,7 +50,7 @@ class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=11;
+    UPROPERTY(SaveGame) int32 Version=12;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;
@@ -64,6 +65,10 @@ public:
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UpperClosedDoorRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedUpgrade> UpperUpgradeRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedFurniture> UpperFurnitureRecords;
+    UPROPERTY(SaveGame) bool bExplicitUtilities=false;
+    UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UtilityLinks;
+    bool EncodeUtilityNetwork(const ERBuildingLayout::FOccupancySnapshot& S,const ERBuildingLayout::FUtilityNetwork& Network);
+    bool DecodeUtilityNetwork(const ERBuildingLayout::FOccupancySnapshot& S,ERBuildingLayout::FUtilityNetwork& Out) const;
     UPROPERTY(SaveGame) int32 SaveGeneration=0;
     UPROPERTY(SaveGame) bool bHasTestWallet=false;
     UPROPERTY(SaveGame) FIntVector WalletAmounts=FIntVector::ZeroValue;

@@ -66,6 +66,8 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::F1,IE_Pressed,this,&AERH2TestDriver::ToggleHud);
     InputComponent->BindKey(EKeys::Home,IE_Pressed,this,&AERH2TestDriver::ChargeGenerator);
     InputComponent->BindKey(EKeys::End,IE_Pressed,this,&AERH2TestDriver::PowerPulse);
+    InputComponent->BindKey(EKeys::Insert,IE_Pressed,this,&AERH2TestDriver::AddUtilityLink);
+    InputComponent->BindKey(EKeys::Delete,IE_Pressed,this,&AERH2TestDriver::RemoveUtilityLink);
     if(bShowTestHud) CreateHud();
     SetActorTickEnabled(true);
     Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest; Home charge; End power pulse"));
@@ -171,8 +173,17 @@ void AERH2TestDriver::ShowSettlement()
                     FVector(CellSizeCm/2-8,CellSizeCm/2-8,2),Grid.GetRotation(),
                     Zone.IsEnclosed()?FColor::Green:FColor::Orange,false,4.0f,0,3.0f);
         }
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
-        static_cast<int32>(Groups.size()),Tiles*9,Covered,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
+    const auto& Network=Runtime->GetUtilityNetwork();
+    const auto Grid=Runtime->GetFixedGrid();
+    for(const auto& Key:Network.Links)
+    {
+        FCell A,B;
+        if(!TryUtilityBanks(Key,A,B)) continue;
+        DrawDebugLine(GetWorld(),Grid.TransformPosition(FVector(A.X*CellSizeCm,A.Y*CellSizeCm,20)),
+            Grid.TransformPosition(FVector(B.X*CellSizeCm,B.Y*CellSizeCm,20)),FColor::Cyan,false,4.0f,0,6.0f);
+    }
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; links %d (%s); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered,static_cast<int32>(Network.Links.size()),Network.Explicit?TEXT("explicit"):TEXT("auto"),Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
         Power,Demand,Lamps,Charge,StoredWater,Water,Mature,Planters));
 }
 
@@ -346,6 +357,19 @@ void AERH2TestDriver::CycleUtility()
         SelectedFurniture==EFurniture::Planter?TEXT("Planter"):TEXT("Generator (Home: charge, End: pulse)");
     Message(FString::Printf(TEXT("%s: %d Wood (test)"),Name,FurnishCost(SelectedFurniture)));
 }
+void AERH2TestDriver::AddUtilityLink(){EditUtilityLink(false);}
+void AERH2TestDriver::RemoveUtilityLink(){EditUtilityLink(true);}
+void AERH2TestDriver::EditUtilityLink(bool bRemove)
+{
+    using namespace ERBuildingLayout;
+    if(!IsValid(Runtime) || !Runtime->GetUtilityNetwork().Explicit || bUpperLevel || bFurnishing || Selected!=EBuildPart::Wall)
+    {Message(TEXT("Explicit utility mode: ground wall selection required"));return;}
+    FBuildRequest R;UERInventoryComponent* Inv=nullptr;
+    if(!MakeRequest(bRemove,R,Inv)){Message(TEXT("Aim at shared foundation edge"));return;}
+    const auto Result=Runtime->TryUtilityLink(R,Inv);
+    if(Result==EUtilityLinkStatus::Success) Message(bRemove?TEXT("Conduit removed"):TEXT("Conduit linked: 2 Wood"));
+    else Message(FString::Printf(TEXT("Conduit rejected (%d)"),static_cast<int32>(Result)));
+}
 void AERH2TestDriver::ChargeGenerator()
 {
     using namespace ERBuildingLayout;
@@ -516,7 +540,7 @@ void AERH2TestDriver::CreateHud()
                     ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                     [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nHome Charge generator | End Power pulse\nF1 Hide / Show panel"))).AutoWrapText(true)
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nHome Charge generator | End Power pulse\nInsert/Delete Conduit (explicit mode)\nF1 Hide / Show panel"))).AutoWrapText(true)
                     ]
                     +SVerticalBox::Slot().AutoHeight()
                     [
