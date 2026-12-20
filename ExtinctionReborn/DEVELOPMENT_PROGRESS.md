@@ -161,3 +161,23 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – geïsoleerde H2 GitHub-branch
+H2 ronde 3: versieerbare logische funderings- en muursnapshot met deterministische export en alles-of-niets herstel. Alle drie standalone C++17 H2-tests met GCC en UBSan geslaagd; Unreal Automation-test toegevoegd maar niet in UE 5.8 uitgevoerd. Geen level, assets, H1, actieve editor of bestaande saves gewijzigd. Dit is geen daadwerkelijke SaveGame-integratie. Hervat met vergelijking van de actuele lokale ERFoundation/ERCharacter en pas daarna koppeling aan een geïsoleerd Unreal-testslot met 3D-transforms, wereld-ID en actorherstel. Zie H2_BUILDING_LAYOUT.md.
+
+
+## 20 december 2026 – H2 ronde 4
+H2 zet een gevalideerde bouwsnapshot om in 3D-boxgeometrie en bevat een nieuwe native editor-previewactor (ERH2StructurePreview). Testhuis: 6×6 m, 17 boxen, echte geometrische openingen voor deur en raam. Alle vier standalone C++17-suites geslaagd; UE 5.8-build en PIE niet uitgevoerd. De actor wordt niet automatisch geplaatst en is alleen zichtbaar in de editor, zonder collision. H1 en main blijven ongemoeid. Volgende stap: actuele lokale ERFoundation/ERCharacter vergelijken en in Development een geïsoleerd previewlevel verifiëren. Zie H2_BUILDING_LAYOUT.md ronde 4.
+
+
+## 20 december 2026 – H2 ronde 5
+Dakpanelen toegevoegd aan occupancy, versieerbare snapshots en 3D-preview. 6×6 m testhuis met vier dakdelen, 21 boxen, verwijderbeveiliging van dragende muur/fundering volgens vereenvoudigde spelregels. V1-snapshotmigratie en alle vijf standalone C++17-suites geslaagd; UE 5.8-build en PIE niet uitgevoerd. Exact vervolg: H2_BUILDING_LAYOUT.md ronde 5. Geen wijzigingen aan H1, main, kaart, assets of echte saves.
+
+
+## 20 december 2026 – H2 ronde 6
+Gerichte bouwplaatsing met 3D-bereik, snapping, veilige preview/confirm en getypeerd verwijderen. Zestien gevalideerde commando's bouwen het complete 6×6 m testhuis; zes standalone C++17-testsuites geslaagd. Native optionele editor-sandbox toegevoegd, nog niet in Unreal gecompileerd of getest. Geen echte spelerinvoer, terreintests, botsingscontrole of inventorykoppeling. Hervat met lokale bronvergelijking en aparte Development-test; zie H2_BUILDING_LAYOUT.md ronde 6.
+
+
+## 20 december 2026 – H2 ronde 7
+Bouwkosten, transactionele logische plaatsing, negen terreinmetingen als invoercontract, blokkadecontrole en houtbudget voor editor-sandbox toegevoegd. Native optionele inventorybridge voor bestaande UERInventoryComponent, niet aangeroepen door gameplay. Alle zeven standalone C++17-suites geslaagd; testhuis exact 98 Wood, mislukte plaatsing geen verlies. UE-brugtest en andere UE-tests niet uitgevoerd. Volgende stap: echte wereldtraces, actortransactie en vergelijking met lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 7.

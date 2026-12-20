@@ -292,3 +292,23 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – voortzetting H2 op GitHub
+De afzonderlijke branch chatgpt/h2-basebuilding bevat grid-, occupancy- en logische snapshotregels. De bestaande lokale ERFoundation-proef is niet in deze branch beschikbaar. Geen synchronisatie naar de hoofdkaart, H1 of de lokale editor. Standalone tests geslaagd; UE 5.8 compile/PIE nog niet uitgevoerd. Exact hervatpunt en beperkingen: H2_BUILDING_LAYOUT.md, ronde 3.
+
+
+## 20 december 2026 – H2 ronde 4 op GitHub
+Native previewactor en geteste 3D-geometrie toegevoegd op chatgpt/h2-basebuilding. De afzonderlijke lokale funderingsproef is nog niet beschikbaar via GitHub; geen runtime-integratie of mapwijziging. Zie H2_BUILDING_LAYOUT.md ronde 4 voor afmetingen, tests, beperkingen en hervatpunt.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 5
+De GitHub-branch chatgpt/h2-basebuilding ondersteunt nu dakoccupancy en preview. Snapshot v2 blijft compatibel met roofless v1. Geen daadwerkelijke SaveGame- of runtime-integratie; actuele lokale ERFoundation-bron ontbreekt nog op GitHub. Zie H2_BUILDING_LAYOUT.md ronde 5 voor hervatpunt en beperkingen.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 6
+De GitHub-branch chatgpt/h2-basebuilding heeft nu native gerichte bouwplaatsingslogica en een optionele editor-only sandbox voor bevestigen/annuleren. Alle zes zelfstandige suites geslaagd. Werkelijke spelerinvoer, terrein, collision, kosten, actorplaatsing en opslag moeten worden gekoppeld na vergelijking van de nog niet gepubliceerde lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 6.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 7
+chatgpt/h2-basebuilding bevat nu betaalde logische plaatsing en optionele inventorybridge zonder wijziging van H1-bestanden. Terrein- en obstakelgegevens moeten nog door echte traces worden aangeleverd; sandboxwaarden zijn gesimuleerd. Alle zeven standalone suites geslaagd, UE-tests niet uitgevoerd. Zie H2_BUILDING_LAYOUT.md ronde 7 voor exact vervolg.

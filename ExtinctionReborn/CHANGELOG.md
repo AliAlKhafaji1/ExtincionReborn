@@ -124,3 +124,24 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – H2 ronde 3 (afzonderlijke branch)
+- ERBuildingOccupancy.h: versieerbare deterministische snapshot en transactioneel herstel van funderingen en canonieke muurslots, met validatie.
+- ERBuildingSnapshotTests.cpp en Tools/H2SnapshotTests.cpp: regressie- en hersteltests. Drie standalone H2-suites geslaagd; geen Unreal-build of PIE. Geen wijziging aan H1, kaart, assets of echte saves. Zie H2_BUILDING_LAYOUT.md.
+
+
+## 20 december 2026 – H2 ronde 4 (afzonderlijke branch)
+- ERBuildingGeometry.h, ERH2StructurePreview.h/.cpp, ERBuildingGeometryTests.cpp en Tools/H2GeometryTests.cpp: gevalideerde 3D-boxweergave en optionele native editor-preview van een testhuis, met openingen en optionele OBJ-export. Vier standalone testsuites geslaagd, geen UE-build of PIE. Geen H1-, map-, asset- of savewijziging.
+
+
+## 20 december 2026 – H2 ronde 5 (afzonderlijke branch)
+- ERBuildingOccupancy.h: dakslots, steun- en verwijderregels, snapshot v2 met compatibele v1-migratie. ERBuildingGeometry.h en ERH2StructurePreview: vier platte dakpanelen met zichtbaarheidsschakelaar. Tests/ERBuildingRoofTests.cpp en Tools/H2RoofTests.cpp plus bijgewerkte snapshot- en geometrietests. Vijf standalone suites geslaagd; geen Unreal-build of PIE.
+
+
+## 20 december 2026 – H2 ronde 6
+- ERBuildingPlacement.h, ERH2PlacementSandbox.h/.cpp, Tests/ERBuildingPlacementTests.cpp en Tools/H2PlacementTests.cpp: getypeerde plaatsingscommando's, bereik, snapping, preview, confirm, annuleren en optionele editor-sandbox. Zes standalone suites geslaagd. Unreal-build en editorproef nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 7 (afzonderlijke branch)
+- ERBuildingTransaction.h, ERH2InventoryBridge.h/.cpp, editor-sandbox en tests: voorlopige houtkosten, blokkade-/terreingegevensvalidatie, transactionele logische plaatsing en gesimuleerd budget. Alle zeven zelfstandige suites geslaagd. Unreal-build, echte traces en gameplay-integratie nog niet uitgevoerd.
