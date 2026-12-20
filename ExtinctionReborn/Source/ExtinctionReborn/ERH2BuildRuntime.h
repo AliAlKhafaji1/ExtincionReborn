@@ -8,6 +8,7 @@
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
 #include "ERBuildingShelter.h"
+#include "ERBuildingClaims.h"
 #include "ERBuildingTestWallet.h"
 #include "ERH2BuildRuntime.generated.h"
 
@@ -53,6 +54,10 @@ public:
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const;
+    const ERBuildingLayout::FClaims& GetClaims() const {return Claims;}
+    int32 GetTestOwner() const {return TestOwner;}
+    bool CycleTestOwner();
+    bool TrySettlementClaim(const ERBuildingLayout::FBuildRequest& Request,bool bRelease);
     bool SaveIsolatedTest();
     bool LoadIsolatedTest();
 
@@ -91,6 +96,10 @@ private:
     UPROPERTY(EditAnywhere, Category="ER|H2|Utilities")
     bool bUseExplicitUtilities=false;
     ERBuildingLayout::FUtilityNetwork UtilityNetwork;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Claims")
+    bool bUseTestClaims=false;
+    ERBuildingLayout::FClaims Claims;
+    int32 TestOwner=1;
     bool bEconomyActive=false;
     ERBuildingLayout::FTestWallet Wallet;
     bool DebitBuildResource(ERBuildingLayout::EStoredResource Resource,int Amount,UERInventoryComponent* Inventory);

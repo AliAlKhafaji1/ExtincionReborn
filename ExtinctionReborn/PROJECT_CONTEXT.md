@@ -359,3 +359,6 @@ Abstract generatorprototype met begrensde reserve, staged betaling, handmatige e
 
 ## 21 december 2026 – geïsoleerde H2 ronde 22
 Opt-in expliciete nutsverbindingen, staged aanleg/verwijdering, gescheiden utiliteitsgroepen, debugweergave en v12 testopslag. 28 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 23
+Opt-in nederzettingsclaims met twee lokale testidentiteiten, bouw-/interactiecontrole en v13 testopslag toegevoegd. 29 zelfstandige C++17-suites geslaagd. Werkelijke Unreal-build en speeltest open.

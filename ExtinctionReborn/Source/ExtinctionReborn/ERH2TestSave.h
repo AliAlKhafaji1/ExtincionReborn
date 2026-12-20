@@ -9,6 +9,7 @@
 #include "ERBuildingUpperStorey.h"
 #include "ERBuildingTestWallet.h"
 #include "ERBuildingUtilities.h"
+#include "ERBuildingClaims.h"
 #include "ERH2TestSave.generated.h"
 
 USTRUCT()
@@ -44,13 +45,21 @@ struct FERH2SavedFurniture
     UPROPERTY(SaveGame) int32 Charge=0;
 };
 
+USTRUCT()
+struct FERH2SavedClaim
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) FIntPoint Cell=FIntPoint::ZeroValue;
+    UPROPERTY(SaveGame) int32 Owner=0;
+};
+
 // Separate test save; never used by existing player or world saves.
 UCLASS()
 class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=12;
+    UPROPERTY(SaveGame) int32 Version=13;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;
@@ -65,6 +74,10 @@ public:
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UpperClosedDoorRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedUpgrade> UpperUpgradeRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedFurniture> UpperFurnitureRecords;
+    UPROPERTY(SaveGame) bool bTestClaims=false;
+    UPROPERTY(SaveGame) TArray<FERH2SavedClaim> ClaimRecords;
+    bool EncodeClaims(const ERBuildingLayout::FOccupancySnapshot& S,const ERBuildingLayout::FClaims& Claims);
+    bool DecodeClaims(const ERBuildingLayout::FOccupancySnapshot& S,ERBuildingLayout::FClaims& Out) const;
     UPROPERTY(SaveGame) bool bExplicitUtilities=false;
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UtilityLinks;
     bool EncodeUtilityNetwork(const ERBuildingLayout::FOccupancySnapshot& S,const ERBuildingLayout::FUtilityNetwork& Network);

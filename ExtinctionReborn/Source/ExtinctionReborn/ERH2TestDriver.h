@@ -57,6 +57,10 @@ private:
     void AddUtilityLink();
     void RemoveUtilityLink();
     void EditUtilityLink(bool bRemove);
+    void ClaimSettlement();
+    void ReleaseSettlement();
+    void SwitchTestOwner();
+    void EditClaim(bool bRelease);
     void SelectChest();
     void SelectTable();
     void SelectBed();

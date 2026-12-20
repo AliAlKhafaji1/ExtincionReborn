@@ -29,6 +29,8 @@ void AERH2BuildRuntime::BeginPlay()
     FixedGrid=GetActorTransform();
     UtilityNetwork.Explicit=bUseExplicitUtilities && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
+    Claims.Enabled=bUseTestClaims && GetNetMode()==NM_Standalone &&
+        UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     bEconomyActive=bUseIsolatedEconomy && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     if(bEconomyActive)
@@ -60,6 +62,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
         !IsValid(Inventory) || Inventory->GetWorld()!=World || bApplying ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")))
         return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,0};
+    if(!CanEditClaimBuild(Claims,LocalRequest,TestOwner)) return {};
     // Detect an unexpectedly destroyed structure instead of silently reconstructing it.
     if(!IsValid(CurrentStructure) &&
         (Layout.FoundationCount()!=0 || Layout.EdgeCount()!=0 || Layout.RoofCount()!=0))
@@ -99,6 +102,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
         {
             ClosedDoors.swap(CandidateDoors);
             Upgrades.swap(CandidateUpgrades);
+            Claims=RetainClaims(Layout.Capture(),Claims);
             PublishCandidate(Staged);
         });
 }
@@ -114,6 +118,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewApply(
     if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         (!IsValid(CurrentStructure) && (Layout.FoundationCount()+Layout.EdgeCount()+Layout.RoofCount()!=0)))
         return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,0};
+    if(!CanEditClaimBuild(Claims,LocalRequest,TestOwner)) return {};
     FOccupancy Candidate;
     const auto Evidence=ERH2WorldQueryBridge::GatherPlacementEvidence(
         GetWorld(),FixedGrid,LocalRequest,CurrentStructure.Get());
@@ -132,6 +137,26 @@ bool AERH2BuildRuntime::GetSettlementGroups(std::vector<ERBuildingLayout::FSettl
     return IsInGameThread() && ERBuildingLayout::TryAnalyzeSettlement(Layout.Capture(),Out,Furniture);
 }
 
+bool AERH2BuildRuntime::CycleTestOwner()
+{
+    if(!IsInGameThread() || !Claims.Enabled || !HasActorBegunPlay() || bApplying || GetNetMode()!=NM_Standalone ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
+    TestOwner=TestOwner==1?2:1;
+    return true;
+}
+bool AERH2BuildRuntime::TrySettlementClaim(const ERBuildingLayout::FBuildRequest& Request,bool bRelease)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !Claims.Enabled || !HasActorBegunPlay() || bApplying || GetNetMode()!=NM_Standalone ||
+        !IsValid(CurrentStructure) || !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
+        Request.Part!=EBuildPart::Foundation) return false;
+    FResolvedPlacement P;
+    if(ResolvePlacement(Request,P)!=EBuildStatus::Success) return false;
+    TGuardValue<bool> Applying(bApplying,true);
+    FClaims Candidate;
+    if(!PrepareSettlementClaim(Layout.Capture(),Furniture,Claims,P.Cell,TestOwner,bRelease,Candidate)) return false;
+    Claims=std::move(Candidate);return true;
+}
 bool AERH2BuildRuntime::GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const
 {
     return IsInGameThread() && ERBuildingLayout::TryAnalyzeShelter(Layout.Capture(),ClosedDoors,Furniture,Upper,Out);
@@ -159,6 +184,7 @@ bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Req
         !IsValid(CurrentStructure) || !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
     UWorld* World=GetWorld();
     if(!IsValid(World) || !World->IsGameWorld()) return false;
+    if(!CanEditClaimBuild(Claims,Request,TestOwner)) return false;
     TGuardValue<bool> Applying(bApplying,true);
     const auto Snapshot=Layout.Capture();
     if(bUpper)
@@ -188,7 +214,7 @@ FString AERH2BuildRuntime::GetIsolatedSlotName() const
     for(const TCHAR C:TestSlotId)
         if(!((C>=TEXT('a') && C<=TEXT('z')) || (C>=TEXT('A') && C<=TEXT('Z')) ||
              (C>=TEXT('0') && C<=TEXT('9')) || C==TEXT('_'))) return {};
-    return FString(UtilityNetwork.Explicit?(bEconomyActive?TEXT("ER_H2_LinkEconomy_"):TEXT("ER_H2_LinkLayout_")):
+    return FString(Claims.Enabled?TEXT("ER_H2_Claim_"):TEXT(""))+FString(UtilityNetwork.Explicit?(bEconomyActive?TEXT("ER_H2_LinkEconomy_"):TEXT("ER_H2_LinkLayout_")):
         (bEconomyActive?TEXT("ER_H2_Economy_"):TEXT("ER_H2_Isolated_")))+TestSlotId;
 }
 
@@ -199,7 +225,7 @@ namespace
     {
         return IsValid(Save) && Save->MapName==Map && Save->Grid.Equals(Grid,0.01);
     }
-    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid,bool bExplicit)
+    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid,bool bExplicit,bool bClaims)
     {
         if(!SameTestLocation(Save,Map,Grid) || Save->SaveGeneration<=0) return 0;
         FTestWallet Wallet;
@@ -209,9 +235,10 @@ namespace
         FFurnishings Furniture;
         FUpperStorey Upper;
         FUtilityNetwork Network;
+        FClaims Claims;
         if(!Save->DecodeWallet(Wallet) || !Save->Decode(Base) || !Save->DecodeDoors(Base,Doors) ||
             !Save->DecodeUpgrades(Base,Tiers) || !Save->DecodeFurniture(Base,Furniture) ||
-            !Save->DecodeUpper(Base,Furniture,Upper) || !Save->DecodeUtilityNetwork(Base,Network) || Network.Explicit!=bExplicit) return 0;
+            !Save->DecodeUpper(Base,Furniture,Upper) || !Save->DecodeUtilityNetwork(Base,Network) || Network.Explicit!=bExplicit || !Save->DecodeClaims(Base,Claims) || Claims.Enabled!=bClaims) return 0;
         return Save->SaveGeneration;
     }
     FString CheckpointSlot(const FString& Base,ECheckpoint Which)
@@ -240,7 +267,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     TStrongObjectPtr<UERH2TestSave> SaveRef(Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass())));
     auto* Save=SaveRef.Get();
     if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || (bEconomyActive && !Save->EncodeWallet(Wallet)) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors) ||
-        !Save->EncodeUpgrades(Layout.Capture(),Upgrades) || !Save->EncodeFurniture(Layout.Capture(),Furniture) || !Save->EncodeUpper(Layout.Capture(),Furniture,Upper) || !Save->EncodeUtilityNetwork(Layout.Capture(),UtilityNetwork)) return false;
+        !Save->EncodeUpgrades(Layout.Capture(),Upgrades) || !Save->EncodeFurniture(Layout.Capture(),Furniture) || !Save->EncodeUpper(Layout.Capture(),Furniture,Upper) || !Save->EncodeUtilityNetwork(Layout.Capture(),UtilityNetwork) || !Save->EncodeClaims(Layout.Capture(),Claims)) return false;
     Save->MapName=Map;
     Save->Grid=FixedGrid;
     if(!bEconomyActive) return UGameplayStatics::SaveGameToSlot(Save,Slot,0);
@@ -250,13 +277,13 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
     if((A.IsValid() && !SameTestLocation(A.Get(),Map,FixedGrid)) ||
         (B.IsValid() && !SameTestLocation(B.Get(),Map,FixedGrid))) return false;
-    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit),
-        ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit));
+    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled),
+        ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled));
     if(Plan.NextGeneration<=0) return false;
     Save->SaveGeneration=Plan.NextGeneration;
     if(!UGameplayStatics::SaveGameToSlot(Save,CheckpointSlot(Slot,Plan.Write),0)) return false;
     const auto* Verified=ReadCheckpoint(Slot,Plan.Write);
-    return ValidEconomyGeneration(Verified,Map,FixedGrid,UtilityNetwork.Explicit)==Plan.NextGeneration;
+    return ValidEconomyGeneration(Verified,Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled)==Plan.NextGeneration;
 }
 
 bool AERH2BuildRuntime::LoadIsolatedTest()
@@ -275,8 +302,8 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     {
         TStrongObjectPtr<UERH2TestSave> A(ReadCheckpoint(Slot,ECheckpoint::A));
         TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
-        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit),
-            ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit));
+        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled),
+            ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled));
         if(Plan.Read==ECheckpoint::None) return false;
         Selected.Reset(Plan.Read==ECheckpoint::A?A.Get():B.Get());
     }
@@ -291,9 +318,10 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     FFurnishings CandidateFurniture;
     FUpperStorey CandidateUpper;
     FUtilityNetwork CandidateNetwork;
+    FClaims CandidateClaims;
     if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
         !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture) || !Save->DecodeUpper(Snapshot,CandidateFurniture,CandidateUpper) ||
-        !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit) return false;
+        !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit || !Save->DecodeClaims(Snapshot,CandidateClaims) || CandidateClaims.Enabled!=Claims.Enabled) return false;
     for(const auto& P:CandidateFurniture)
     {
         std::vector<ERBuildingLayout::FBox> Boxes;
@@ -337,6 +365,7 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     Furniture.swap(CandidateFurniture);
     Upper=std::move(CandidateUpper);
     UtilityNetwork=std::move(CandidateNetwork);
+    Claims=std::move(CandidateClaims);
     if(bEconomyActive) Wallet=CandidateWallet;
     PublishCandidate(Staged);
     return true;
@@ -380,6 +409,7 @@ ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")))
         return {};
+    if(!CanEditClaimBuild(Claims,Request,TestOwner)) return {};
     TGuardValue<bool> Applying(bApplying,true);
     const auto Snapshot=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
@@ -414,6 +444,7 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuilding
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return {};
     TGuardValue<bool> Applying(bApplying,true);
     const auto S=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
@@ -447,6 +478,7 @@ ERBuildingLayout::EStorageStatus AERH2BuildRuntime::TryStorage(const ERBuildingL
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
         Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return EStorageStatus::Invalid;
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return EStorageStatus::Invalid;
     TGuardValue<bool> Applying(bApplying,true);
     auto& Storage=bUpper?Upper.Furniture:Furniture;
     if(bEconomyActive) return TransferTestWallet(Storage,Wallet,Cell,Resource,Amount,Deposit);
@@ -461,6 +493,7 @@ int32 AERH2BuildRuntime::GetChestStock(const ERBuildingLayout::FFurnishRequest& 
     FCell Cell;
     const auto I=static_cast<std::size_t>(Resource);
     if(!IsInGameThread() || I>=3 || Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return 0;
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return 0;
     const auto& Storage=bUpper?Upper.Furniture:Furniture;
     const auto It=Storage.find(Cell);
     return It==Storage.end() || It->second.Kind!=EFurniture::Chest?0:It->second.Stock[I];
@@ -479,6 +512,7 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::PreviewFurnish(const ERBuil
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return {};
     if(bUpper)
     {
         FUpperStorey Candidate;
@@ -508,6 +542,7 @@ ERBuildingLayout::EUtilityLinkStatus AERH2BuildRuntime::TryUtilityLink(
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return EUtilityLinkStatus::Invalid;
+    if(!CanEditClaimBuild(Claims,Request,TestOwner)) return EUtilityLinkStatus::Invalid;
     TGuardValue<bool> Applying(bApplying,true);
     const auto S=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
@@ -541,6 +576,7 @@ ERBuildingLayout::EGeneratorStatus AERH2BuildRuntime::ChargeTestGenerator(
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
         Request.Kind!=EFurniture::Generator || !TryResolveFurniture(Request,Cell)) return EGeneratorStatus::Invalid;
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return EGeneratorStatus::Invalid;
     TGuardValue<bool> Applying(bApplying,true);
     const auto S=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
@@ -588,6 +624,7 @@ bool AERH2BuildRuntime::HarvestTestPlanter(const ERBuildingLayout::FFurnishReque
         !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
         Request.Kind!=EFurniture::Planter || !TryResolveFurniture(Request,Cell)) return false;
+    if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return false;
     TGuardValue<bool> Applying(bApplying,true);
     // Virtual test harvest only: layout-only saves must not grant real inventory.
     return TryHarvestPlanter(Furniture,Cell,[](int){return true;});
@@ -606,6 +643,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryUpperApply(const ERBuildin
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    if(!CanEditClaimBuild(Claims,R,TestOwner)) return {};
     TGuardValue<bool> Applying(bApplying,true);
     const auto Base=Layout.Capture();
     const auto E=ERH2WorldQueryBridge::GatherPlacementEvidence(GetWorld(),GetUpperGrid(),R,CurrentStructure.Get());
@@ -623,6 +661,7 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewUpperApply(const ERBui
         !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
         Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    if(!CanEditClaimBuild(Claims,R,TestOwner)) return {};
     FUpperStorey Candidate;
     const auto E=ERH2WorldQueryBridge::GatherPlacementEvidence(GetWorld(),GetUpperGrid(),R,CurrentStructure.Get());
     return PrepareUpperBuild(Layout.Capture(),Furniture,Upper,R,GetBuildResource(EStoredResource::Wood,Inventory),E,Candidate);

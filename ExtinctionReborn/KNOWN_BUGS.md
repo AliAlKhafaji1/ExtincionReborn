@@ -117,3 +117,6 @@ Generator is boxprototype met uitsluitend spelwaarden en handmatige energiepulse
 
 ## 21 december 2026 – H2 ronde 22
 Expliciete nutsverbindingen zijn gedeelde abstracte conduits op grondfunderingen, zichtbaar als tijdelijke debuglijnen. Geen gescheiden fysieke kabels/leidingen, bovenste netwerken of brugconduits. Automatische modus blijft default. Native input, rendering, collision en opslag niet geverifieerd. Geen productie-integratie of eigendom.
+
+## 21 december 2026 – H2 ronde 23
+Claims zijn alleen voor twee verwisselbare testidentiteiten binnen één stand-alone testactor; geen echte accounts, multiplayerbeveiliging, replicatie of afzonderlijke portemonnees. Uitbreiding blijft ongeclaimd tot opnieuw geclaimd; gemengde groepen kunnen niet als geheel geclaimd/vrijgegeven worden. Globale omgevingspulsen en geïsoleerde save/load gelden voor de testwereld, niet per eigenaar. Native build, UI en echte speeltest niet geverifieerd; eerdere beperkingen blijven gelden.

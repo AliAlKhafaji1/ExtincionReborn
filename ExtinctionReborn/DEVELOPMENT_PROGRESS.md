@@ -228,3 +228,6 @@ Testgenerator, abstract opladen en verbruik volgens groepsvraag, zonneprioriteit
 
 ## 21 december 2026 – H2 ronde 22
 Expliciete conduitmodus toegevoegd, verbindingen op gedeelde funderingsranden, grondstofkosten en steunbeveiliging; stroom- en wateranalyses gebruiken dezelfde optionele graaf. 28 zelfstandige suites geslaagd. Native save-test uitgebreid maar niet uitgevoerd. Resterend: lokale UE-build/acceptatie, echte kabel-/leidingmodellen, eigendom en definitieve modellen.
+
+## 21 december 2026 – H2 ronde 23
+Lokale testclaims per fundering, claim/release van nederzettingsgroep, rechtencontrole op bouw/upper/voorraad/deuren/nutsverbindingen, overlays, v13 save records. 29 zelfstandige suites geslaagd. Native save-test uitgebreid maar niet uitgevoerd. Volgende: lokale UE-build/acceptatie, definitieve gameplaymodellen en echte productie-integratie.
