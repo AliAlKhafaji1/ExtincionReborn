@@ -153,3 +153,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 9
 - ERBuildingStaging.h, ERH2PhysicalStructure.h/.cpp, ERH2BuildRuntime.h/.cpp, inventorybridge en tests: transactionele staging en native fysieke testconstructie. Negen standalone suites geslaagd. UE-collision/publicatie en gameplay nog niet getest.
+
+## 20 december 2026 – H2 ronde 10
+- ERBuildingAim.h, ERBuildingRestore.h, ERH2TestDriver.h/.cpp, ERH2TestSave.h/.cpp, ERH2BuildRuntime.h/.cpp en tests: projectie, preview, testinvoer, begrensde en gevalideerde geïsoleerde layoutopslag. Tien standalone suites geslaagd; UE-build en speeltest niet uitgevoerd. Geen productie-save of echte assets.

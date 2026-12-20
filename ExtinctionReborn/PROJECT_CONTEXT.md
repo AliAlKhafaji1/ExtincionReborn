@@ -320,3 +320,6 @@ chatgpt/h2-basebuilding heeft een native world-queryadapter en sandboxoptie voor
 
 ## 20 december 2026 – geïsoleerde H2 ronde 9
 chatgpt/h2-basebuilding bevat native optionele standalone bouwruntime met staging, logisch debiteren, fysiek constructieactor en opruimingsregels. Negen standalone suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen spelerinput of echte saves. Zie H2_BUILDING_LAYOUT.md ronde 9 voor hervatpunt.
+
+## 20 december 2026 – geïsoleerde H2 ronde 10
+chatgpt/h2-basebuilding bevat native opt-in numpad-testbediening, bouwpreview en geïsoleerde layout-save/load voor ER_H2Test_* maps. Tien standalone suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen productie-input, occlusiecontrole of inventoryherstel bij load. Zie H2_BUILDING_LAYOUT.md ronde 10.

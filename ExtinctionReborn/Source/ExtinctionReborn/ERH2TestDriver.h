@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "ERBuildingAim.h"
+#include "ERH2TestDriver.generated.h"
+
+class AERH2BuildRuntime;
+class APlayerController;
+class UERInventoryComponent;
+
+// Explicit, optional input on a dedicated ER_H2Test_* map only.
+UCLASS()
+class EXTINCTIONREBORN_API AERH2TestDriver : public AActor
+{
+    GENERATED_BODY()
+public:
+    AERH2TestDriver();
+protected:
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+private:
+    UPROPERTY(EditAnywhere, Category="ER|H2")
+    TObjectPtr<AERH2BuildRuntime> Runtime;
+    UPROPERTY(EditAnywhere, Category="ER|H2")
+    bool bEnableTestInput=false;
+    ERBuildingLayout::EBuildPart Selected=ERBuildingLayout::EBuildPart::Foundation;
+    TWeakObjectPtr<APlayerController> Controller;
+
+    void SelectFoundation();
+    void SelectWall();
+    void SelectDoor();
+    void SelectWindow();
+    void SelectRoof();
+    void Place();
+    void Remove();
+    void Save();
+    void Load();
+    bool MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& Out,UERInventoryComponent*& Inventory) const;
+    void Apply(bool bRemove);
+    void Message(const FString& Text) const;
+};

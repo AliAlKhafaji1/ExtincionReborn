@@ -189,3 +189,6 @@ Native Unreal wereldqueryadapter en afzonderlijke querygeometrie toegevoegd. Pla
 
 ## 20 december 2026 – H2 ronde 9
 Opt-in native standalone runtime en tijdelijk fysiek constructieactor toegevoegd, met voorbereiden, betalen, publiceren en opruimen bij afwijzing. Negen standalone C++17-suites geslaagd. Werkelijke actorcollision, UE-build en PIE niet uitgevoerd. Geen spelerinvoer of save-integratie. Hervat met UE-build en aparte runtimeproef in Development; zie H2_BUILDING_LAYOUT.md ronde 9.
+
+## 20 december 2026 – H2 ronde 10
+Broncode voor optionele bouwbediening, kleurpreview en geïsoleerde layoutopslag toegevoegd. Tien zelfstandige C++17-suites geslaagd. UE-build en speeltest niet uitgevoerd, opslag alleen voor wegwerp-testlevels zonder inventoryherstel. Zie H2_BUILDING_LAYOUT.md ronde 10 voor testplan en hervatpunt.

@@ -1,4 +1,6 @@
 #include "ERH2BuildRuntime.h"
+#include "ERH2TestSave.h"
+#include "Kismet/GameplayStatics.h"
 #include "ERH2PhysicalStructure.h"
 #include "ERH2InventoryBridge.h"
 #include "ERH2WorldQueryBridge.h"
@@ -85,4 +87,80 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
             Staged->PublishStaged();
             if(IsValid(Old)) Old->Destroy();
         });
+}
+
+ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewApply(
+    const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory) const
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone ||
+        !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() || bApplying)
+        return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,0};
+    FOccupancy Candidate;
+    const auto Evidence=ERH2WorldQueryBridge::GatherPlacementEvidence(
+        GetWorld(),FixedGrid,LocalRequest,CurrentStructure.Get());
+    return PreparePaidBuild(Layout,LocalRequest,Inventory->GetItemCount(FName(TEXT("Wood"))),Evidence,Candidate);
+}
+
+FString AERH2BuildRuntime::GetIsolatedSlotName() const
+{
+    if(!bAllowIsolatedTestSaves || TestSlotId.IsEmpty() || TestSlotId.Len()>32) return {};
+    for(const TCHAR C:TestSlotId)
+        if(!((C>=TEXT('a') && C<=TEXT('z')) || (C>=TEXT('A') && C<=TEXT('Z')) ||
+             (C>=TEXT('0') && C<=TEXT('9')) || C==TEXT('_'))) return {};
+    return TEXT("ER_H2_Isolated_")+TestSlotId;
+}
+
+bool AERH2BuildRuntime::SaveIsolatedTest()
+{
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying)
+        return false;
+    const FString Slot=GetIsolatedSlotName();
+    if(Slot.IsEmpty()) return false;
+    const FString Map=UGameplayStatics::GetCurrentLevelName(this,true);
+    // Never use the main world for test persistence.
+    if(!Map.StartsWith(TEXT("ER_H2Test_"))) return false;
+    auto* Save=Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass()));
+    if(!IsValid(Save) || !Save->Encode(Layout.Capture())) return false;
+    Save->MapName=Map;
+    Save->Grid=FixedGrid;
+    return UGameplayStatics::SaveGameToSlot(Save,Slot,0);
+}
+
+bool AERH2BuildRuntime::LoadIsolatedTest()
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying) return false;
+    UWorld* World=GetWorld();
+    if(!IsValid(World) || !World->IsGameWorld()) return false;
+    const FString Slot=GetIsolatedSlotName();
+    const FString Map=UGameplayStatics::GetCurrentLevelName(this,true);
+    if(Slot.IsEmpty() || !Map.StartsWith(TEXT("ER_H2Test_"))) return false;
+    TGuardValue<bool> Applying(bApplying,true);
+    auto* Save=Cast<UERH2TestSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+    if(!IsValid(Save) || Save->MapName!=Map || !Save->Grid.Equals(FixedGrid,0.01)) return false;
+    FOccupancySnapshot Snapshot;
+    if(!Save->Decode(Snapshot)) return false;
+    FOccupancy Candidate;
+    if(!PrepareIsolatedRestore(Snapshot,[&](const FBuildRequest& R)
+        {return ERH2WorldQueryBridge::GatherPlacementEvidence(World,FixedGrid,R,CurrentStructure.Get());},
+        Candidate)) return false;
+    FActorSpawnParameters Params;
+    Params.Owner=this;
+    Params.ObjectFlags|=RF_Transient;
+    Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(
+        AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
+    if(!IsValid(Staged)) return false;
+    if(!Staged->StageSnapshot(Candidate.Capture()))
+    {
+        Staged->Deactivate();Staged->Destroy();return false;
+    }
+    auto* Old=CurrentStructure.Get();
+    if(IsValid(Old)) Old->Deactivate();
+    Layout=std::move(Candidate);
+    CurrentStructure=Staged;
+    Staged->PublishStaged();
+    if(IsValid(Old)) Old->Destroy();
+    return true;
 }

@@ -9,7 +9,7 @@ class AERH2PhysicalStructure;
 class UERInventoryComponent;
 
 // Explicit opt-in standalone PIE/test-level actor. No autonomous building or
-// player bindings. Grid captured at BeginPlay; no save or replication support.
+// player bindings. Grid captured at BeginPlay; isolated test saves only.
 UCLASS()
 class EXTINCTIONREBORN_API AERH2BuildRuntime : public AActor
 {
@@ -19,6 +19,13 @@ public:
     AERH2BuildRuntime();
     ERBuildingLayout::FBuildOutcome TryApply(
         const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory);
+
+    ERBuildingLayout::FBuildOutcome PreviewApply(
+        const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory) const;
+
+    const FTransform& GetFixedGrid() const { return FixedGrid; }
+    bool SaveIsolatedTest();
+    bool LoadIsolatedTest();
 
     ERBuildingLayout::FOccupancySnapshot CaptureLayout() const { return Layout.Capture(); }
 
@@ -30,6 +37,13 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<AERH2PhysicalStructure> CurrentStructure;
 
+    UPROPERTY(EditAnywhere, Category="ER|H2|Isolated save")
+    bool bAllowIsolatedTestSaves=false;
+
+    UPROPERTY(EditAnywhere, Category="ER|H2|Isolated save")
+    FString TestSlotId;
+
+    FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
     FTransform FixedGrid=FTransform::Identity;
     bool bApplying=false;
