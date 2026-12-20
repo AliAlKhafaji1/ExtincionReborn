@@ -124,3 +124,8 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – H2 ronde 3 (afzonderlijke branch)
+- ERBuildingOccupancy.h: versieerbare deterministische snapshot en transactioneel herstel van funderingen en canonieke muurslots, met validatie.
+- ERBuildingSnapshotTests.cpp en Tools/H2SnapshotTests.cpp: regressie- en hersteltests. Drie standalone H2-suites geslaagd; geen Unreal-build of PIE. Geen wijziging aan H1, kaart, assets of echte saves. Zie H2_BUILDING_LAYOUT.md.

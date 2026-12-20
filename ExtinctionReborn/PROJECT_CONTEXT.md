@@ -292,3 +292,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – voortzetting H2 op GitHub
+De afzonderlijke branch chatgpt/h2-basebuilding bevat grid-, occupancy- en logische snapshotregels. De bestaande lokale ERFoundation-proef is niet in deze branch beschikbaar. Geen synchronisatie naar de hoofdkaart, H1 of de lokale editor. Standalone tests geslaagd; UE 5.8 compile/PIE nog niet uitgevoerd. Exact hervatpunt en beperkingen: H2_BUILDING_LAYOUT.md, ronde 3.

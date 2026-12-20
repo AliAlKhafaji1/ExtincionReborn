@@ -4,10 +4,11 @@
 #include <cstddef>
 #include <map>
 #include <set>
+#include <vector>
 
 namespace ERBuildingLayout
 {
-    enum class EEdgePart : std::uint8_t { Wall, DoorFrame, WindowFrame };
+    enum class EEdgePart : std::uint8_t { Wall = 0, DoorFrame = 1, WindowFrame = 2 };
     enum class EPlacementResult : std::uint8_t
     {
         Success, Invalid, Occupied, Unsupported, Missing, WouldRemoveSupport
@@ -27,6 +28,27 @@ namespace ERBuildingLayout
             if (FCellLess{}(B.Cell,A.Cell)) return false;
             return A.Axis < B.Axis;
         }
+    };
+
+    // A logical snapshot, not an on-disk format. Keep version and stable enum
+    // values when mapping these records to Unreal SaveGame later.
+    struct FEdgeRecord
+    {
+        FWallKey Key;
+        EEdgePart Part = EEdgePart::Wall;
+    };
+
+    struct FOccupancySnapshot
+    {
+        static constexpr std::uint32_t CurrentVersion = 1;
+        std::uint32_t Version = CurrentVersion;
+        std::vector<FCell> Foundations;
+        std::vector<FEdgeRecord> Edges;
+    };
+
+    enum class ERestoreResult : std::uint8_t
+    {
+        Success, UnsupportedVersion, InvalidFoundation, InvalidEdge
     };
 
     // Ground-floor occupancy only. The caller owns actor spawning, costs,
@@ -110,6 +132,53 @@ namespace ERBuildingLayout
             }
             Foundations.erase(Cell);
             return EPlacementResult::Success;
+        }
+
+        // Ordered containers yield a deterministic snapshot independent of build order.
+        FOccupancySnapshot Capture() const
+        {
+            FOccupancySnapshot Result;
+            Result.Foundations.assign(Foundations.begin(), Foundations.end());
+            Result.Edges.reserve(Edges.size());
+            for (const auto& Edge : Edges)
+                Result.Edges.push_back({Edge.first, Edge.second});
+            return Result;
+        }
+
+        // All-or-nothing restoration. Never modify a live layout on bad input.
+        ERestoreResult Restore(const FOccupancySnapshot& Snapshot)
+        {
+            if (Snapshot.Version != FOccupancySnapshot::CurrentVersion)
+                return ERestoreResult::UnsupportedVersion;
+            FOccupancy Candidate;
+            for (FCell Cell : Snapshot.Foundations)
+                if (Candidate.AddFoundation(Cell) != EPlacementResult::Success)
+                    return ERestoreResult::InvalidFoundation;
+            for (const FEdgeRecord& Record : Snapshot.Edges)
+            {
+                FCell Cell = Record.Key.Cell;
+                ESide Side;
+                // The minimum boundary has a canonical key one cell outside
+                // the permitted grid; resolve from its interior neighbor.
+                if (Record.Key.Axis == EAxis::AlongX)
+                {
+                    if (Cell.Y == -MaxCell - 1) { ++Cell.Y; Side = ESide::South; }
+                    else Side = ESide::North;
+                }
+                else if (Record.Key.Axis == EAxis::AlongY)
+                {
+                    if (Cell.X == -MaxCell - 1) { ++Cell.X; Side = ESide::West; }
+                    else Side = ESide::East;
+                }
+                else return ERestoreResult::InvalidEdge;
+                FWallKey Canonical;
+                if (!TryWallKey(Cell, Side, Canonical) || !(Canonical == Record.Key) ||
+                    Candidate.AddEdge(Cell, Side, Record.Part) != EPlacementResult::Success)
+                    return ERestoreResult::InvalidEdge;
+            }
+            Foundations.swap(Candidate.Foundations);
+            Edges.swap(Candidate.Edges);
+            return ERestoreResult::Success;
         }
 
     private:

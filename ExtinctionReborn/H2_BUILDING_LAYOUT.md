@@ -52,3 +52,11 @@ No change to main, H1 branch, maps, existing project files or assets in this com
 ### Next
 Reconcile the local foundation prototype with this occupancy model before connecting
 actors and preview meshes. No changes to H1, existing maps, inventory or save files.
+
+
+## Round 3 – logical occupancy snapshots (2026-12-20)
+- Capture() returns versioned foundation and canonical edge records in deterministic order. Edge part IDs explicitly remain 0/1/2.
+- Restore() validates version, duplicated/out-of-range foundations, edge type/axis, canonical grid bounds and structural support before swapping in the candidate. A rejected snapshot leaves the existing layout unchanged. Handles lower and upper world-grid boundaries.
+- Added Tools/H2SnapshotTests.cpp and Tests/ERBuildingSnapshotTests.cpp. Standalone GCC C++17 with -Wall -Wextra -Werror -pedantic -fsanitize=undefined: all three H2 suites PASS (14,884 grid cases, 3,844 occupancy scenarios, house roundtrip, ordering, replacement, nine invalid snapshots, sixteen boundary edges, empty restore).
+- This is an in-memory data contract, not disk serialization; it does not save heights, transforms, inventory, materials, roof pieces, or actor IDs. No Unreal build or PIE performed; no maps or assets changed.
+- Next: obtain current local ERFoundation and ERCharacter source from Codex before runtime integration. Map snapshot records to a versioned Unreal SaveGame in an isolated test slot with measured Z, asset ID and world identity; verify actual actor reconstruction, costs, collision, and no loss of existing local work.
