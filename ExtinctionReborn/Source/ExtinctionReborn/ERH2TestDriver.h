@@ -29,9 +29,15 @@ private:
     ERBuildingLayout::EBuildPart Selected=ERBuildingLayout::EBuildPart::Foundation;
     TWeakObjectPtr<APlayerController> Controller;
     bool bFurnishing=false;
+    bool bUpperLevel=false;
     ERBuildingLayout::EFurniture SelectedFurniture=ERBuildingLayout::EFurniture::Chest;
     ERBuildingLayout::EStoredResource StoredResource=ERBuildingLayout::EStoredResource::Wood;
 
+    void SelectGroundLevel();
+    void SelectUpperLevel();
+    void RainPulse();
+    void HarvestPlanter();
+    void CycleBridge();
     void CycleStair();
     void CycleUtility();
     void ToggleSunlight();

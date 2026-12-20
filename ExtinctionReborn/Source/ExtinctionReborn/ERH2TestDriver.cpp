@@ -52,8 +52,13 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::Divide,IE_Pressed,this,&AERH2TestDriver::CycleUtility);
     InputComponent->BindKey(EKeys::F8,IE_Pressed,this,&AERH2TestDriver::ToggleSunlight);
     InputComponent->BindKey(EKeys::F9,IE_Pressed,this,&AERH2TestDriver::CycleStair);
+    InputComponent->BindKey(EKeys::F10,IE_Pressed,this,&AERH2TestDriver::CycleBridge);
+    InputComponent->BindKey(EKeys::F11,IE_Pressed,this,&AERH2TestDriver::RainPulse);
+    InputComponent->BindKey(EKeys::F12,IE_Pressed,this,&AERH2TestDriver::HarvestPlanter);
+    InputComponent->BindKey(EKeys::PageUp,IE_Pressed,this,&AERH2TestDriver::SelectUpperLevel);
+    InputComponent->BindKey(EKeys::PageDown,IE_Pressed,this,&AERH2TestDriver::SelectGroundLevel);
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -85,7 +90,7 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
     if(!IsValid(Inventory) || Inventory->IsInventoryOpen()) return false;
     FVector Camera; FRotator Rotation;
     Controller->GetPlayerViewPoint(Camera,Rotation);
-    const auto& Grid=Runtime->GetFixedGrid();
+    const auto Grid=bUpperLevel?Runtime->GetUpperGrid():Runtime->GetFixedGrid();
     const FVector LocalCamera=Grid.InverseTransformPosition(Camera);
     const FVector LocalDirection=Grid.InverseTransformVectorNoScale(Rotation.Vector());
     const FVector Source=Grid.InverseTransformPosition(Pawn->GetActorLocation());
@@ -111,7 +116,7 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
 void AERH2TestDriver::ToggleDoor()
 {
     using namespace ERBuildingLayout;
-    if(bFurnishing || (Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame)) {Message(TEXT("Select door/gate frame first"));return;}
+    if(bUpperLevel || bFurnishing || (Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame)) {Message(TEXT("Select door/gate frame first"));return;}
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
     if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R))
@@ -131,15 +136,15 @@ void AERH2TestDriver::ShowSettlement()
         if(Group.IsCovered()) ++Covered;
     }
     std::vector<FUtilityGroup> Utility;
-    int32 Power=0,Demand=0,Lamps=0,Water=0,Planters=0;
+    int32 Power=0,Demand=0,Lamps=0,Water=0,StoredWater=0,Planters=0,Mature=0;
     if(Runtime->GetUtilityGroups(Utility))
         for(const auto& Group:Utility)
         {
             Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;
-            Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;Planters+=Group.Planters;
+            Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;StoredWater+=Group.WaterStored;Planters+=Group.Planters;Mature+=Group.MaturePlanters;
         }
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; power %d/%d, %d lit, water capacity %d, planters %d"),
-        static_cast<int32>(Groups.size()),Tiles*9,Covered,Power,Demand,Lamps,Water,Planters));
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; power %d/%d, %d lit, water %d/%d, planters %d/%d mature"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered,Power,Demand,Lamps,StoredWater,Water,Mature,Planters));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)
@@ -165,9 +170,9 @@ void AERH2TestDriver::Tick(float DeltaSeconds)
     if(!MakeRequest(false,R,Inventory)) return;
     FBuildQueryPlan Plan;
     if(!TryMakeWorldQueryPlan(R,Plan)) return;
-    const auto Outcome=Runtime->PreviewApply(R,Inventory);
+    const auto Outcome=bUpperLevel?Runtime->PreviewUpperApply(R,Inventory):Runtime->PreviewApply(R,Inventory);
     const auto Color=Outcome.Status==ETransactionStatus::Success?FColor::Green:FColor::Red;
-    const auto& Grid=Runtime->GetFixedGrid();
+    const auto Grid=bUpperLevel?Runtime->GetUpperGrid():Runtime->GetFixedGrid();
     for(const auto& Box:Plan.ClearanceBoxes)
         DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(Box.X,Box.Y,Box.Z)),
             FVector(Box.SizeX/2,Box.SizeY/2,Box.SizeZ/2),Grid.GetRotation(),Color,false,0.12f,0,2.0f);
@@ -192,7 +197,7 @@ void AERH2TestDriver::Apply(bool bRemove)
     {
         Message(TEXT("Aim at selected build plane; close inventory"));return;
     }
-    const auto Result=Runtime->TryApply(R,Inventory);
+    const auto Result=bUpperLevel?Runtime->TryUpperApply(R,Inventory):Runtime->TryApply(R,Inventory);
     if(Result.Status==ETransactionStatus::Success)
         Message(FString::Printf(TEXT("H2 applied; %d Wood cost"),Result.RequiredWood));
     else
@@ -202,6 +207,7 @@ void AERH2TestDriver::Apply(bool bRemove)
 
 void AERH2TestDriver::Upgrade()
 {
+    if(bUpperLevel){Message(TEXT("Upper materials not yet supported"));return;}
     using namespace ERBuildingLayout;
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
@@ -220,9 +226,9 @@ void AERH2TestDriver::Upgrade()
 void AERH2TestDriver::SelectFence(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Fence;Message(TEXT("Fence: 4 Wood"));}
 void AERH2TestDriver::SelectGate(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::GateFrame;Message(TEXT("Gate frame: 6 Wood"));}
 
-void AERH2TestDriver::SelectChest(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Chest;Message(TEXT("Chest: 12 Wood; F5 resource, F6 deposit, F7 withdraw"));}
-void AERH2TestDriver::SelectTable(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Table;Message(TEXT("Table: 8 Wood"));}
-void AERH2TestDriver::SelectBed(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Bed;Message(TEXT("Bed: 10 Wood (prototype furniture)"));}
+void AERH2TestDriver::SelectChest(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Chest;Message(TEXT("Chest: 12 Wood; F5 resource, F6 deposit, F7 withdraw"));}
+void AERH2TestDriver::SelectTable(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Table;Message(TEXT("Table: 8 Wood"));}
+void AERH2TestDriver::SelectBed(){bFurnishing=true;bUpperLevel=false;SelectedFurniture=ERBuildingLayout::EFurniture::Bed;Message(TEXT("Bed: 10 Wood (prototype furniture)"));}
 
 namespace
 {
@@ -300,7 +306,7 @@ void AERH2TestDriver::CycleUtility()
     if(!bFurnishing || SelectedFurniture<EFurniture::SolarPanel || SelectedFurniture>=EFurniture::Planter)
         SelectedFurniture=EFurniture::SolarPanel;
     else SelectedFurniture=static_cast<EFurniture>(static_cast<uint8>(SelectedFurniture)+1);
-    bFurnishing=true;
+    bFurnishing=true;bUpperLevel=false;
     const TCHAR* Name=SelectedFurniture==EFurniture::SolarPanel?TEXT("Solar panel"):
         SelectedFurniture==EFurniture::Lamp?TEXT("Lamp"):SelectedFurniture==EFurniture::WaterTank?TEXT("Water tank"):TEXT("Planter");
     Message(FString::Printf(TEXT("%s: %d Wood (test)"),Name,FurnishCost(SelectedFurniture)));
@@ -316,8 +322,46 @@ void AERH2TestDriver::CycleStair()
     if(!bFurnishing || !IsStair(SelectedFurniture) || SelectedFurniture==EFurniture::StairWest)
         SelectedFurniture=EFurniture::StairNorth;
     else SelectedFurniture=static_cast<EFurniture>(static_cast<uint8>(SelectedFurniture)+1);
-    bFurnishing=true;
+    bFurnishing=true;bUpperLevel=false;
     const auto Side=StairSide(SelectedFurniture);
     const TCHAR* Direction=Side==ESide::North?TEXT("North"):Side==ESide::East?TEXT("East"):Side==ESide::South?TEXT("South"):TEXT("West");
     Message(FString::Printf(TEXT("Stairs %s: 18 Wood, uncovered foundation toward adjacent roof"),Direction));
+}
+
+void AERH2TestDriver::CycleBridge()
+{
+    using namespace ERBuildingLayout;
+    SelectedFurniture=bFurnishing && SelectedFurniture==EFurniture::BridgeNorthSouth?
+        EFurniture::BridgeEastWest:EFurniture::BridgeNorthSouth;
+    bFurnishing=true;bUpperLevel=false;
+    Message(SelectedFurniture==EFurniture::BridgeNorthSouth?TEXT("Bridge N-S: 20 Wood"):TEXT("Bridge E-W: 20 Wood"));
+}
+
+void AERH2TestDriver::RainPulse()
+{
+    ERBuildingLayout::FWaterStep Step;
+    if(IsValid(Runtime) && Runtime->AdvanceTestWater(true,Step))
+        Message(FString::Printf(TEXT("H2 test rain: +%d water, %d consumed, %d grew"),Step.Collected,Step.Consumed,Step.Grown));
+    else Message(TEXT("H2 water step rejected"));
+}
+void AERH2TestDriver::HarvestPlanter()
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || SelectedFurniture!=EFurniture::Planter) {Message(TEXT("Select planter first"));return;}
+    FFurnishRequest R;UERInventoryComponent* Inv=nullptr;
+    if(MakeFurnitureRequest(true,R,Inv) && Runtime->HarvestTestPlanter(R))
+        Message(TEXT("H2 virtual test harvest: 3 units; no inventory credit"));
+    else Message(TEXT("H2 planter not ready or unavailable"));
+}
+
+void AERH2TestDriver::SelectGroundLevel()
+{
+    bUpperLevel=false;bFurnishing=false;
+    Message(TEXT("H2 ground level"));
+}
+void AERH2TestDriver::SelectUpperLevel()
+{
+    bUpperLevel=true;bFurnishing=false;
+    Selected=ERBuildingLayout::EBuildPart::Wall;
+    Message(TEXT("H2 upper level: walls, door/window frames and roof on lower roof floors"));
 }

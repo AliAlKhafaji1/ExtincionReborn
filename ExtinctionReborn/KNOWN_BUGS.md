@@ -93,3 +93,6 @@ Kistinhoud is alleen tijdelijk; test-save/-load geweigerd zolang een kist niet l
 
 ## 20 december 2026 – H2 ronde 14 (afzonderlijke branch)
 Trap is boxgeometrie naar één dakniveau. Werkelijke capsule/step-up, zichtbaarheid en collision nog niet bevestigd in UE. Geen algemene verdiepingen of bruggen.
+
+## 20 december 2026 – H2 ronde 15 (afzonderlijke branch)
+Brug en tweede bouwlaag zijn boxprototypes, traversal/collision en UE-opslag niet bevestigd. Water/plantbak is handmatige testsimulatie zonder fysieke leidingen, weersysteem, zaden of echte oogstitems. Upper doorframes hebben geen deurpanelen; upper upgrades/meubels niet ondersteund. Test-save blijft layout-only en kistinhoud vluchtig. Productie-integratie en definitieve modellen ontbreken.

@@ -5,6 +5,7 @@
 #include "ERBuildingTierGeometry.h"
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
+#include "ERBuildingUpperStorey.h"
 #include "ERH2PhysicalStructure.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -23,7 +24,8 @@ public:
     bool StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
         const ERBuildingLayout::FClosedDoors& ClosedDoors={},
         const ERBuildingLayout::FUpgradeState& Upgrades={},
-        const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true);
+        const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true,
+        const ERBuildingLayout::FUpperStorey& Upper={});
     void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
     void PublishStaged();
     void Deactivate();

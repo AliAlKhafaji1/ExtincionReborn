@@ -1,5 +1,6 @@
 #pragma once
 #include "ERBuildingDoors.h"
+#include "ERBuildingFurnishings.h"
 
 namespace ERBuildingLayout
 {
@@ -14,10 +15,10 @@ namespace ERBuildingLayout
 
     // Connected foundation islands, irrespective of internal walls. This is a
     // settlement overview, not weather sealing, ownership or pathfinding.
-    inline bool TryAnalyzeSettlement(const FOccupancySnapshot& Snapshot,std::vector<FSettlementGroup>& Out)
+    inline bool TryAnalyzeSettlement(const FOccupancySnapshot& Snapshot,std::vector<FSettlementGroup>& Out,const FFurnishings& Furniture={})
     {
         FOccupancy Layout;
-        if(Layout.Restore(Snapshot)!=ERestoreResult::Success) return false;
+        if(Layout.Restore(Snapshot)!=ERestoreResult::Success || !ValidateFurnishings(Snapshot,Furniture)) return false;
         const auto Canonical=Layout.Capture();
         std::set<FCell,FCellLess> Unvisited(Canonical.Foundations.begin(),Canonical.Foundations.end());
         std::vector<FSettlementGroup> Groups;
@@ -35,9 +36,10 @@ namespace ERBuildingLayout
                 for(const auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
                 {
                     FCell Neighbor;
-                    if(TryAdjacent(Tile,Side,Neighbor) && Layout.HasFoundation(Neighbor))
+                    if(TryConnectedFoundation(Layout,Furniture,Tile,Side,Neighbor))
                     {
                         if(Unvisited.erase(Neighbor)) Queue.push_back(Neighbor);
+                        if(std::abs(Neighbor.X-Tile.X)+std::abs(Neighbor.Y-Tile.Y)>1) ++Group.ExteriorOpenEdges;
                     }
                     else
                     {

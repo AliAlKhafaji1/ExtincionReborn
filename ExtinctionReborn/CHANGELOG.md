@@ -168,3 +168,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 14
 - Vier traprichtingen, daklandingondersteuning, geometrie en testinvoer, testdekking. Zeventien zelfstandige suites geslaagd; UE-looptest niet uitgevoerd.
+
+## 20 december 2026 – H2 ronde 15
+- Bruggen, virtuele water-/gewassimulatie, tweede bouwlaag, v6 save-records en regressietests. Twintig zelfstandige suites geslaagd; UE en productie-integratie niet uitgevoerd.

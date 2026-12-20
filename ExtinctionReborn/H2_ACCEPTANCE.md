@@ -35,3 +35,9 @@ This is an isolated source branch. Do not copy binaries into a running editor or
 
 ## Round 14 stair prototype
 F9 cycles north/east/south/west. In standalone test build an uncovered foundation adjacent to a supported roof, choose orientation and place. Verify 18 Wood charged only on success, blocked/cost/landing rejection, walking up and down actual 15 steps, roof landing clearance, no removing required landing or covering stair, save/load roundtrip. Seventeen standalone suites PASS; UE traversal and general multi-storey construction pending.
+
+## Round 15 bridge, water and upper level
+- F10 cycles bridge alignment. Place only between two available opposite foundation banks; verify 20 Wood, obstruction rejection, rail/deck collision and protection of each support. Confirm connected utility/settlement overview, no entire bridge chain.
+- F11 manual test rain pulse: exposed tanks fill, covered tanks do not, connected planters use 10 units per growth step, three steps mature. F12 virtual harvest after selecting and aiming at mature planter. No inventory credit. Verify disconnected planters remain dry; save/load validated water/growth state.
+- PageUp upper build mode, PageDown ground. Base roof acts as upper floor; place supported walls/door/window frames and upper roof. Verify exact payment, 270 cm offset, support and stair exit protection, collision/playable stairs, upper save/restart, blocked restore and old-version migration. Upper door actuation/materials/furniture/additional floors not supported.
+- Twenty standalone suites passed. Unreal UHT/C++ build, automation, real playtest, visual quality and performance still pending. Test only with disposable inventory and isolated save.

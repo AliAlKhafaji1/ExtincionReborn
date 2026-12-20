@@ -204,3 +204,6 @@ Testmeubels, afzonderlijke grondstoffenkisten met rollback, leeg-meubelopslag v4
 
 ## 20 december 2026 – H2 ronde 14
 Traptestprototypes in vier richtingen, ondersteunde aangrenzende daklanding, plaatsingskosten en verwijderbeveiliging. Zeventien zelfstandige suites geslaagd. Werkelijke Unreal-traploop en algemene verdiepingen ontbreken.
+
+## 20 december 2026 – H2 ronde 15
+Bruggen, water-/groeisimulatie, tweede bouwlaag met dakvloer als ondersteuning en schema v6 toegevoegd. Twintig zelfstandige C++17-suites geslaagd. Werkelijke Unreal-build en speeltests ontbreken; prototypes en productie-integratie blijven apart. Zie H2_ACCEPTANCE.md.

@@ -40,7 +40,7 @@ void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMateri
 
 bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
     const ERBuildingLayout::FClosedDoors& ClosedDoors,const ERBuildingLayout::FUpgradeState& Upgrades,
-    const ERBuildingLayout::FFurnishings& Furniture,bool bSunlight)
+    const ERBuildingLayout::FFurnishings& Furniture,bool bSunlight,const ERBuildingLayout::FUpperStorey& Upper)
 {
     using namespace ERBuildingLayout;
     Deactivate();
@@ -60,6 +60,9 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
         if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
         for(const auto& Part:Parts) Boxes.push_back({Part,EBuildTier::Wood});
     }
+    std::vector<ERBuildingLayout::FBox> UpperBoxes;
+    if(!TryUpperGeometry(Snapshot,Furniture,Upper,UpperBoxes)) return false;
+    for(const auto& B:UpperBoxes) Boxes.push_back({B,EBuildTier::Wood});
     for(const auto& Entry:Boxes)
     {
         const auto& Box=Entry.Box;

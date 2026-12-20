@@ -8,8 +8,8 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=4; // isolated file schema; logical occupancy remains v3
-    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();
+    Version=6; // isolated file schema; logical occupancy remains v3
+    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
     for(const auto& Edge:C.Edges)
@@ -26,11 +26,11 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
     FOccupancySnapshot Candidate;
-    Candidate.Version=Version==4?FOccupancySnapshot::CurrentVersion:static_cast<uint32>(Version);
+    Candidate.Version=Version>=4?FOccupancySnapshot::CurrentVersion:static_cast<uint32>(Version);
     for(const auto& Cell:Foundations) Candidate.Foundations.push_back({Cell.X,Cell.Y});
     for(const auto& Cell:Roofs) Candidate.Roofs.push_back({Cell.X,Cell.Y});
     for(const auto& Edge:Edges)
@@ -124,6 +124,7 @@ bool UERH2TestSave::EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
         FERH2SavedFurniture R;
         R.Cell=FIntPoint(P.first.X,P.first.Y);
         R.Kind=static_cast<uint8>(P.second.Kind);
+        R.Water=P.second.Water;R.Growth=P.second.Growth;
         FurnitureRecords.Add(R);
     }
     return true;
@@ -137,8 +138,43 @@ bool UERH2TestSave::DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
         Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+static_cast<std::size_t>(FurnitureRecords.Num())>MaxIsolatedSavePieces) return false;
     FFurnishings Candidate;
     for(const auto& R:FurnitureRecords)
-        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{}}).second) return false;
+    {
+        if(Version<5 && (R.Water!=0 || R.Growth!=0)) return false;
+        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{},R.Water,R.Growth}).second) return false;
+    }
     if(!ValidateFurnishings(Snapshot,Candidate)) return false;
     Out.swap(Candidate);
     return true;
+}
+
+bool UERH2TestSave::EncodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base,
+    const ERBuildingLayout::FFurnishings& Furniture,const ERBuildingLayout::FUpperStorey& Upper)
+{
+    using namespace ERBuildingLayout;
+    FOccupancy Check;
+    if(Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Upper.Count()>MaxIsolatedSavePieces ||
+        !TryMakeUpperLayout(Base,Furniture,Upper,Check)) return false;
+    UpperEdges.Reset();UpperRoofs.Reset();
+    for(const auto& E:Upper.Edges)
+    {
+        FERH2SavedEdge R;R.Cell=FIntPoint(E.Key.Cell.X,E.Key.Cell.Y);
+        R.Axis=static_cast<uint8>(E.Key.Axis);R.Part=static_cast<uint8>(E.Part);UpperEdges.Add(R);
+    }
+    for(const auto C:Upper.Roofs) UpperRoofs.Add(FIntPoint(C.X,C.Y));
+    return true;
+}
+bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base,
+    const ERBuildingLayout::FFurnishings& Furniture,ERBuildingLayout::FUpperStorey& Out) const
+{
+    using namespace ERBuildingLayout;
+    if((Version<6 && (UpperEdges.Num()!=0 || UpperRoofs.Num()!=0)) ||
+        UpperEdges.Num()>static_cast<int32>(MaxIsolatedSavePieces) || UpperRoofs.Num()>static_cast<int32>(MaxIsolatedSavePieces)) return false;
+    FUpperStorey Candidate;
+    for(const auto& R:UpperEdges)
+        Candidate.Edges.push_back({{{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)},static_cast<EEdgePart>(R.Part)});
+    for(const auto& C:UpperRoofs) Candidate.Roofs.push_back({C.X,C.Y});
+    FOccupancy Check;
+    if(Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Candidate.Count()>MaxIsolatedSavePieces ||
+        !TryMakeUpperLayout(Base,Furniture,Candidate,Check)) return false;
+    Out=std::move(Candidate);return true;
 }

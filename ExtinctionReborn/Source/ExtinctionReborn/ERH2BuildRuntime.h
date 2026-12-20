@@ -7,6 +7,7 @@
 #include "ERBuildingUpgrades.h"
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
+#include "ERBuildingUpperStorey.h"
 #include "ERH2BuildRuntime.generated.h"
 
 class AERH2PhysicalStructure;
@@ -30,6 +31,11 @@ public:
 
     const FTransform& GetFixedGrid() const { return FixedGrid; }
     ERBuildingLayout::FUpgradeOutcome TryUpgrade(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
+    FTransform GetUpperGrid() const;
+    ERBuildingLayout::FBuildOutcome TryUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
+    ERBuildingLayout::FBuildOutcome PreviewUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory) const;
+    bool AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep& Out);
+    bool HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request);
     bool ToggleTestSunlight();
     bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;
     bool OwnsStructure(const AActor* Actor) const;
@@ -67,13 +73,14 @@ private:
 
     AERH2PhysicalStructure* StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
         const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
-        const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight);
+        const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState);
     void PublishCandidate(AERH2PhysicalStructure* Staged);
     FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FClosedDoors ClosedDoors;
     ERBuildingLayout::FUpgradeState Upgrades;
     ERBuildingLayout::FFurnishings Furniture;
+    ERBuildingLayout::FUpperStorey Upper;
     FTransform FixedGrid=FTransform::Identity;
     bool bApplying=false;
     bool bTestSunlight=true;

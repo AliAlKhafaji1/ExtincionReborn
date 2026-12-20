@@ -6,6 +6,7 @@
 #include "ERBuildingDoors.h"
 #include "ERBuildingUpgrades.h"
 #include "ERBuildingFurnishings.h"
+#include "ERBuildingUpperStorey.h"
 #include "ERH2TestSave.generated.h"
 
 USTRUCT()
@@ -33,6 +34,8 @@ struct FERH2SavedFurniture
     GENERATED_BODY()
     UPROPERTY(SaveGame) FIntPoint Cell=FIntPoint::ZeroValue;
     UPROPERTY(SaveGame) uint8 Kind=0;
+    UPROPERTY(SaveGame) int32 Water=0;
+    UPROPERTY(SaveGame) int32 Growth=0;
 };
 
 // Separate test save; never used by existing player or world saves.
@@ -41,7 +44,7 @@ class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=4;
+    UPROPERTY(SaveGame) int32 Version=6;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;
@@ -51,6 +54,10 @@ public:
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> ClosedDoorRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedUpgrade> UpgradeRecords;
     UPROPERTY(SaveGame) TArray<FERH2SavedFurniture> FurnitureRecords;
+    UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UpperEdges;
+    UPROPERTY(SaveGame) TArray<FIntPoint> UpperRoofs;
+    bool EncodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base,const ERBuildingLayout::FFurnishings& Furniture,const ERBuildingLayout::FUpperStorey& Upper);
+    bool DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base,const ERBuildingLayout::FFurnishings& Furniture,ERBuildingLayout::FUpperStorey& Out) const;
     bool EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FFurnishings& Furniture);
     bool DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FFurnishings& Out) const;
     bool EncodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FUpgradeState& Upgrades);

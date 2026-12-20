@@ -5,14 +5,18 @@
 
 namespace ERBuildingLayout
 {
-    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest };
+    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest };
     enum class EStoredResource : std::uint8_t { Wood, Stone, Metal };
     constexpr int ChestCapacity=100;
+    constexpr int TankCapacity=100;
+    constexpr int MatureGrowth=3;
     constexpr double FurnitureAnchorZ=45.0;
     struct FFurnitureRecord
     {
         EFurniture Kind=EFurniture::Chest;
         std::array<int,3> Stock{};
+        int Water=0;
+        int Growth=0;
         int Total() const { return std::accumulate(Stock.begin(),Stock.end(),0); }
     };
     using FFurnishings=std::map<FCell,FFurnitureRecord,FCellLess>;
@@ -35,6 +39,7 @@ namespace ERBuildingLayout
         case EFurniture::Planter: return 8;
         case EFurniture::StairNorth: case EFurniture::StairEast:
         case EFurniture::StairSouth: case EFurniture::StairWest: return 18;
+        case EFurniture::BridgeNorthSouth: case EFurniture::BridgeEastWest: return 20;
         }
         return 0;
     }
@@ -48,6 +53,49 @@ namespace ERBuildingLayout
         FCell Neighbor;
         return Layout.HasFoundation(Cell) && !Layout.HasRoof(Cell) &&
             TryAdjacent(Cell,StairSide(Kind),Neighbor) && Layout.HasRoof(Neighbor);
+    }
+    inline bool IsBridge(EFurniture Kind)
+    {return Kind==EFurniture::BridgeNorthSouth || Kind==EFurniture::BridgeEastWest;}
+    inline ESide OppositeSide(ESide Side)
+    {return static_cast<ESide>((static_cast<unsigned>(Side)+2)%4);}
+    inline bool BridgeMatches(EFurniture Kind,ESide Side)
+    {
+        return Kind==EFurniture::BridgeNorthSouth?(Side==ESide::North || Side==ESide::South):
+            Kind==EFurniture::BridgeEastWest && (Side==ESide::East || Side==ESide::West);
+    }
+    inline bool FurnitureSupported(const FOccupancy& Layout,FCell Cell,EFurniture Kind)
+    {
+        if(!IsBridge(Kind)) return Layout.HasFoundation(Cell) && StairSupported(Layout,Cell,Kind);
+        if(Layout.HasFoundation(Cell) || Layout.HasRoof(Cell)) return false;
+        const ESide Forward=Kind==EFurniture::BridgeNorthSouth?ESide::North:ESide::East;
+        for(auto Side:{Forward,OppositeSide(Forward)})
+        {
+            FCell Bank;
+            EEdgePart Part;
+            if(!TryAdjacent(Cell,Side,Bank) || !Layout.HasFoundation(Bank) ||
+                Layout.TryGetEdge(Bank,OppositeSide(Side),Part)) return false;
+        }
+        // No lateral wall/rail occupying the gap's edges either.
+        for(auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
+        {
+            EEdgePart Part;
+            if(Layout.TryGetEdge(Cell,Side,Part)) return false;
+        }
+        return true;
+    }
+    // A one-cell bridge links its two existing banks. No chained floating bridges.
+    inline bool TryConnectedFoundation(const FOccupancy& Layout,const FFurnishings& Furniture,FCell Cell,
+        ESide Side,FCell& Out)
+    {
+        FCell Neighbor;
+        if(!TryAdjacent(Cell,Side,Neighbor)) return false;
+        if(Layout.HasFoundation(Neighbor)){Out=Neighbor;return true;}
+        const auto It=Furniture.find(Neighbor);
+        if(It==Furniture.end() || !BridgeMatches(It->second.Kind,Side) ||
+            !FurnitureSupported(Layout,Neighbor,It->second.Kind)) return false;
+        FCell Bank;
+        if(!TryAdjacent(Neighbor,Side,Bank) || !Layout.HasFoundation(Bank)) return false;
+        Out=Bank;return true;
     }
     inline bool TryResolveFurniture(const FFurnishRequest& R,FCell& Out)
     {
@@ -65,9 +113,11 @@ namespace ERBuildingLayout
         if(Layout.Restore(S)!=ERestoreResult::Success) return false;
         for(const auto& P:Furniture)
         {
-            if(!Layout.HasFoundation(P.first) || FurnishCost(P.second.Kind)==0 ||
-                !StairSupported(Layout,P.first,P.second.Kind)) return false;
+            if(FurnishCost(P.second.Kind)==0 || !FurnitureSupported(Layout,P.first,P.second.Kind)) return false;
             for(int N:P.second.Stock) if(N<0 || N>ChestCapacity) return false;
+            if(P.second.Water<0 || P.second.Water>TankCapacity || P.second.Growth<0 || P.second.Growth>MatureGrowth ||
+                (P.second.Kind!=EFurniture::WaterTank && P.second.Water!=0) ||
+                (P.second.Kind!=EFurniture::Planter && P.second.Growth!=0)) return false;
             if(P.second.Total()>ChestCapacity ||
                 (P.second.Kind!=EFurniture::Chest && P.second.Total()!=0)) return false;
         }
@@ -88,6 +138,14 @@ namespace ERBuildingLayout
         else if(Kind==EFurniture::Bed)
         {
             Result={{X,Y,22,105,205,44},{X,Y+94,55,105,16,66}};
+        }
+        else if(IsBridge(Kind))
+        {
+            const bool AlongX=Kind==EFurniture::BridgeEastWest;
+            Result.push_back({X,Y,-10,AlongX?300.0:150.0,AlongX?150.0:300.0,20});
+            for(int Side:{-1,1})
+                Result.push_back({X+(AlongX?0:Side*70.0),Y+(AlongX?Side*70.0:0),45,
+                    AlongX?300.0:10.0,AlongX?10.0:300.0,90});
         }
         else if(IsStair(Kind))
         {
@@ -132,7 +190,7 @@ namespace ERBuildingLayout
         FCell Cell;
         if(!TryResolveFurniture(R,Cell) || !ValidateFurnishings(S,Furniture)) return {};
         FOccupancy Layout;Layout.Restore(S);
-        if(!Layout.HasFoundation(Cell) || !StairSupported(Layout,Cell,R.Kind)) return {EFurnishStatus::Unsupported};
+        if(!FurnitureSupported(Layout,Cell,R.Kind)) return {EFurnishStatus::Unsupported};
         auto Candidate=Furniture;
         const auto It=Candidate.find(Cell);
         const int Cost=R.Action==EBuildAction::Place?FurnishCost(R.Kind):0;

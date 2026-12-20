@@ -335,3 +335,6 @@ chatgpt/h2-basebuilding bevat native testmeubels, grondstoffenkisten, lege-meube
 
 ## 20 december 2026 – geïsoleerde H2 ronde 14
 chatgpt/h2-basebuilding bevat native traptestprototypes naar aangrenzende dakvloer. Zeventien zelfstandige suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen volwaardig meerlaagssysteem.
+
+## 20 december 2026 – geïsoleerde H2 ronde 15
+chatgpt/h2-basebuilding bevat native testbruggen, virtuele water-/plantbaknetwerken, tweede bouwlaag en v6 testopslag. Twintig standalone suites geslaagd. UE 5.8 nog niet beschikbaar, geen native build/playtest. H1 en hoofdwereld behouden.
