@@ -126,10 +126,10 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
 void AERH2TestDriver::ToggleDoor()
 {
     using namespace ERBuildingLayout;
-    if(bUpperLevel || bFurnishing || (Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame)) {Message(TEXT("Select door/gate frame first"));return;}
+    if(bFurnishing || (Selected!=EBuildPart::DoorFrame && (bUpperLevel || Selected!=EBuildPart::GateFrame))) {Message(TEXT("Select door/gate frame first"));return;}
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
-    if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R))
+    if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R,bUpperLevel))
         Message(TEXT("H2 door blocked or unavailable"));
     else Message(TEXT("H2 door toggled"));
 }

@@ -99,3 +99,6 @@ Brug en tweede bouwlaag zijn boxprototypes, traversal/collision en UE-opslag nie
 
 ## 20 december 2026 – H2 ronde 16
 In de expliciete geïsoleerde economie zijn kistinhoud en testportemonnee nu onderdeel van v7 checkpoints; in de normale H1-voorraadmodus blijft de eerdere layout-only beperking gelden. A/B-regels zijn zelfstandig getest, maar echte schrijffouten, schijfcorruptie, viewport/HUD en UE-build nog niet geverifieerd. Geen checksum of productie-savegarantie. Overige openstaande punten uit ronde 15 blijven gelden.
+
+## 21 december 2026 – H2 ronde 17
+Bovenste deurframes hebben nu optionele panelen in de H2-testcode. Deuren blijven statisch aan/uit, zonder scharnieranimatie. De Unreal-collision, zichtlijn, v8 migratie en herstart moeten nog lokaal worden gecontroleerd. Bovenste upgrades en meubels ontbreken. Geen productie-integratie of wijziging aan de bestaande wereld.

@@ -1,6 +1,7 @@
 #pragma once
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingRestore.h"
+#include "ERBuildingDoors.h"
 
 namespace ERBuildingLayout
 {
@@ -9,6 +10,7 @@ namespace ERBuildingLayout
     {
         std::vector<FEdgeRecord> Edges;
         std::vector<FCell> Roofs;
+        FClosedDoors ClosedDoors;
         std::size_t Count() const {return Edges.size()+Roofs.size();}
     };
     inline bool TryMakeUpperLayout(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
@@ -21,6 +23,8 @@ namespace ERBuildingLayout
         for(const auto& E:Upper.Edges) if(!IsRoofSupport(E.Part)) return false;
         FOccupancy Candidate;
         if(Candidate.Restore(Virtual)!=ERestoreResult::Success) return false;
+        std::vector<FBox> Panels;
+        if(!TryDoorGeometry(Candidate.Capture(),Upper.ClosedDoors,Panels)) return false;
         // A stair must have an unobstructed exit at its roof landing.
         for(const auto& P:Furniture)
             if(IsStair(P.second.Kind))
@@ -42,6 +46,9 @@ namespace ERBuildingLayout
         for(const auto C:S.Roofs)
             Result.push_back({C.X*CellSizeCm,C.Y*CellSizeCm,WallHeightCm+RoofDepthCm/2,
                 CellSizeCm,CellSizeCm,RoofDepthCm});
+        std::vector<FBox> Panels;
+        if(!TryDoorGeometry(S,Upper.ClosedDoors,Panels)) return false;
+        Result.insert(Result.end(),Panels.begin(),Panels.end());
         for(auto& B:Result) B.Z+=UpperStoreyZ;
         Out.swap(Result);return true;
     }
@@ -55,12 +62,26 @@ namespace ERBuildingLayout
         auto Result=PreparePaidBuild(L,Request,Wood,Evidence,Next);
         if(Result.Status!=ETransactionStatus::Success) return Result;
         const auto S=Next.Capture();
-        FUpperStorey Candidate{S.Edges,S.Roofs};
+        FUpperStorey Candidate{S.Edges,S.Roofs,RetainExistingDoors(S,Upper.ClosedDoors)};
         FOccupancy Check;
         if(!TryMakeUpperLayout(Base,Furniture,Candidate,Check) ||
             Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Candidate.Count()>MaxIsolatedSavePieces)
             return {ETransactionStatus::WorldStageRejected,EBuildStatus::Invalid,Result.RequiredWood};
         Out=std::move(Candidate);return Result;
+    }
+    // Clearance callback receives panel geometry relative to the upper grid.
+    // Ground and upper door states use independent key sets.
+    template<class TClear>
+    bool PrepareUpperDoorToggle(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
+        const FUpperStorey& Upper,const FBuildRequest& Request,TClear&& Clear,FUpperStorey& Out)
+    {
+        if(Request.Part!=EBuildPart::DoorFrame) return false;
+        FOccupancy Virtual;
+        if(!TryMakeUpperLayout(Base,Furniture,Upper,Virtual)) return false;
+        FUpperStorey Candidate=Upper;
+        if(!PrepareDoorToggle(Virtual.Capture(),Upper.ClosedDoors,Request,Clear,Candidate.ClosedDoors)) return false;
+        Out=std::move(Candidate);
+        return true;
     }
     template<class TStage,class TDiscard,class TDebit,class TPublish>
     FBuildOutcome CommitUpperBuild(const FOccupancySnapshot& Base,const FFurnishings& Furniture,

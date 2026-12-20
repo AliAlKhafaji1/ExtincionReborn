@@ -145,7 +145,7 @@ namespace
     }
 }
 
-bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request)
+bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper)
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
@@ -154,6 +154,17 @@ bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Req
     if(!IsValid(World) || !World->IsGameWorld()) return false;
     TGuardValue<bool> Applying(bApplying,true);
     const auto Snapshot=Layout.Capture();
+    if(bUpper)
+    {
+        FUpperStorey CandidateUpper;
+        if(!PrepareUpperDoorToggle(Snapshot,Furniture,Upper,Request,[&](const ERBuildingLayout::FBox& Box)
+            {return DoorPanelClear(World,GetUpperGrid(),CurrentStructure.Get(),Box);},CandidateUpper)) return false;
+        auto* Staged=StageCandidate(Snapshot,ClosedDoors,Upgrades,Furniture,bTestSunlight,CandidateUpper);
+        if(!IsValid(Staged)) return false;
+        Upper=std::move(CandidateUpper);
+        PublishCandidate(Staged);
+        return true;
+    }
     FClosedDoors Candidate;
     if(!PrepareDoorToggle(Snapshot,ClosedDoors,Request,[&](const ERBuildingLayout::FBox& Box)
         {return DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box);},Candidate)) return false;
@@ -287,6 +298,9 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
         Candidate)) return false;
     FOccupancy UpperVirtual;
     if(!TryMakeUpperLayout(Candidate.Capture(),CandidateFurniture,CandidateUpper,UpperVirtual)) return false;
+    std::vector<ERBuildingLayout::FBox> UpperPanels;
+    if(!TryDoorGeometry(UpperVirtual.Capture(),CandidateUpper.ClosedDoors,UpperPanels)) return false;
+    for(const auto& Box:UpperPanels) if(!DoorPanelClear(World,GetUpperGrid(),CurrentStructure.Get(),Box)) return false;
     std::vector<FBuildRequest> UpperRequests;
     if(!TryMakeRestoreRequests(UpperVirtual.Capture(),UpperRequests)) return false;
     FUpperStorey VerifiedUpper;

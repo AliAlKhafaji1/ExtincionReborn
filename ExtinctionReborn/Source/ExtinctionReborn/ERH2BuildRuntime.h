@@ -46,7 +46,7 @@ public:
     ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory);
     ERBuildingLayout::EStorageStatus TryStorage(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory);
     int32 GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource) const;
-    bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request);
+    bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool SaveIsolatedTest();
     bool LoadIsolatedTest();

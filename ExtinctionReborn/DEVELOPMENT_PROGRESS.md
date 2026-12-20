@@ -210,3 +210,6 @@ Bruggen, water-/groeisimulatie, tweede bouwlaag met dakvloer als ondersteuning e
 
 ## 20 december 2026 – H2 ronde 16
 22 zelfstandige C++17-suites geslaagd, inclusief wallet/voorraadbehoud en A/B checkpointselectie. De testportemonnee is alleen opt-in in standalone ER_H2Test_*; normale H1-voorraadmodus blijft layout-only. Native v7 opslag en F1-paneel nog te compileren/testen in Unreal. Geen productie-save of definitieve visuals.
+
+## 21 december 2026 – H2 ronde 17
+Bovenverdieping: schakelen van deurpanelen, vrijeruimtecontrole, behoud bij andere bouwacties, opruimen bij verwijderen van frame en opslagmigratie v8. 23 zelfstandige suites geslaagd. Native UE-automatisering uitgebreid maar niet uitgevoerd. Volgende: lokale UE-build en handmatige acceptatie, vervolgens materiaallagen bovenverdieping.

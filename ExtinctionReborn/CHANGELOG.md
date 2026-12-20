@@ -174,3 +174,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 16
 - Opt-in testwallet, begrensde voorraad, v7 snapshots inclusief kistinhoud en A/B checkpointrotatie. Native read-only F1 Slate-bedieningspaneel. 22 zelfstandige suites geslaagd; UE-validatie ontbreekt.
+
+## 21 december 2026 – H2 ronde 17
+- Afzonderlijke upper-doorstand, clearance en staged publish; v8 records en v1–v7 leescompatibiliteit. 23 zelfstandige suites geslaagd. UE-build en speeltest open.
