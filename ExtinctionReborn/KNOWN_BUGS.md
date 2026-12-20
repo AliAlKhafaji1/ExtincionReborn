@@ -102,3 +102,6 @@ In de expliciete geïsoleerde economie zijn kistinhoud en testportemonnee nu ond
 
 ## 21 december 2026 – H2 ronde 17
 Bovenste deurframes hebben nu optionele panelen in de H2-testcode. Deuren blijven statisch aan/uit, zonder scharnieranimatie. De Unreal-collision, zichtlijn, v8 migratie en herstart moeten nog lokaal worden gecontroleerd. Bovenste upgrades en meubels ontbreken. Geen productie-integratie of wijziging aan de bestaande wereld.
+
+## 21 december 2026 – H2 ronde 18
+Bovenste constructies hebben nu Wood/Stone/Metal tiers in testcode; echte materialen moeten lokaal geconfigureerd en visueel beoordeeld worden. Geen derde bouwlaag, bovenste meubels, bewegende deuren, echte leidingen/bedrading, eigendom of productie-save. Native compile, playtest, migratie en collision niet geverifieerd.

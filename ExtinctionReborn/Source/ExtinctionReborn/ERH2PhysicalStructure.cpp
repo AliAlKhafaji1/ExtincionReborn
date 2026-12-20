@@ -60,9 +60,9 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
         if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
         for(const auto& Part:Parts) Boxes.push_back({Part,EBuildTier::Wood});
     }
-    std::vector<ERBuildingLayout::FBox> UpperBoxes;
-    if(!TryUpperGeometry(Snapshot,Furniture,Upper,UpperBoxes)) return false;
-    for(const auto& B:UpperBoxes) Boxes.push_back({B,EBuildTier::Wood});
+    std::vector<FTierBox> UpperBoxes;
+    if(!TryUpperTierGeometry(Snapshot,Furniture,Upper,UpperBoxes)) return false;
+    Boxes.insert(Boxes.end(),UpperBoxes.begin(),UpperBoxes.end());
     for(const auto& Entry:Boxes)
     {
         const auto& Box=Entry.Box;

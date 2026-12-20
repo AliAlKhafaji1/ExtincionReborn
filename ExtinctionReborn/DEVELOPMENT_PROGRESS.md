@@ -213,3 +213,6 @@ Bruggen, water-/groeisimulatie, tweede bouwlaag met dakvloer als ondersteuning e
 
 ## 21 december 2026 – H2 ronde 17
 Bovenverdieping: schakelen van deurpanelen, vrijeruimtecontrole, behoud bij andere bouwacties, opruimen bij verwijderen van frame en opslagmigratie v8. 23 zelfstandige suites geslaagd. Native UE-automatisering uitgebreid maar niet uitgevoerd. Volgende: lokale UE-build en handmatige acceptatie, vervolgens materiaallagen bovenverdieping.
+
+## 21 december 2026 – H2 ronde 18
+Bovenste materiaalupgrades toegevoegd, inclusief betaling na staging, paneelmateriaal, behoud/pruning en v9 save-records. 24 zelfstandige suites geslaagd. De volgende concrete stap blijft lokale Unreal 5.8 Development Editor build in de aparte ontwikkelkopie en H2_ACCEPTANCE.md uitvoeren; daarna resterende H2-features integreren. Geen wijzigingen aan H1 of de wereld.

@@ -31,7 +31,7 @@ public:
         const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory) const;
 
     const FTransform& GetFixedGrid() const { return FixedGrid; }
-    ERBuildingLayout::FUpgradeOutcome TryUpgrade(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
+    ERBuildingLayout::FUpgradeOutcome TryUpgrade(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false);
     FTransform GetUpperGrid() const;
     ERBuildingLayout::FBuildOutcome TryUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
     ERBuildingLayout::FBuildOutcome PreviewUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory) const;

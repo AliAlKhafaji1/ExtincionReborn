@@ -354,7 +354,7 @@ void AERH2BuildRuntime::PublishCandidate(AERH2PhysicalStructure* Staged)
 }
 
 ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
-    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory)
+    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory,bool bUpper)
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
@@ -365,6 +365,14 @@ ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
     TGuardValue<bool> Applying(bApplying,true);
     const auto Snapshot=Layout.Capture();
     AERH2PhysicalStructure* Staged=nullptr;
+    if(bUpper)
+        return CommitUpperUpgrade(Snapshot,Furniture,Upper,Request,
+            GetBuildResource(EStoredResource::Stone,Inventory),GetBuildResource(EStoredResource::Metal,Inventory),
+            [&](const FUpperStorey& Candidate)
+            {Staged=StageCandidate(Snapshot,ClosedDoors,Upgrades,Furniture,bTestSunlight,Candidate);return IsValid(Staged);},
+            [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
+            [&](EBuildTier Tier,int Cost){return DebitBuildResource(Tier==EBuildTier::Stone?EStoredResource::Stone:EStoredResource::Metal,Cost,Inventory);},
+            [&](){PublishCandidate(Staged);});
     return CommitStagedUpgrade(Snapshot,Upgrades,Request,
         GetBuildResource(EStoredResource::Stone,Inventory),GetBuildResource(EStoredResource::Metal,Inventory),
         [&](const FUpgradeState& Candidate)

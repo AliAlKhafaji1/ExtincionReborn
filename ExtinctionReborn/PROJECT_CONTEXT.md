@@ -344,3 +344,6 @@ Native opt-in testportemonnee, v7 testopslag met kistinhoud en A/B checkpoints, 
 
 ## 21 december 2026 – geïsoleerde H2 ronde 17
 Deuren op de onderste en bovenste bouwlaag hebben gescheiden standen; test-save v8 bewaart bovenste deurpanelen. 23 zelfstandige C++17-suites geslaagd. Native build, speeltest en definitieve modellen ontbreken.
+
+## 21 december 2026 – geïsoleerde H2 ronde 18
+Bovenste wanden, raam-/deurframes en daken ondersteunen nu de bestaande Wood/Stone/Metal test-economie, geometrie en v9 test-save. Virtuele vloeren blijven de bestaande onderste daken. 24 zelfstandige C++17-suites geslaagd. Unreal en definitieve visuals ontbreken.

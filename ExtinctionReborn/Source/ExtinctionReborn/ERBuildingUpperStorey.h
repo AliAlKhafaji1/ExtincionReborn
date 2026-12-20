@@ -1,7 +1,7 @@
 #pragma once
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingRestore.h"
-#include "ERBuildingDoors.h"
+#include "ERBuildingTierGeometry.h"
 
 namespace ERBuildingLayout
 {
@@ -11,6 +11,7 @@ namespace ERBuildingLayout
         std::vector<FEdgeRecord> Edges;
         std::vector<FCell> Roofs;
         FClosedDoors ClosedDoors;
+        FUpgradeState Upgrades;
         std::size_t Count() const {return Edges.size()+Roofs.size();}
     };
     inline bool TryMakeUpperLayout(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
@@ -24,7 +25,10 @@ namespace ERBuildingLayout
         FOccupancy Candidate;
         if(Candidate.Restore(Virtual)!=ERestoreResult::Success) return false;
         std::vector<FBox> Panels;
-        if(!TryDoorGeometry(Candidate.Capture(),Upper.ClosedDoors,Panels)) return false;
+        if(!TryDoorGeometry(Candidate.Capture(),Upper.ClosedDoors,Panels) ||
+            !ValidateUpgrades(Candidate.Capture(),Upper.Upgrades)) return false;
+        for(const auto& P:Upper.Upgrades)
+            if(P.first.Part==EBuildPart::Foundation) return false; // virtual floor is a ground roof
         // A stair must have an unobstructed exit at its roof landing.
         for(const auto& P:Furniture)
             if(IsStair(P.second.Kind))
@@ -35,21 +39,27 @@ namespace ERBuildingLayout
             }
         Out=std::move(Candidate);return true;
     }
-    inline bool TryUpperGeometry(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
-        const FUpperStorey& Upper,std::vector<FBox>& Out)
+    inline bool TryUpperTierGeometry(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
+        const FUpperStorey& Upper,std::vector<FTierBox>& Out)
     {
         FOccupancy L;
         if(!TryMakeUpperLayout(Base,Furniture,Upper,L)) return false;
-        std::vector<FBox> Result;
         const auto S=L.Capture();
-        for(const auto& E:S.Edges) AppendEdgeGeometry(E,Result);
-        for(const auto C:S.Roofs)
-            Result.push_back({C.X*CellSizeCm,C.Y*CellSizeCm,WallHeightCm+RoofDepthCm/2,
-                CellSizeCm,CellSizeCm,RoofDepthCm});
-        std::vector<FBox> Panels;
-        if(!TryDoorGeometry(S,Upper.ClosedDoors,Panels)) return false;
-        Result.insert(Result.end(),Panels.begin(),Panels.end());
-        for(auto& B:Result) B.Z+=UpperStoreyZ;
+        std::vector<FTierBox> Result;
+        if(!TryBuildTierGeometry(S,Upper.ClosedDoors,Upper.Upgrades,Result)) return false;
+        // The helper emits one box per foundation first. Virtual foundations
+        // are already present as ground roofs, so never render them twice.
+        Result.erase(Result.begin(),Result.begin()+S.Foundations.size());
+        for(auto& B:Result) B.Box.Z+=UpperStoreyZ;
+        Out.swap(Result);return true;
+    }
+    inline bool TryUpperGeometry(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
+        const FUpperStorey& Upper,std::vector<FBox>& Out)
+    {
+        std::vector<FTierBox> TierBoxes;
+        if(!TryUpperTierGeometry(Base,Furniture,Upper,TierBoxes)) return false;
+        std::vector<FBox> Result;
+        for(const auto& B:TierBoxes) Result.push_back(B.Box);
         Out.swap(Result);return true;
     }
     inline FBuildOutcome PrepareUpperBuild(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
@@ -62,7 +72,7 @@ namespace ERBuildingLayout
         auto Result=PreparePaidBuild(L,Request,Wood,Evidence,Next);
         if(Result.Status!=ETransactionStatus::Success) return Result;
         const auto S=Next.Capture();
-        FUpperStorey Candidate{S.Edges,S.Roofs,RetainExistingDoors(S,Upper.ClosedDoors)};
+        FUpperStorey Candidate{S.Edges,S.Roofs,RetainExistingDoors(S,Upper.ClosedDoors),RetainUpgrades(S,Upper.Upgrades)};
         FOccupancy Check;
         if(!TryMakeUpperLayout(Base,Furniture,Candidate,Check) ||
             Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Candidate.Count()>MaxIsolatedSavePieces)
@@ -82,6 +92,23 @@ namespace ERBuildingLayout
         if(!PrepareDoorToggle(Virtual.Capture(),Upper.ClosedDoors,Request,Clear,Candidate.ClosedDoors)) return false;
         Out=std::move(Candidate);
         return true;
+    }
+    template<class TStage,class TDiscard,class TDebit,class TPublish>
+    FUpgradeOutcome CommitUpperUpgrade(const FOccupancySnapshot& Base,const FFurnishings& Furniture,
+        FUpperStorey& Upper,const FBuildRequest& Request,int Stone,int Metal,TStage&& Stage,
+        TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+    {
+        if(Request.Part!=EBuildPart::Wall && Request.Part!=EBuildPart::DoorFrame &&
+            Request.Part!=EBuildPart::WindowFrame && Request.Part!=EBuildPart::Roof) return {};
+        FOccupancy Virtual;
+        if(!TryMakeUpperLayout(Base,Furniture,Upper,Virtual)) return {};
+        return CommitStagedUpgrade(Virtual.Capture(),Upper.Upgrades,Request,Stone,Metal,
+            [&](const FUpgradeState& Tiers)
+            {
+                auto Candidate=Upper;
+                Candidate.Upgrades=Tiers;
+                return Stage(Candidate);
+            },Discard,Debit,Publish);
     }
     template<class TStage,class TDiscard,class TDebit,class TPublish>
     FBuildOutcome CommitUpperBuild(const FOccupancySnapshot& Base,const FFurnishings& Furniture,

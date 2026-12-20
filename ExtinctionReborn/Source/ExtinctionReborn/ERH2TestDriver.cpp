@@ -217,7 +217,6 @@ void AERH2TestDriver::Apply(bool bRemove)
 
 void AERH2TestDriver::Upgrade()
 {
-    if(bUpperLevel){Message(TEXT("Upper materials not yet supported"));return;}
     using namespace ERBuildingLayout;
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
@@ -225,7 +224,7 @@ void AERH2TestDriver::Upgrade()
     {
         Message(TEXT("H2 upgrade: select and aim at existing piece"));return;
     }
-    const auto Result=Runtime->TryUpgrade(R,Inventory);
+    const auto Result=Runtime->TryUpgrade(R,Inventory,bUpperLevel);
     if(Result.Status==EUpgradeStatus::Success)
         Message(FString::Printf(TEXT("H2 upgraded: %d %s"),Result.Cost,
             Result.Resource==EBuildTier::Stone?TEXT("Stone"):TEXT("Metal")));

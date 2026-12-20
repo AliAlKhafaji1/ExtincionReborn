@@ -8,8 +8,8 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=8; // isolated file schema; logical occupancy remains v3
-    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();
+    Version=9; // isolated file schema; logical occupancy remains v3
+    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();UpperUpgradeRecords.Reset();
     bHasTestWallet=false;WalletAmounts=FIntVector::ZeroValue;SaveGeneration=0;
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
@@ -27,7 +27,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9) return false;
     if((Version<7 && bHasTestWallet) || (!bHasTestWallet && (WalletAmounts!=FIntVector::ZeroValue || SaveGeneration!=0))) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
@@ -158,7 +158,7 @@ bool UERH2TestSave::EncodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
     FOccupancy Check;
     if(Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Upper.Count()>MaxIsolatedSavePieces ||
         !TryMakeUpperLayout(Base,Furniture,Upper,Check)) return false;
-    UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();
+    UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();UpperUpgradeRecords.Reset();
     for(const auto& E:Upper.Edges)
     {
         FERH2SavedEdge R;R.Cell=FIntPoint(E.Key.Cell.X,E.Key.Cell.Y);
@@ -171,6 +171,13 @@ bool UERH2TestSave::EncodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
         R.Axis=static_cast<uint8>(Key.Axis);R.Part=static_cast<uint8>(EEdgePart::DoorFrame);
         UpperClosedDoorRecords.Add(R);
     }
+    for(const auto& P:Upper.Upgrades)
+    {
+        FERH2SavedUpgrade R;
+        R.Cell=FIntPoint(P.first.Cell.X,P.first.Cell.Y);R.Axis=static_cast<uint8>(P.first.Axis);
+        R.Part=static_cast<uint8>(P.first.Part);R.Tier=static_cast<uint8>(P.second);
+        UpperUpgradeRecords.Add(R);
+    }
     return true;
 }
 bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base,
@@ -181,7 +188,14 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
         UpperEdges.Num()>static_cast<int32>(MaxIsolatedSavePieces) || UpperRoofs.Num()>static_cast<int32>(MaxIsolatedSavePieces)) return false;
     if((Version<8 && UpperClosedDoorRecords.Num()!=0) ||
         UpperClosedDoorRecords.Num()>UpperEdges.Num()) return false;
+    if((Version<9 && UpperUpgradeRecords.Num()!=0) ||
+        static_cast<int64>(UpperUpgradeRecords.Num())>static_cast<int64>(UpperEdges.Num())+UpperRoofs.Num()) return false;
     FUpperStorey Candidate;
+    for(const auto& R:UpperUpgradeRecords)
+    {
+        const FPieceKey Key{static_cast<EBuildPart>(R.Part),{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)};
+        if(!Candidate.Upgrades.emplace(Key,static_cast<EBuildTier>(R.Tier)).second) return false;
+    }
     for(const auto& R:UpperClosedDoorRecords)
     {
         if(R.Part!=static_cast<uint8>(EEdgePart::DoorFrame) ||
@@ -198,14 +212,14 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
 
 bool UERH2TestSave::EncodeWallet(const ERBuildingLayout::FTestWallet& Wallet)
 {
-    if(Version!=8 || !Wallet.IsValid()) return false;
+    if(Version!=9 || !Wallet.IsValid()) return false;
     WalletAmounts=FIntVector(Wallet.Amounts[0],Wallet.Amounts[1],Wallet.Amounts[2]);
     bHasTestWallet=true;
     return true;
 }
 bool UERH2TestSave::DecodeWallet(ERBuildingLayout::FTestWallet& Out) const
 {
-    if((Version!=7 && Version!=8) || !bHasTestWallet) return false;
+    if((Version!=7 && Version!=8 && Version!=9) || !bHasTestWallet) return false;
     ERBuildingLayout::FTestWallet Candidate{{WalletAmounts.X,WalletAmounts.Y,WalletAmounts.Z}};
     if(!Candidate.IsValid()) return false;
     Out=Candidate;return true;

@@ -48,7 +48,7 @@ class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=8;
+    UPROPERTY(SaveGame) int32 Version=9;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;
@@ -61,6 +61,7 @@ public:
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UpperEdges;
     UPROPERTY(SaveGame) TArray<FIntPoint> UpperRoofs;
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> UpperClosedDoorRecords;
+    UPROPERTY(SaveGame) TArray<FERH2SavedUpgrade> UpperUpgradeRecords;
     UPROPERTY(SaveGame) int32 SaveGeneration=0;
     UPROPERTY(SaveGame) bool bHasTestWallet=false;
     UPROPERTY(SaveGame) FIntVector WalletAmounts=FIntVector::ZeroValue;

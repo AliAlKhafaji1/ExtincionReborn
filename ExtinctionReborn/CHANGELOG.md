@@ -177,3 +177,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 17
 - Afzonderlijke upper-doorstand, clearance en staged publish; v8 records en v1–v7 leescompatibiliteit. 23 zelfstandige suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – H2 ronde 18
+- Upper material-tier progression, staged payment, panel material participation, v9 save/load records and independent regression suite. 24 zelfstandige suites geslaagd; UE-validatie open.

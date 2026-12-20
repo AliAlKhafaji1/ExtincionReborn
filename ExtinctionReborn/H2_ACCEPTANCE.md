@@ -49,3 +49,6 @@ F9 cycles north/east/south/west. In standalone test build an uncovered foundatio
 
 ## Round 17 – upper door acceptance
 In the isolated map, build a supported upper door frame. PageUp, select the frame, aim and press numpad 0. Confirm panel collision blocks passage, reopening permits passage and a pawn in opening prevents closing. Confirm a ground door with same grid key is independent, an unrelated placement preserves state, and removing the upper frame prunes the panel. Save closed, reopen and load; then test blocked restore with a pawn in the panel. Verify v7 wallet/checkpoint migration and v7 upper doors load open. Run extended native save test, no production saves. 23 standalone suites passed; all UE-specific steps remain pending.
+
+## Round 18 – upper material acceptance
+Use the isolated map and test wallet. Place an upper door frame, close it, upgrade it with numpad + twice (12 Stone, 18 Metal); verify no extra debit at Metal. Verify frame and panel share material, no duplicate floor, ground and upper tier states independent. Test insufficient balance, removal cleanup, saved v9 tiers after restart, and v8 migration to Wood with closed door intact. Native test added; run it locally alongside all prior acceptance items. 24 portable suites passed. No native build/playtest was performed.
