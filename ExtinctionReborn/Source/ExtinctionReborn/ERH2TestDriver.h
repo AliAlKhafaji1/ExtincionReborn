@@ -9,6 +9,7 @@
 class AERH2BuildRuntime;
 class APlayerController;
 class UERInventoryComponent;
+class SWidget;
 
 // Explicit, optional input on a dedicated ER_H2Test_* map only.
 UCLASS()
@@ -26,6 +27,10 @@ private:
     TObjectPtr<AERH2BuildRuntime> Runtime;
     UPROPERTY(EditAnywhere, Category="ER|H2")
     bool bEnableTestInput=false;
+    UPROPERTY(EditAnywhere, Category="ER|H2")
+    bool bShowTestHud=true;
+    TSharedPtr<SWidget> HudRoot;
+    mutable FString LastMessage;
     ERBuildingLayout::EBuildPart Selected=ERBuildingLayout::EBuildPart::Foundation;
     TWeakObjectPtr<APlayerController> Controller;
     bool bFurnishing=false;
@@ -33,6 +38,12 @@ private:
     ERBuildingLayout::EFurniture SelectedFurniture=ERBuildingLayout::EFurniture::Chest;
     ERBuildingLayout::EStoredResource StoredResource=ERBuildingLayout::EStoredResource::Wood;
 
+    void ToggleHud();
+    void CreateHud();
+    void RemoveHud();
+    FText HudSelection() const;
+    FText HudResources() const;
+    FText HudFeedback() const;
     void SelectGroundLevel();
     void SelectUpperLevel();
     void RainPulse();

@@ -338,3 +338,6 @@ chatgpt/h2-basebuilding bevat native traptestprototypes naar aangrenzende dakvlo
 
 ## 20 december 2026 – geïsoleerde H2 ronde 15
 chatgpt/h2-basebuilding bevat native testbruggen, virtuele water-/plantbaknetwerken, tweede bouwlaag en v6 testopslag. Twintig standalone suites geslaagd. UE 5.8 nog niet beschikbaar, geen native build/playtest. H1 en hoofdwereld behouden.
+
+## 20 december 2026 – geïsoleerde H2 ronde 16
+Native opt-in testportemonnee, v7 testopslag met kistinhoud en A/B checkpoints, en een read-only Slate-bedieningspaneel toegevoegd. 22 zelfstandige C++17-suites geslaagd. UE-build en lokale speeltest blijven open; H1/main/wereld/assets niet gewijzigd.

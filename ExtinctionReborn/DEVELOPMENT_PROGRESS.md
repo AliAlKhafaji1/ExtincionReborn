@@ -207,3 +207,6 @@ Traptestprototypes in vier richtingen, ondersteunde aangrenzende daklanding, pla
 
 ## 20 december 2026 – H2 ronde 15
 Bruggen, water-/groeisimulatie, tweede bouwlaag met dakvloer als ondersteuning en schema v6 toegevoegd. Twintig zelfstandige C++17-suites geslaagd. Werkelijke Unreal-build en speeltests ontbreken; prototypes en productie-integratie blijven apart. Zie H2_ACCEPTANCE.md.
+
+## 20 december 2026 – H2 ronde 16
+22 zelfstandige C++17-suites geslaagd, inclusief wallet/voorraadbehoud en A/B checkpointselectie. De testportemonnee is alleen opt-in in standalone ER_H2Test_*; normale H1-voorraadmodus blijft layout-only. Native v7 opslag en F1-paneel nog te compileren/testen in Unreal. Geen productie-save of definitieve visuals.

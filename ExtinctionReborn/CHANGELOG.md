@@ -171,3 +171,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 15
 - Bruggen, virtuele water-/gewassimulatie, tweede bouwlaag, v6 save-records en regressietests. Twintig zelfstandige suites geslaagd; UE en productie-integratie niet uitgevoerd.
+
+## 20 december 2026 – H2 ronde 16
+- Opt-in testwallet, begrensde voorraad, v7 snapshots inclusief kistinhoud en A/B checkpointrotatie. Native read-only F1 Slate-bedieningspaneel. 22 zelfstandige suites geslaagd; UE-validatie ontbreekt.

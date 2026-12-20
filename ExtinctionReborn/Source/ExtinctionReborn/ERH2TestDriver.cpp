@@ -6,6 +6,12 @@
 #include "ERInventoryComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -57,17 +63,21 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::F12,IE_Pressed,this,&AERH2TestDriver::HarvestPlanter);
     InputComponent->BindKey(EKeys::PageUp,IE_Pressed,this,&AERH2TestDriver::SelectUpperLevel);
     InputComponent->BindKey(EKeys::PageDown,IE_Pressed,this,&AERH2TestDriver::SelectGroundLevel);
+    InputComponent->BindKey(EKeys::F1,IE_Pressed,this,&AERH2TestDriver::ToggleHud);
+    if(bShowTestHud) CreateHud();
     SetActorTickEnabled(true);
     Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
+    RemoveHud();
     if(Controller.IsValid()) DisableInput(Controller.Get());
     Super::EndPlay(Reason);
 }
 void AERH2TestDriver::Message(const FString& Text) const
 {
-    if(GEngine) GEngine->AddOnScreenDebugMessage(-1,4.0f,FColor::Cyan,Text);
+    LastMessage=Text;
+    if(GEngine && !HudRoot.IsValid()) GEngine->AddOnScreenDebugMessage(-1,4.0f,FColor::Cyan,Text);
 }
 void AERH2TestDriver::SelectFoundation(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Foundation;Message(TEXT("Foundation: 8 Wood"));}
 void AERH2TestDriver::SelectWall(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Wall;Message(TEXT("Wall: 5 Wood"));}
@@ -364,4 +374,125 @@ void AERH2TestDriver::SelectUpperLevel()
     bUpperLevel=true;bFurnishing=false;
     Selected=ERBuildingLayout::EBuildPart::Wall;
     Message(TEXT("H2 upper level: walls, door/window frames and roof on lower roof floors"));
+}
+
+namespace
+{
+    const TCHAR* BuildName(ERBuildingLayout::EBuildPart Part)
+    {
+        using namespace ERBuildingLayout;
+        switch(Part)
+        {
+        case EBuildPart::Foundation:return TEXT("Foundation");
+        case EBuildPart::Wall:return TEXT("Wall");
+        case EBuildPart::DoorFrame:return TEXT("Door frame");
+        case EBuildPart::WindowFrame:return TEXT("Window frame");
+        case EBuildPart::Roof:return TEXT("Roof");
+        case EBuildPart::Fence:return TEXT("Fence");
+        case EBuildPart::GateFrame:return TEXT("Gate");
+        }
+        return TEXT("Unknown");
+    }
+    const TCHAR* FurnitureName(ERBuildingLayout::EFurniture Part)
+    {
+        using namespace ERBuildingLayout;
+        switch(Part)
+        {
+        case EFurniture::Chest:return TEXT("Chest");
+        case EFurniture::Table:return TEXT("Table");
+        case EFurniture::Bed:return TEXT("Bed");
+        case EFurniture::SolarPanel:return TEXT("Solar panel");
+        case EFurniture::Lamp:return TEXT("Lamp");
+        case EFurniture::WaterTank:return TEXT("Water tank");
+        case EFurniture::Planter:return TEXT("Planter");
+        case EFurniture::StairNorth:return TEXT("Stairs north");
+        case EFurniture::StairEast:return TEXT("Stairs east");
+        case EFurniture::StairSouth:return TEXT("Stairs south");
+        case EFurniture::StairWest:return TEXT("Stairs west");
+        case EFurniture::BridgeNorthSouth:return TEXT("Bridge north/south");
+        case EFurniture::BridgeEastWest:return TEXT("Bridge east/west");
+        }
+        return TEXT("Unknown");
+    }
+}
+FText AERH2TestDriver::HudSelection() const
+{
+    using namespace ERBuildingLayout;
+    return FText::FromString(FString::Printf(TEXT("%s  |  %d Wood  |  %s"),
+        bFurnishing?FurnitureName(SelectedFurniture):BuildName(Selected),
+        bFurnishing?FurnishCost(SelectedFurniture):WoodCost(Selected),
+        bUpperLevel?TEXT("Upper level"):TEXT("Ground level")));
+}
+FText AERH2TestDriver::HudResources() const
+{
+    using namespace ERBuildingLayout;
+    if(!IsValid(Runtime) || !Controller.IsValid()) return FText::FromString(TEXT("Runtime unavailable"));
+    APawn* Pawn=Controller->GetPawn();
+    auto* Inv=IsValid(Pawn)?Pawn->FindComponentByClass<UERInventoryComponent>():nullptr;
+    return FText::FromString(FString::Printf(TEXT("%s | Wood %d   Stone %d   Metal %d"),
+        Runtime->HasIsolatedEconomy()?TEXT("TEST WALLET"):TEXT("H1 inventory"),
+        Runtime->GetBuildResource(EStoredResource::Wood,Inv),
+        Runtime->GetBuildResource(EStoredResource::Stone,Inv),
+        Runtime->GetBuildResource(EStoredResource::Metal,Inv)));
+}
+FText AERH2TestDriver::HudFeedback() const
+{
+    return LastMessage.IsEmpty()?FText::FromString(TEXT("Aim at the build grid to preview.")):FText::FromString(LastMessage);
+}
+void AERH2TestDriver::CreateHud()
+{
+    if(HudRoot.IsValid() || !GEngine || !GEngine->GameViewport) return;
+    // Native, non-interactive Slate HUD. It never captures mouse or keyboard.
+    TSharedRef<SWidget> Widget=
+        SNew(SOverlay)
+        +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(24.0f))
+        [
+            SNew(SBorder)
+            .Padding(FMargin(14.0f))
+            .BorderBackgroundColor(FLinearColor(0.025f,0.045f,0.055f,0.94f))
+            [
+                SNew(SBox).WidthOverride(360.0f)
+                [
+                    SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
+                    [
+                        SNew(STextBlock).Text(FText::FromString(TEXT("BUILD MODE  |  H2 TEST"))).ColorAndOpacity(FLinearColor(0.48f,0.83f,0.69f))
+                    ]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)
+                    [
+                        SNew(STextBlock).Text_UObject(this,&AERH2TestDriver::HudSelection).AutoWrapText(true)
+                    ]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
+                    [
+                        SNew(STextBlock).Text_UObject(this,&AERH2TestDriver::HudResources).AutoWrapText(true)
+                    ]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
+                    [
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 1-5  Structures\n- / *  Fence / Gate\nPgUp / PgDn  Upper / Ground\nF2-F4  Chest / Table / Bed\n/  Utilities   F9 / F10  Stair / Bridge"))).AutoWrapText(true)
+                    ]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
+                    [
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nF1 Hide / Show panel"))).AutoWrapText(true)
+                    ]
+                    +SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(STextBlock).Text_UObject(this,&AERH2TestDriver::HudFeedback).AutoWrapText(true).ColorAndOpacity(FLinearColor(0.64f,0.87f,1.0f))
+                    ]
+                ]
+            ]
+        ];
+    Widget->SetVisibility(EVisibility::HitTestInvisible);
+    HudRoot=Widget;
+    GEngine->GameViewport->AddViewportWidgetContent(Widget,50);
+}
+void AERH2TestDriver::RemoveHud()
+{
+    if(HudRoot.IsValid() && GEngine && GEngine->GameViewport)
+        GEngine->GameViewport->RemoveViewportWidgetContent(HudRoot.ToSharedRef());
+    HudRoot.Reset();
+}
+void AERH2TestDriver::ToggleHud()
+{
+    if(HudRoot.IsValid()) RemoveHud();
+    else CreateHud();
 }

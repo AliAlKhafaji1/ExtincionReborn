@@ -96,3 +96,6 @@ Trap is boxgeometrie naar één dakniveau. Werkelijke capsule/step-up, zichtbaar
 
 ## 20 december 2026 – H2 ronde 15 (afzonderlijke branch)
 Brug en tweede bouwlaag zijn boxprototypes, traversal/collision en UE-opslag niet bevestigd. Water/plantbak is handmatige testsimulatie zonder fysieke leidingen, weersysteem, zaden of echte oogstitems. Upper doorframes hebben geen deurpanelen; upper upgrades/meubels niet ondersteund. Test-save blijft layout-only en kistinhoud vluchtig. Productie-integratie en definitieve modellen ontbreken.
+
+## 20 december 2026 – H2 ronde 16
+In de expliciete geïsoleerde economie zijn kistinhoud en testportemonnee nu onderdeel van v7 checkpoints; in de normale H1-voorraadmodus blijft de eerdere layout-only beperking gelden. A/B-regels zijn zelfstandig getest, maar echte schrijffouten, schijfcorruptie, viewport/HUD en UE-build nog niet geverifieerd. Geen checksum of productie-savegarantie. Overige openstaande punten uit ronde 15 blijven gelden.

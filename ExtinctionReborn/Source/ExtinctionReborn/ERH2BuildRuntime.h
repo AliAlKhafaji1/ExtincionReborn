@@ -8,6 +8,7 @@
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
 #include "ERBuildingUpperStorey.h"
+#include "ERBuildingTestWallet.h"
 #include "ERH2BuildRuntime.generated.h"
 
 class AERH2PhysicalStructure;
@@ -34,6 +35,8 @@ public:
     FTransform GetUpperGrid() const;
     ERBuildingLayout::FBuildOutcome TryUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
     ERBuildingLayout::FBuildOutcome PreviewUpperApply(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory) const;
+    bool HasIsolatedEconomy() const { return bEconomyActive; }
+    int32 GetBuildResource(ERBuildingLayout::EStoredResource Resource,UERInventoryComponent* Inventory) const;
     bool AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep& Out);
     bool HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request);
     bool ToggleTestSunlight();
@@ -75,6 +78,13 @@ private:
         const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
         const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState);
     void PublishCandidate(AERH2PhysicalStructure* Staged);
+    UPROPERTY(EditAnywhere, Category="ER|H2|Isolated economy")
+    bool bUseIsolatedEconomy=false;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Isolated economy")
+    FIntVector StartingTestResources=FIntVector(2000,1000,1000);
+    bool bEconomyActive=false;
+    ERBuildingLayout::FTestWallet Wallet;
+    bool DebitBuildResource(ERBuildingLayout::EStoredResource Resource,int Amount,UERInventoryComponent* Inventory);
     FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FClosedDoors ClosedDoors;

@@ -8,8 +8,9 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=6; // isolated file schema; logical occupancy remains v3
+    Version=7; // isolated file schema; logical occupancy remains v3
     Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();
+    bHasTestWallet=false;WalletAmounts=FIntVector::ZeroValue;SaveGeneration=0;
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
     for(const auto& Edge:C.Edges)
@@ -26,7 +27,8 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7) return false;
+    if((Version<7 && bHasTestWallet) || (!bHasTestWallet && (WalletAmounts!=FIntVector::ZeroValue || SaveGeneration!=0))) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
     FOccupancySnapshot Candidate;
@@ -117,7 +119,7 @@ bool UERH2TestSave::EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
 {
     using namespace ERBuildingLayout;
     if(Furniture.size()>MaxIsolatedSavePieces || Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+Furniture.size()>MaxIsolatedSavePieces ||
-        HasFurnitureStock(Furniture) || !ValidateFurnishings(Snapshot,Furniture)) return false;
+        (!bHasTestWallet && HasFurnitureStock(Furniture)) || !ValidateFurnishings(Snapshot,Furniture)) return false;
     FurnitureRecords.Reset();
     for(const auto& P:Furniture)
     {
@@ -125,6 +127,7 @@ bool UERH2TestSave::EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
         R.Cell=FIntPoint(P.first.X,P.first.Y);
         R.Kind=static_cast<uint8>(P.second.Kind);
         R.Water=P.second.Water;R.Growth=P.second.Growth;
+        R.StockWood=P.second.Stock[0];R.StockStone=P.second.Stock[1];R.StockMetal=P.second.Stock[2];
         FurnitureRecords.Add(R);
     }
     return true;
@@ -140,7 +143,8 @@ bool UERH2TestSave::DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
     for(const auto& R:FurnitureRecords)
     {
         if(Version<5 && (R.Water!=0 || R.Growth!=0)) return false;
-        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{},R.Water,R.Growth}).second) return false;
+        if((Version<7 || !bHasTestWallet) && (R.StockWood!=0 || R.StockStone!=0 || R.StockMetal!=0)) return false;
+        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{R.StockWood,R.StockStone,R.StockMetal},R.Water,R.Growth}).second) return false;
     }
     if(!ValidateFurnishings(Snapshot,Candidate)) return false;
     Out.swap(Candidate);
@@ -177,4 +181,19 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
     if(Base.Foundations.size()+Base.Edges.size()+Base.Roofs.size()+Furniture.size()+Candidate.Count()>MaxIsolatedSavePieces ||
         !TryMakeUpperLayout(Base,Furniture,Candidate,Check)) return false;
     Out=std::move(Candidate);return true;
+}
+
+bool UERH2TestSave::EncodeWallet(const ERBuildingLayout::FTestWallet& Wallet)
+{
+    if(Version!=7 || !Wallet.IsValid()) return false;
+    WalletAmounts=FIntVector(Wallet.Amounts[0],Wallet.Amounts[1],Wallet.Amounts[2]);
+    bHasTestWallet=true;
+    return true;
+}
+bool UERH2TestSave::DecodeWallet(ERBuildingLayout::FTestWallet& Out) const
+{
+    if(Version!=7 || !bHasTestWallet) return false;
+    ERBuildingLayout::FTestWallet Candidate{{WalletAmounts.X,WalletAmounts.Y,WalletAmounts.Z}};
+    if(!Candidate.IsValid()) return false;
+    Out=Candidate;return true;
 }
