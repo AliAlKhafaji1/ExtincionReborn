@@ -81,3 +81,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+## 20 december 2026 – H2 ronde 11 (afzonderlijke branch)
+Native deurcollision, zichtlijn, weergave en test-save I/O zijn niet in UE 5.8 uitgevoerd. Deur is een testpaneel zonder animatie; upgrade-economie heeft nog geen inventory- of materiaaladapter. Nederzettingsanalyse is geen gameplay. Layout-only testload herstelt geen inventory. Zie H2_BUILDING_LAYOUT.md ronde 11.

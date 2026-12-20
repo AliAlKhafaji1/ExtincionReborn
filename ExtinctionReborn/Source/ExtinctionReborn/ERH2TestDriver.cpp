@@ -2,6 +2,7 @@
 #include "ERH2BuildRuntime.h"
 #include "ERBuildingWorldQueries.h"
 #include "DrawDebugHelpers.h"
+#include "CollisionQueryParams.h"
 #include "ERInventoryComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
@@ -37,8 +38,10 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::NumPadSeven,IE_Pressed,this,&AERH2TestDriver::Remove);
     InputComponent->BindKey(EKeys::NumPadEight,IE_Pressed,this,&AERH2TestDriver::Save);
     InputComponent->BindKey(EKeys::NumPadNine,IE_Pressed,this,&AERH2TestDriver::Load);
+    InputComponent->BindKey(EKeys::NumPadZero,IE_Pressed,this,&AERH2TestDriver::ToggleDoor);
+    InputComponent->BindKey(EKeys::Decimal,IE_Pressed,this,&AERH2TestDriver::ShowSettlement);
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 isolated save/load"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -80,7 +83,43 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
         return false;
     Out={Selected,bRemove?EBuildAction::Remove:EBuildAction::Place,
         {Source.X,Source.Y,Source.Z},Target};
+    FResolvedPlacement Resolved;
+    if(ResolvePlacement(Out,Resolved)!=EBuildStatus::Success) return false;
+    const FVector End=Grid.TransformPosition(FVector(Resolved.Anchor.X,Resolved.Anchor.Y,Resolved.Anchor.Z));
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(ERH2Aim),false);
+    Params.AddIgnoredActor(Pawn);
+    FHitResult Hit;
+    // Do not ignore existing structures. A surface at the selected target is
+    // allowed; an intervening visibility-blocking obstacle is not.
+    if(GetWorld()->LineTraceSingleByChannel(Hit,Camera,End,ECC_Visibility,Params) &&
+        (Hit.bStartPenetrating || FVector::Dist(Hit.ImpactPoint,End)>15.0)) return false;
     return true;
+}
+
+void AERH2TestDriver::ToggleDoor()
+{
+    using namespace ERBuildingLayout;
+    if(Selected!=EBuildPart::DoorFrame) {Message(TEXT("Select door frame first"));return;}
+    FBuildRequest R;
+    UERInventoryComponent* Inventory=nullptr;
+    if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R))
+        Message(TEXT("H2 door blocked or unavailable"));
+    else Message(TEXT("H2 door toggled"));
+}
+
+void AERH2TestDriver::ShowSettlement()
+{
+    if(!IsValid(Runtime)) return;
+    std::vector<ERBuildingLayout::FSettlementGroup> Groups;
+    if(!Runtime->GetSettlementGroups(Groups)) return;
+    int32 Tiles=0,Covered=0;
+    for(const auto& Group:Groups)
+    {
+        Tiles+=static_cast<int32>(Group.FoundationTiles);
+        if(Group.IsCovered()) ++Covered;
+    }
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2 foundation, %d fully roofed groups"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)

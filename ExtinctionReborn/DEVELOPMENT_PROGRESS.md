@@ -192,3 +192,6 @@ Opt-in native standalone runtime en tijdelijk fysiek constructieactor toegevoegd
 
 ## 20 december 2026 – H2 ronde 10
 Broncode voor optionele bouwbediening, kleurpreview en geïsoleerde layoutopslag toegevoegd. Tien zelfstandige C++17-suites geslaagd. UE-build en speeltest niet uitgevoerd, opslag alleen voor wegwerp-testlevels zonder inventoryherstel. Zie H2_BUILDING_LAYOUT.md ronde 10 voor testplan en hervatpunt.
+
+## 20 december 2026 – H2 ronde 11
+Geïsoleerde testdeurpanelen met overlapcontrole, zichtlijncontrole, nederzettingsoverzicht, voorlopige materiaalupgrade-regels en twaalf zelfstandige geslaagde C++17-suites. UE-build en speeltest ontbreken. Upgrades alleen pure logica zonder inventory/materialen; opslag blijft geïsoleerd. Zie H2_BUILDING_LAYOUT.md ronde 11.

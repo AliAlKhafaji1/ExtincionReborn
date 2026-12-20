@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "ERBuildingGeometry.h"
+#include "ERBuildingDoors.h"
 #include "ERH2PhysicalStructure.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -16,7 +16,8 @@ class EXTINCTIONREBORN_API AERH2PhysicalStructure : public AActor
 
 public:
     AERH2PhysicalStructure();
-    bool StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot);
+    bool StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+        const ERBuildingLayout::FClosedDoors& ClosedDoors={});
     void PublishStaged();
     void Deactivate();
 

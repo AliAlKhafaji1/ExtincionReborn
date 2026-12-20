@@ -17,6 +17,14 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     TestTrue(TEXT("decode"),Save->Decode(Snapshot));
     TestEqual(TEXT("four foundations"),static_cast<int32>(Snapshot.Foundations.size()),4);
     TestEqual(TEXT("four roofs"),static_cast<int32>(Snapshot.Roofs.size()),4);
+    FClosedDoors Closed,Loaded;
+    Closed.insert({{0,-1},ERBuildingLayout::EAxis::AlongX});
+    TestTrue(TEXT("encode closed door"),Save->EncodeDoors(Snapshot,Closed));
+    TestTrue(TEXT("decode closed door"),Save->DecodeDoors(Snapshot,Loaded));
+    TestEqual(TEXT("one closed door"),static_cast<int32>(Loaded.size()),1);
+    Save->ClosedDoorRecords.Add(Save->ClosedDoorRecords[0]);
+    TestFalse(TEXT("duplicate closed door rejected"),Save->DecodeDoors(Snapshot,Loaded));
+    TestEqual(TEXT("closed door unchanged"),static_cast<int32>(Loaded.size()),1);
     Save->Roofs.Add(Save->Roofs[0]);
     TestFalse(TEXT("duplicate roof rejected"),Save->Decode(Snapshot));
     TestEqual(TEXT("prior snapshot unchanged"),static_cast<int32>(Snapshot.Roofs.size()),4);

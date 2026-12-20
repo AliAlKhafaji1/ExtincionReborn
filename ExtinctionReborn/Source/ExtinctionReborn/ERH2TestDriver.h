@@ -37,6 +37,8 @@ private:
     void Remove();
     void Save();
     void Load();
+    void ToggleDoor();
+    void ShowSettlement();
     bool MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& Out,UERInventoryComponent*& Inventory) const;
     void Apply(bool bRemove);
     void Message(const FString& Text) const;

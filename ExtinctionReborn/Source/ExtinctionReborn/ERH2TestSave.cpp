@@ -9,7 +9,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
     Version=static_cast<int32>(C.Version);
-    Foundations.Reset();Edges.Reset();Roofs.Reset();
+    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
     for(const auto& Edge:C.Edges)
@@ -39,5 +39,37 @@ bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
     FOccupancy Validated;
     if(Validated.Restore(Candidate)!=ERestoreResult::Success) return false;
     Out=Validated.Capture();
+    return true;
+}
+
+bool UERH2TestSave::EncodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FClosedDoors& Doors)
+{
+    std::vector<ERBuildingLayout::FBox> Panels;
+    if(Doors.size()>ERBuildingLayout::MaxIsolatedSavePieces || !ERBuildingLayout::TryDoorGeometry(Snapshot,Doors,Panels)) return false;
+    ClosedDoorRecords.Reset();
+    for(const auto& Key:Doors)
+    {
+        FERH2SavedEdge R;
+        R.Cell=FIntPoint(Key.Cell.X,Key.Cell.Y);
+        R.Axis=static_cast<uint8>(Key.Axis);
+        R.Part=static_cast<uint8>(ERBuildingLayout::EEdgePart::DoorFrame);
+        ClosedDoorRecords.Add(R);
+    }
+    return true;
+}
+
+bool UERH2TestSave::DecodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FClosedDoors& Out) const
+{
+    using namespace ERBuildingLayout;
+    if(ClosedDoorRecords.Num()>static_cast<int32>(MaxIsolatedSavePieces)) return false;
+    FClosedDoors Candidate;
+    for(const auto& R:ClosedDoorRecords)
+    {
+        if(R.Part!=static_cast<uint8>(EEdgePart::DoorFrame) ||
+            !Candidate.insert({{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)}).second) return false;
+    }
+    std::vector<FBox> Panels;
+    if(!TryDoorGeometry(Snapshot,Candidate,Panels)) return false;
+    Out.swap(Candidate);
     return true;
 }

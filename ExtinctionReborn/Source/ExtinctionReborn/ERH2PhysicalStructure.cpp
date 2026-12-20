@@ -22,13 +22,17 @@ AERH2PhysicalStructure::AERH2PhysicalStructure()
     if(Cube.Succeeded()) Meshes->SetStaticMesh(Cube.Object);
 }
 
-bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
+bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+    const ERBuildingLayout::FClosedDoors& ClosedDoors)
 {
     Deactivate();
     bReady=false;
     if(!Meshes || !Meshes->GetStaticMesh()) return false;
     std::vector<ERBuildingLayout::FBox> Boxes;
     if(!ERBuildingLayout::TryBuildGeometry(Snapshot,Boxes)) return false;
+    std::vector<ERBuildingLayout::FBox> Panels;
+    if(!ERBuildingLayout::TryDoorGeometry(Snapshot,ClosedDoors,Panels)) return false;
+    Boxes.insert(Boxes.end(),Panels.begin(),Panels.end());
     Meshes->ClearInstances();
     for(const auto& Box:Boxes)
     {

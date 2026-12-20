@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "ERBuildingRestore.h"
+#include "ERBuildingDoors.h"
 #include "ERH2TestSave.generated.h"
 
 USTRUCT()
@@ -27,6 +28,9 @@ public:
     UPROPERTY(SaveGame) TArray<FERH2SavedEdge> Edges;
     UPROPERTY(SaveGame) TArray<FIntPoint> Roofs;
 
+    UPROPERTY(SaveGame) TArray<FERH2SavedEdge> ClosedDoorRecords;
     bool Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot);
+    bool EncodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,const ERBuildingLayout::FClosedDoors& Doors);
+    bool DecodeDoors(const ERBuildingLayout::FOccupancySnapshot& Snapshot,ERBuildingLayout::FClosedDoors& Out) const;
     bool Decode(ERBuildingLayout::FOccupancySnapshot& Out) const;
 };

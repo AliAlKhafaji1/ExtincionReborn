@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ERBuildingStaging.h"
+#include "ERBuildingSettlement.h"
 #include "ERH2BuildRuntime.generated.h"
 
 class AERH2PhysicalStructure;
@@ -24,6 +25,8 @@ public:
         const ERBuildingLayout::FBuildRequest& LocalRequest,UERInventoryComponent* Inventory) const;
 
     const FTransform& GetFixedGrid() const { return FixedGrid; }
+    bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request);
+    bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool SaveIsolatedTest();
     bool LoadIsolatedTest();
 
@@ -45,6 +48,7 @@ private:
 
     FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
+    ERBuildingLayout::FClosedDoors ClosedDoors;
     FTransform FixedGrid=FTransform::Identity;
     bool bApplying=false;
 };
