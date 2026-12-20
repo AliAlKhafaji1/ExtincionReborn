@@ -133,3 +133,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 4 (afzonderlijke branch)
 - ERBuildingGeometry.h, ERH2StructurePreview.h/.cpp, ERBuildingGeometryTests.cpp en Tools/H2GeometryTests.cpp: gevalideerde 3D-boxweergave en optionele native editor-preview van een testhuis, met openingen en optionele OBJ-export. Vier standalone testsuites geslaagd, geen UE-build of PIE. Geen H1-, map-, asset- of savewijziging.
+
+
+## 20 december 2026 – H2 ronde 5 (afzonderlijke branch)
+- ERBuildingOccupancy.h: dakslots, steun- en verwijderregels, snapshot v2 met compatibele v1-migratie. ERBuildingGeometry.h en ERH2StructurePreview: vier platte dakpanelen met zichtbaarheidsschakelaar. Tests/ERBuildingRoofTests.cpp en Tools/H2RoofTests.cpp plus bijgewerkte snapshot- en geometrietests. Vijf standalone suites geslaagd; geen Unreal-build of PIE.

@@ -23,4 +23,7 @@ private:
 
     UPROPERTY(EditAnywhere, Category = "ER|H2")
     bool bShowDemoHouse = true;
+
+    UPROPERTY(EditAnywhere, Category = "ER|H2")
+    bool bShowRoof = true;
 };

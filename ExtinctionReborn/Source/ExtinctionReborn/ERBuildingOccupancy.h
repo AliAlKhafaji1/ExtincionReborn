@@ -40,18 +40,19 @@ namespace ERBuildingLayout
 
     struct FOccupancySnapshot
     {
-        static constexpr std::uint32_t CurrentVersion = 1;
+        static constexpr std::uint32_t CurrentVersion = 2;
         std::uint32_t Version = CurrentVersion;
         std::vector<FCell> Foundations;
         std::vector<FEdgeRecord> Edges;
+        std::vector<FCell> Roofs;
     };
 
     enum class ERestoreResult : std::uint8_t
     {
-        Success, UnsupportedVersion, InvalidFoundation, InvalidEdge
+        Success, UnsupportedVersion, InvalidFoundation, InvalidEdge, InvalidRoof
     };
 
-    // Ground-floor occupancy only. The caller owns actor spawning, costs,
+    // Single-storey occupancy with flat roof tiles. The caller owns actor spawning, costs,
     // collision, height, replication and persistence. No actor is spawned here.
     class FOccupancy
     {
@@ -107,11 +108,57 @@ namespace ERBuildingLayout
             return Result;
         }
 
+        bool HasRoof(FCell Cell) const { return Roofs.count(Cell) != 0; }
+        std::size_t RoofCount() const { return Roofs.size(); }
+
+        // Provisional game rule: a roof tile needs its own foundation and at least
+        // two incident wall/frame slots. This is not a real structural simulation.
+        std::size_t RoofSupportCount(FCell Cell) const
+        {
+            if (!IsValid(Cell)) return 0;
+            std::size_t Count = 0;
+            for (const ESide Side : {ESide::North, ESide::East, ESide::South, ESide::West})
+            {
+                FWallKey Key;
+                if (TryWallKey(Cell, Side, Key)) Count += Edges.count(Key);
+            }
+            return Count;
+        }
+
+        EPlacementResult CheckRoof(FCell Cell) const
+        {
+            if (!IsValid(Cell)) return EPlacementResult::Invalid;
+            if (HasRoof(Cell)) return EPlacementResult::Occupied;
+            if (!HasFoundation(Cell) || RoofSupportCount(Cell) < 2)
+                return EPlacementResult::Unsupported;
+            return EPlacementResult::Success;
+        }
+
+        EPlacementResult AddRoof(FCell Cell)
+        {
+            const auto Result = CheckRoof(Cell);
+            if (Result == EPlacementResult::Success) Roofs.insert(Cell);
+            return Result;
+        }
+
+        EPlacementResult RemoveRoof(FCell Cell)
+        {
+            if (!IsValid(Cell)) return EPlacementResult::Invalid;
+            return Roofs.erase(Cell) == 1 ? EPlacementResult::Success : EPlacementResult::Missing;
+        }
+
         EPlacementResult RemoveEdge(FCell Cell, ESide Side)
         {
             FWallKey Key;
             if (!TryWallKey(Cell,Side,Key)) return EPlacementResult::Invalid;
-            return Edges.erase(Key)==1 ? EPlacementResult::Success : EPlacementResult::Missing;
+            if (Edges.count(Key) == 0) return EPlacementResult::Missing;
+            if (HasRoof(Cell) && RoofSupportCount(Cell) <= 2)
+                return EPlacementResult::WouldRemoveSupport;
+            FCell Neighbor;
+            if (TryAdjacent(Cell, Side, Neighbor) && HasRoof(Neighbor) && RoofSupportCount(Neighbor) <= 2)
+                return EPlacementResult::WouldRemoveSupport;
+            Edges.erase(Key);
+            return EPlacementResult::Success;
         }
 
         // Refuse to remove the last foundation supporting any incident edge.
@@ -120,6 +167,7 @@ namespace ERBuildingLayout
         {
             if (!IsValid(Cell)) return EPlacementResult::Invalid;
             if (!HasFoundation(Cell)) return EPlacementResult::Missing;
+            if (HasRoof(Cell)) return EPlacementResult::WouldRemoveSupport;
             const ESide Sides[]={ESide::North,ESide::East,ESide::South,ESide::West};
             for (const ESide Side : Sides)
             {
@@ -139,6 +187,7 @@ namespace ERBuildingLayout
         {
             FOccupancySnapshot Result;
             Result.Foundations.assign(Foundations.begin(), Foundations.end());
+            Result.Roofs.assign(Roofs.begin(), Roofs.end());
             Result.Edges.reserve(Edges.size());
             for (const auto& Edge : Edges)
                 Result.Edges.push_back({Edge.first, Edge.second});
@@ -148,8 +197,11 @@ namespace ERBuildingLayout
         // All-or-nothing restoration. Never modify a live layout on bad input.
         ERestoreResult Restore(const FOccupancySnapshot& Snapshot)
         {
-            if (Snapshot.Version != FOccupancySnapshot::CurrentVersion)
+            // Version 1 had no roof records. Accept only empty roofs for v1.
+            if (Snapshot.Version != FOccupancySnapshot::CurrentVersion && Snapshot.Version != 1)
                 return ERestoreResult::UnsupportedVersion;
+            if (Snapshot.Version == 1 && !Snapshot.Roofs.empty())
+                return ERestoreResult::InvalidRoof;
             FOccupancy Candidate;
             for (FCell Cell : Snapshot.Foundations)
                 if (Candidate.AddFoundation(Cell) != EPlacementResult::Success)
@@ -176,6 +228,10 @@ namespace ERBuildingLayout
                     Candidate.AddEdge(Cell, Side, Record.Part) != EPlacementResult::Success)
                     return ERestoreResult::InvalidEdge;
             }
+            for (const FCell Cell : Snapshot.Roofs)
+                if (Candidate.AddRoof(Cell) != EPlacementResult::Success)
+                    return ERestoreResult::InvalidRoof;
+            Roofs.swap(Candidate.Roofs);
             Foundations.swap(Candidate.Foundations);
             Edges.swap(Candidate.Edges);
             return ERestoreResult::Success;
@@ -183,6 +239,7 @@ namespace ERBuildingLayout
 
     private:
         std::set<FCell,FCellLess> Foundations;
+        std::set<FCell,FCellLess> Roofs;
         std::map<FWallKey,EEdgePart,FWallKeyLess> Edges;
     };
 }

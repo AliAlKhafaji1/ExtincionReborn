@@ -169,3 +169,7 @@ H2 ronde 3: versieerbare logische funderings- en muursnapshot met deterministisc
 
 ## 20 december 2026 – H2 ronde 4
 H2 zet een gevalideerde bouwsnapshot om in 3D-boxgeometrie en bevat een nieuwe native editor-previewactor (ERH2StructurePreview). Testhuis: 6×6 m, 17 boxen, echte geometrische openingen voor deur en raam. Alle vier standalone C++17-suites geslaagd; UE 5.8-build en PIE niet uitgevoerd. De actor wordt niet automatisch geplaatst en is alleen zichtbaar in de editor, zonder collision. H1 en main blijven ongemoeid. Volgende stap: actuele lokale ERFoundation/ERCharacter vergelijken en in Development een geïsoleerd previewlevel verifiëren. Zie H2_BUILDING_LAYOUT.md ronde 4.
+
+
+## 20 december 2026 – H2 ronde 5
+Dakpanelen toegevoegd aan occupancy, versieerbare snapshots en 3D-preview. 6×6 m testhuis met vier dakdelen, 21 boxen, verwijderbeveiliging van dragende muur/fundering volgens vereenvoudigde spelregels. V1-snapshotmigratie en alle vijf standalone C++17-suites geslaagd; UE 5.8-build en PIE niet uitgevoerd. Exact vervolg: H2_BUILDING_LAYOUT.md ronde 5. Geen wijzigingen aan H1, main, kaart, assets of echte saves.

@@ -76,6 +76,10 @@ int main(int argc, char** argv)
             }
     assert(TryBuildGeometry(FOccupancySnapshot{},B) && B.empty());
     if(argc==2 && !ExportObj(argv[1],DemoBoxes)) return 1;
+    if(argc==3)
+    {
+        if (!TryBuildGeometry(MakeDemoHouse(true),B) || B.size()!=21 || !ExportObj(argv[2],B)) return 1;
+    }
     std::cout << "PASS: exact 6 x 6 m geometry, 17 boxes, clear door/window openings, invalid snapshot, "
               << Cases << " orientation/boundary cases, empty geometry\n";
 }

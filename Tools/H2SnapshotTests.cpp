@@ -10,7 +10,7 @@ using S = ERestoreResult;
 
 static bool Equal(const FOccupancySnapshot& A, const FOccupancySnapshot& B)
 {
-    if (A.Version != B.Version || A.Foundations != B.Foundations ||
+    if (A.Version != B.Version || A.Foundations != B.Foundations || A.Roofs != B.Roofs ||
         A.Edges.size() != B.Edges.size()) return false;
     for (std::size_t I = 0; I < A.Edges.size(); ++I)
         if (!(A.Edges[I].Key == B.Edges[I].Key) || A.Edges[I].Part != B.Edges[I].Part) return false;

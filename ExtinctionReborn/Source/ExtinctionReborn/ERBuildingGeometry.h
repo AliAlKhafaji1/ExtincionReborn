@@ -8,6 +8,7 @@ namespace ERBuildingLayout
     // Provisional ground-floor metrics in Unreal centimeters. Foundation top is z=0.
     constexpr double FoundationDepthCm = 30.0;
     constexpr double WallHeightCm = 250.0;
+    constexpr double RoofDepthCm = 20.0;
     constexpr double WallThicknessCm = 15.0;
     constexpr double DoorWidthCm = 100.0;
     constexpr double DoorHeightCm = 210.0;
@@ -72,12 +73,16 @@ namespace ERBuildingLayout
                               CellSizeCm, CellSizeCm, FoundationDepthCm});
         for (const FEdgeRecord& Edge : Canonical.Edges)
             AppendEdgeGeometry(Edge, Result);
+        for (const FCell Cell : Canonical.Roofs)
+            Result.push_back({Cell.X * CellSizeCm, Cell.Y * CellSizeCm,
+                              WallHeightCm + RoofDepthCm * 0.5,
+                              CellSizeCm, CellSizeCm, RoofDepthCm});
         Out.swap(Result);
         return true;
     }
 
     // Shared deterministic test layout: four foundation tiles and eight exterior edges.
-    inline FOccupancySnapshot MakeDemoHouse()
+    inline FOccupancySnapshot MakeDemoHouse(bool WithRoof = false)
     {
         FOccupancy House;
         for (int X = 0; X < 2; ++X)
@@ -90,6 +95,10 @@ namespace ERBuildingLayout
             House.AddEdge({0, I}, ESide::West, EEdgePart::Wall);
             House.AddEdge({1, I}, ESide::East, I == 1 ? EEdgePart::WindowFrame : EEdgePart::Wall);
         }
+        if (WithRoof)
+            for (int X = 0; X < 2; ++X)
+                for (int Y = 0; Y < 2; ++Y)
+                    House.AddRoof({X, Y});
         return House.Capture();
     }
 }

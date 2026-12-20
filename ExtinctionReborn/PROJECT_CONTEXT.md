@@ -300,3 +300,7 @@ De afzonderlijke branch chatgpt/h2-basebuilding bevat grid-, occupancy- en logis
 
 ## 20 december 2026 – H2 ronde 4 op GitHub
 Native previewactor en geteste 3D-geometrie toegevoegd op chatgpt/h2-basebuilding. De afzonderlijke lokale funderingsproef is nog niet beschikbaar via GitHub; geen runtime-integratie of mapwijziging. Zie H2_BUILDING_LAYOUT.md ronde 4 voor afmetingen, tests, beperkingen en hervatpunt.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 5
+De GitHub-branch chatgpt/h2-basebuilding ondersteunt nu dakoccupancy en preview. Snapshot v2 blijft compatibel met roofless v1. Geen daadwerkelijke SaveGame- of runtime-integratie; actuele lokale ERFoundation-bron ontbreekt nog op GitHub. Zie H2_BUILDING_LAYOUT.md ronde 5 voor hervatpunt en beperkingen.

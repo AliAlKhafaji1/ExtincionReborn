@@ -30,7 +30,7 @@ void AERH2StructurePreview::OnConstruction(const FTransform& Transform)
     if (!bShowDemoHouse || !PreviewMeshes->GetStaticMesh()) return;
 
     std::vector<ERBuildingLayout::FBox> Boxes;
-    if (!ERBuildingLayout::TryBuildGeometry(ERBuildingLayout::MakeDemoHouse(), Boxes)) return;
+    if (!ERBuildingLayout::TryBuildGeometry(ERBuildingLayout::MakeDemoHouse(bShowRoof), Boxes)) return;
 
     // Engine BasicShapes cube is 100 cm on each side. All transforms relative to actor.
     for (const auto& Box : Boxes)
