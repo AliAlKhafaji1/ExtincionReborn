@@ -149,3 +149,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – H2 ronde 8
 - ERBuildingWorldQueries.h, ERH2WorldQueryBridge.h/.cpp, sandbox en tests: native grondtraces en overlapquerybroncode, exacte querygeometrie, optionele wereldchecks. Acht zelfstandige suites geslaagd; Unreal-build en werkelijke wereldqueries nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 9
+- ERBuildingStaging.h, ERH2PhysicalStructure.h/.cpp, ERH2BuildRuntime.h/.cpp, inventorybridge en tests: transactionele staging en native fysieke testconstructie. Negen standalone suites geslaagd. UE-collision/publicatie en gameplay nog niet getest.

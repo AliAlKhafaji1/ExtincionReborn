@@ -49,7 +49,7 @@ namespace ERBuildingLayout
     }
     enum class ETransactionStatus : std::uint8_t
     {
-        Success, PlacementRejected, MissingEvidence, Obstructed, InvalidGround, InsufficientWood, PaymentRejected
+        Success, PlacementRejected, MissingEvidence, Obstructed, InvalidGround, InsufficientWood, PaymentRejected, WorldStageRejected
     };
     struct FBuildOutcome
     {

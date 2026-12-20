@@ -185,3 +185,7 @@ Bouwkosten, transactionele logische plaatsing, negen terreinmetingen als invoerc
 
 ## 20 december 2026 – H2 ronde 8
 Native Unreal wereldqueryadapter en afzonderlijke querygeometrie toegevoegd. Plaatsingssandbox kan optioneel echte grondtraces en overlapqueries uitvoeren; houtbudget blijft gesimuleerd. Acht standalone C++17-testsuites geslaagd. Werkelijke UWorld-query, UE-build, actorplaatsing, spelerinvoer en SaveGame nog niet geverifieerd. Zie H2_BUILDING_LAYOUT.md ronde 8 voor testopstelling en hervatpunt.
+
+
+## 20 december 2026 – H2 ronde 9
+Opt-in native standalone runtime en tijdelijk fysiek constructieactor toegevoegd, met voorbereiden, betalen, publiceren en opruimen bij afwijzing. Negen standalone C++17-suites geslaagd. Werkelijke actorcollision, UE-build en PIE niet uitgevoerd. Geen spelerinvoer of save-integratie. Hervat met UE-build en aparte runtimeproef in Development; zie H2_BUILDING_LAYOUT.md ronde 9.
