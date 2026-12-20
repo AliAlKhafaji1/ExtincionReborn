@@ -87,3 +87,6 @@ Native deurcollision, zichtlijn, weergave en test-save I/O zijn niet in UE 5.8 u
 
 ## 20 december 2026 – H2 ronde 12 (afzonderlijke branch)
 Upgrades hebben nu native test-inventory- en tieropslagcode; daadwerkelijke UE-betalingen, materiaalcomponenten en save-I/O niet geverifieerd. Als geen drie materialen zijn toegewezen blijven de kubussen visueel gelijk. Deuren/poorten zijn niet geanimeerd. Layout-only load herstelt of verrekent geen inventory; alleen wegwerp-testmap/slot gebruiken. Zie H2_ACCEPTANCE.md.
+
+## 20 december 2026 – H2 ronde 13 (afzonderlijke branch)
+Kistinhoud is alleen tijdelijk; test-save/-load geweigerd zolang een kist niet leeg is. Uitloggen of beëindigen met kistinhoud kan grondstoffen verliezen; uitsluitend wegwerpinventory gebruiken. Native licht, collisions, invoer en opslag nog niet UE-geverifieerd. Water en plantbakken zijn geen farming/waternetwerk. Geen productie-integratie.

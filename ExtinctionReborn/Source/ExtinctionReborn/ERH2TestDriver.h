@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ERBuildingAim.h"
+#include "ERBuildingFurnishings.h"
 #include "ERH2TestDriver.generated.h"
 
 class AERH2BuildRuntime;
@@ -27,7 +28,20 @@ private:
     bool bEnableTestInput=false;
     ERBuildingLayout::EBuildPart Selected=ERBuildingLayout::EBuildPart::Foundation;
     TWeakObjectPtr<APlayerController> Controller;
+    bool bFurnishing=false;
+    ERBuildingLayout::EFurniture SelectedFurniture=ERBuildingLayout::EFurniture::Chest;
+    ERBuildingLayout::EStoredResource StoredResource=ERBuildingLayout::EStoredResource::Wood;
 
+    void CycleUtility();
+    void ToggleSunlight();
+    void SelectChest();
+    void SelectTable();
+    void SelectBed();
+    void CycleStoredResource();
+    void Deposit();
+    void Withdraw();
+    void Transfer(bool bDeposit);
+    bool MakeFurnitureRequest(bool bExisting,ERBuildingLayout::FFurnishRequest& Out,UERInventoryComponent*& Inventory) const;
     void SelectFoundation();
     void SelectWall();
     void SelectDoor();

@@ -8,8 +8,8 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=static_cast<int32>(C.Version);
-    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();
+    Version=4; // isolated file schema; logical occupancy remains v3
+    Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
     for(const auto& Edge:C.Edges)
@@ -26,11 +26,11 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=static_cast<int32>(FOccupancySnapshot::CurrentVersion)) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
     FOccupancySnapshot Candidate;
-    Candidate.Version=static_cast<uint32>(Version);
+    Candidate.Version=Version==4?FOccupancySnapshot::CurrentVersion:static_cast<uint32>(Version);
     for(const auto& Cell:Foundations) Candidate.Foundations.push_back({Cell.X,Cell.Y});
     for(const auto& Cell:Roofs) Candidate.Roofs.push_back({Cell.X,Cell.Y});
     for(const auto& Edge:Edges)
@@ -108,6 +108,37 @@ bool UERH2TestSave::DecodeUpgrades(const ERBuildingLayout::FOccupancySnapshot& S
         if(!Candidate.emplace(Key,static_cast<EBuildTier>(R.Tier)).second) return false;
     }
     if(!ValidateUpgrades(Snapshot,Candidate)) return false;
+    Out.swap(Candidate);
+    return true;
+}
+
+bool UERH2TestSave::EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+    const ERBuildingLayout::FFurnishings& Furniture)
+{
+    using namespace ERBuildingLayout;
+    if(Furniture.size()>MaxIsolatedSavePieces || Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+Furniture.size()>MaxIsolatedSavePieces ||
+        HasFurnitureStock(Furniture) || !ValidateFurnishings(Snapshot,Furniture)) return false;
+    FurnitureRecords.Reset();
+    for(const auto& P:Furniture)
+    {
+        FERH2SavedFurniture R;
+        R.Cell=FIntPoint(P.first.X,P.first.Y);
+        R.Kind=static_cast<uint8>(P.second.Kind);
+        FurnitureRecords.Add(R);
+    }
+    return true;
+}
+
+bool UERH2TestSave::DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
+    ERBuildingLayout::FFurnishings& Out) const
+{
+    using namespace ERBuildingLayout;
+    if((Version<4 && FurnitureRecords.Num()!=0) || FurnitureRecords.Num()>static_cast<int32>(MaxIsolatedSavePieces) ||
+        Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+static_cast<std::size_t>(FurnitureRecords.Num())>MaxIsolatedSavePieces) return false;
+    FFurnishings Candidate;
+    for(const auto& R:FurnitureRecords)
+        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{}}).second) return false;
+    if(!ValidateFurnishings(Snapshot,Candidate)) return false;
     Out.swap(Candidate);
     return true;
 }

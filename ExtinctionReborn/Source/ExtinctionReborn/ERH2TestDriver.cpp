@@ -43,8 +43,16 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::Add,IE_Pressed,this,&AERH2TestDriver::Upgrade);
     InputComponent->BindKey(EKeys::Subtract,IE_Pressed,this,&AERH2TestDriver::SelectFence);
     InputComponent->BindKey(EKeys::Multiply,IE_Pressed,this,&AERH2TestDriver::SelectGate);
+    InputComponent->BindKey(EKeys::F2,IE_Pressed,this,&AERH2TestDriver::SelectChest);
+    InputComponent->BindKey(EKeys::F3,IE_Pressed,this,&AERH2TestDriver::SelectTable);
+    InputComponent->BindKey(EKeys::F4,IE_Pressed,this,&AERH2TestDriver::SelectBed);
+    InputComponent->BindKey(EKeys::F5,IE_Pressed,this,&AERH2TestDriver::CycleStoredResource);
+    InputComponent->BindKey(EKeys::F6,IE_Pressed,this,&AERH2TestDriver::Deposit);
+    InputComponent->BindKey(EKeys::F7,IE_Pressed,this,&AERH2TestDriver::Withdraw);
+    InputComponent->BindKey(EKeys::Divide,IE_Pressed,this,&AERH2TestDriver::CycleUtility);
+    InputComponent->BindKey(EKeys::F8,IE_Pressed,this,&AERH2TestDriver::ToggleSunlight);
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -55,11 +63,11 @@ void AERH2TestDriver::Message(const FString& Text) const
 {
     if(GEngine) GEngine->AddOnScreenDebugMessage(-1,4.0f,FColor::Cyan,Text);
 }
-void AERH2TestDriver::SelectFoundation(){Selected=ERBuildingLayout::EBuildPart::Foundation;Message(TEXT("Foundation: 8 Wood"));}
-void AERH2TestDriver::SelectWall(){Selected=ERBuildingLayout::EBuildPart::Wall;Message(TEXT("Wall: 5 Wood"));}
-void AERH2TestDriver::SelectDoor(){Selected=ERBuildingLayout::EBuildPart::DoorFrame;Message(TEXT("Door frame: 6 Wood"));}
-void AERH2TestDriver::SelectWindow(){Selected=ERBuildingLayout::EBuildPart::WindowFrame;Message(TEXT("Window frame: 6 Wood"));}
-void AERH2TestDriver::SelectRoof(){Selected=ERBuildingLayout::EBuildPart::Roof;Message(TEXT("Roof: 6 Wood"));}
+void AERH2TestDriver::SelectFoundation(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Foundation;Message(TEXT("Foundation: 8 Wood"));}
+void AERH2TestDriver::SelectWall(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Wall;Message(TEXT("Wall: 5 Wood"));}
+void AERH2TestDriver::SelectDoor(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::DoorFrame;Message(TEXT("Door frame: 6 Wood"));}
+void AERH2TestDriver::SelectWindow(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::WindowFrame;Message(TEXT("Window frame: 6 Wood"));}
+void AERH2TestDriver::SelectRoof(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Roof;Message(TEXT("Roof: 6 Wood"));}
 void AERH2TestDriver::Place(){Apply(false);}
 void AERH2TestDriver::Remove(){Apply(true);}
 void AERH2TestDriver::Save(){if(IsValid(Runtime)) Message(Runtime->SaveIsolatedTest()?TEXT("H2 isolated layout saved"):TEXT("H2 save rejected"));}
@@ -69,7 +77,7 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
     UERInventoryComponent*& Inventory) const
 {
     using namespace ERBuildingLayout;
-    if(!IsValid(Runtime) || !Controller.IsValid()) return false;
+    if(bFurnishing || !IsValid(Runtime) || !Controller.IsValid()) return false;
     APawn* Pawn=Controller->GetPawn();
     if(!IsValid(Pawn)) return false;
     Inventory=Pawn->FindComponentByClass<UERInventoryComponent>();
@@ -102,7 +110,7 @@ bool AERH2TestDriver::MakeRequest(bool bRemove,ERBuildingLayout::FBuildRequest& 
 void AERH2TestDriver::ToggleDoor()
 {
     using namespace ERBuildingLayout;
-    if(Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame) {Message(TEXT("Select door/gate frame first"));return;}
+    if(bFurnishing || (Selected!=EBuildPart::DoorFrame && Selected!=EBuildPart::GateFrame)) {Message(TEXT("Select door/gate frame first"));return;}
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
     if(!MakeRequest(false,R,Inventory) || !Runtime->TryToggleDoor(R))
@@ -121,14 +129,36 @@ void AERH2TestDriver::ShowSettlement()
         Tiles+=static_cast<int32>(Group.FoundationTiles);
         if(Group.IsCovered()) ++Covered;
     }
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2 foundation, %d fully roofed groups"),
-        static_cast<int32>(Groups.size()),Tiles*9,Covered));
+    std::vector<FUtilityGroup> Utility;
+    int32 Power=0,Demand=0,Lamps=0,Water=0,Planters=0;
+    if(Runtime->GetUtilityGroups(Utility))
+        for(const auto& Group:Utility)
+        {
+            Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;
+            Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;Planters+=Group.Planters;
+        }
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; power %d/%d, %d lit, water capacity %d, planters %d"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered,Power,Demand,Lamps,Water,Planters));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     using namespace ERBuildingLayout;
+    if(bFurnishing)
+    {
+        FFurnishRequest R;
+        UERInventoryComponent* Inventory=nullptr;
+        FCell Cell;
+        std::vector<ERBuildingLayout::FBox> Boxes;
+        if(!MakeFurnitureRequest(false,R,Inventory) || !TryResolveFurniture(R,Cell) || !TryFurnitureGeometry(Cell,R.Kind,Boxes)) return;
+        const auto Color=Runtime->PreviewFurnish(R,Inventory).Status==EFurnishStatus::Success?FColor::Green:FColor::Red;
+        const auto& Grid=Runtime->GetFixedGrid();
+        for(const auto& Box:Boxes)
+            DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(Box.X,Box.Y,Box.Z)),
+                FVector(Box.SizeX/2,Box.SizeY/2,Box.SizeZ/2),Grid.GetRotation(),Color,false,0.12f,0,2.0f);
+        return;
+    }
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
     if(!MakeRequest(false,R,Inventory)) return;
@@ -145,6 +175,16 @@ void AERH2TestDriver::Tick(float DeltaSeconds)
 void AERH2TestDriver::Apply(bool bRemove)
 {
     using namespace ERBuildingLayout;
+    if(bFurnishing)
+    {
+        FFurnishRequest R; UERInventoryComponent* Inv=nullptr;
+        if(!MakeFurnitureRequest(bRemove,R,Inv)) {Message(TEXT("Aim at furniture tile"));return;}
+        const auto Result=Runtime->TryFurnish(R,Inv);
+        if(Result.Status==EFurnishStatus::Success)
+            Message(FString::Printf(TEXT("H2 furniture applied; %d Wood"),Result.Cost));
+        else Message(FString::Printf(TEXT("H2 furniture rejected (%d)"),static_cast<int32>(Result.Status)));
+        return;
+    }
     FBuildRequest R;
     UERInventoryComponent* Inventory=nullptr;
     if(!MakeRequest(bRemove,R,Inventory))
@@ -176,5 +216,95 @@ void AERH2TestDriver::Upgrade()
         static_cast<int32>(Result.Status),Result.Cost));
 }
 
-void AERH2TestDriver::SelectFence(){Selected=ERBuildingLayout::EBuildPart::Fence;Message(TEXT("Fence: 4 Wood"));}
-void AERH2TestDriver::SelectGate(){Selected=ERBuildingLayout::EBuildPart::GateFrame;Message(TEXT("Gate frame: 6 Wood"));}
+void AERH2TestDriver::SelectFence(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::Fence;Message(TEXT("Fence: 4 Wood"));}
+void AERH2TestDriver::SelectGate(){bFurnishing=false;Selected=ERBuildingLayout::EBuildPart::GateFrame;Message(TEXT("Gate frame: 6 Wood"));}
+
+void AERH2TestDriver::SelectChest(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Chest;Message(TEXT("Chest: 12 Wood; F5 resource, F6 deposit, F7 withdraw"));}
+void AERH2TestDriver::SelectTable(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Table;Message(TEXT("Table: 8 Wood"));}
+void AERH2TestDriver::SelectBed(){bFurnishing=true;SelectedFurniture=ERBuildingLayout::EFurniture::Bed;Message(TEXT("Bed: 10 Wood (prototype furniture)"));}
+
+namespace
+{
+    const TCHAR* StorageName(ERBuildingLayout::EStoredResource Resource)
+    {
+        using namespace ERBuildingLayout;
+        return Resource==EStoredResource::Wood?TEXT("Wood"):Resource==EStoredResource::Stone?TEXT("Stone"):TEXT("Metal");
+    }
+}
+void AERH2TestDriver::CycleStoredResource()
+{
+    using namespace ERBuildingLayout;
+    StoredResource=static_cast<EStoredResource>((static_cast<uint8>(StoredResource)+1)%3);
+    Message(FString::Printf(TEXT("H2 storage selected: %s"),StorageName(StoredResource)));
+}
+void AERH2TestDriver::Deposit(){Transfer(true);}
+void AERH2TestDriver::Withdraw(){Transfer(false);}
+void AERH2TestDriver::Transfer(bool bDeposit)
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || SelectedFurniture!=EFurniture::Chest){Message(TEXT("Select chest first (F2)"));return;}
+    FFurnishRequest R; UERInventoryComponent* Inv=nullptr;
+    if(!MakeFurnitureRequest(true,R,Inv)) {Message(TEXT("Aim at chest; close inventory"));return;}
+    const auto Result=Runtime->TryStorage(R,StoredResource,5,bDeposit,Inv);
+    if(Result==EStorageStatus::Success)
+        Message(FString::Printf(TEXT("Chest: %d %s after transfer"),Runtime->GetChestStock(R,StoredResource),StorageName(StoredResource)));
+    else Message(FString::Printf(TEXT("H2 storage rejected (%d)"),static_cast<int32>(Result)));
+}
+bool AERH2TestDriver::MakeFurnitureRequest(bool bExisting,ERBuildingLayout::FFurnishRequest& Out,
+    UERInventoryComponent*& Inventory) const
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || !IsValid(Runtime) || !Controller.IsValid()) return false;
+    APawn* Pawn=Controller->GetPawn();
+    if(!IsValid(Pawn)) return false;
+    Inventory=Pawn->FindComponentByClass<UERInventoryComponent>();
+    if(!IsValid(Inventory) || Inventory->IsInventoryOpen()) return false;
+    FVector Camera;FRotator Rotation;
+    Controller->GetPlayerViewPoint(Camera,Rotation);
+    const auto& Grid=Runtime->GetFixedGrid();
+    const FVector Local=Grid.InverseTransformPosition(Camera);
+    const FVector Dir=Grid.InverseTransformVectorNoScale(Rotation.Vector());
+    const FVector Source=Grid.InverseTransformPosition(Pawn->GetActorLocation());
+    FPoint3 Target;
+    if(!TryAimAtPlane(FurnitureAnchorZ,{Local.X,Local.Y,Local.Z},{Dir.X,Dir.Y,Dir.Z},Target)) return false;
+    FFurnishRequest Candidate{SelectedFurniture,bExisting?EBuildAction::Remove:EBuildAction::Place,{Source.X,Source.Y,Source.Z},Target};
+    FCell Cell;
+    if(!TryResolveFurniture(Candidate,Cell)) return false;
+    const FVector End=Grid.TransformPosition(FVector(Cell.X*CellSizeCm,Cell.Y*CellSizeCm,FurnitureAnchorZ));
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(ERH2FurnishingAim),false);
+    Params.AddIgnoredActor(Pawn);
+    FHitResult Hit;
+    if(GetWorld()->LineTraceSingleByChannel(Hit,Camera,End,ECC_Visibility,Params))
+    {
+        if(Hit.bStartPenetrating) return false;
+        // A hit on the selected existing furniture itself is permitted, never an intervening wall.
+        if(FVector::Dist(Hit.ImpactPoint,End)>10.0)
+        {
+            if(!bExisting || !Runtime->OwnsStructure(Hit.GetActor())) return false;
+            const FVector P=Grid.InverseTransformPosition(Hit.ImpactPoint);
+            std::vector<ERBuildingLayout::FBox> Boxes;
+            if(!TryFurnitureGeometry(Cell,Candidate.Kind,Boxes)) return false;
+            bool bOnTarget=false;
+            for(const auto& B:Boxes)
+                if(FMath::Abs(P.X-B.X)<=B.SizeX/2+2 && FMath::Abs(P.Y-B.Y)<=B.SizeY/2+2 && FMath::Abs(P.Z-B.Z)<=B.SizeZ/2+2) bOnTarget=true;
+            if(!bOnTarget) return false;
+        }
+    }
+    Out=Candidate;return true;
+}
+
+void AERH2TestDriver::CycleUtility()
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || SelectedFurniture<EFurniture::SolarPanel || SelectedFurniture>=EFurniture::Planter)
+        SelectedFurniture=EFurniture::SolarPanel;
+    else SelectedFurniture=static_cast<EFurniture>(static_cast<uint8>(SelectedFurniture)+1);
+    bFurnishing=true;
+    const TCHAR* Name=SelectedFurniture==EFurniture::SolarPanel?TEXT("Solar panel"):
+        SelectedFurniture==EFurniture::Lamp?TEXT("Lamp"):SelectedFurniture==EFurniture::WaterTank?TEXT("Water tank"):TEXT("Planter");
+    Message(FString::Printf(TEXT("%s: %d Wood (test)"),Name,FurnishCost(SelectedFurniture)));
+}
+void AERH2TestDriver::ToggleSunlight()
+{
+    if(IsValid(Runtime)) Message(Runtime->ToggleTestSunlight()?TEXT("H2 solar test mode toggled"):TEXT("H2 solar mode rejected"));
+}

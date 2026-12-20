@@ -2,6 +2,7 @@
 
 #include "ERBuildingTransaction.h"
 #include "ERBuildingUpgrades.h"
+#include "ERBuildingFurnishings.h"
 
 class UERInventoryComponent;
 
@@ -9,6 +10,7 @@ namespace ERH2InventoryBridge
 {
     // All-or-nothing debit of existing Wood stacks on the game thread.
     bool TryDebitWood(UERInventoryComponent* Inventory,int Amount);
+    bool TryTransferStorage(UERInventoryComponent* Inventory,ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit);
     bool TryDebitUpgrade(UERInventoryComponent* Inventory,ERBuildingLayout::EBuildTier Resource,int Amount);
 
     // Optional game-thread adapter for the existing H1 inventory API. Only commits

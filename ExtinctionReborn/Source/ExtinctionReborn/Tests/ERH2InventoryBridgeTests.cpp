@@ -50,6 +50,15 @@ bool FERH2InventoryBridgeRules::RunTest(const FString& Parameters)
     TestEqual(TEXT("metal untouched"),Inventory->GetItemCount(Metal),24);
     TestTrue(TEXT("metal debit"),ERH2InventoryBridge::TryDebitUpgrade(Inventory,EBuildTier::Metal,24));
     TestEqual(TEXT("zero metal"),Inventory->GetItemCount(Metal),0);
+    Inventory->InventorySlots.SetNum(1);
+    Inventory->InventorySlots[0]=FERInventoryItem();
+    TestTrue(TEXT("withdraw into empty inventory"),ERH2InventoryBridge::TryTransferStorage(Inventory,EStoredResource::Wood,5,false));
+    TestEqual(TEXT("five wood withdrawn"),Inventory->GetItemCount(Wood),5);
+    TestTrue(TEXT("deposit two"),ERH2InventoryBridge::TryTransferStorage(Inventory,EStoredResource::Wood,2,true));
+    TestEqual(TEXT("three wood remaining"),Inventory->GetItemCount(Wood),3);
+    Inventory->InventorySlots[0].MaxStack=4;
+    TestFalse(TEXT("partial withdrawal rolled back"),ERH2InventoryBridge::TryTransferStorage(Inventory,EStoredResource::Wood,2,false));
+    TestEqual(TEXT("partial add did not change stack"),Inventory->GetItemCount(Wood),3);
     return true;
 }
 #endif

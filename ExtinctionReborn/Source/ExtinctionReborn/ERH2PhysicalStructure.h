@@ -3,10 +3,13 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ERBuildingTierGeometry.h"
+#include "ERBuildingFurnishings.h"
+#include "ERBuildingUtilities.h"
 #include "ERH2PhysicalStructure.generated.h"
 
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
+class UPointLightComponent;
 
 // Transient, single-storey prototype; created only by the opt-in H2 runtime.
 // Hidden and non-colliding until the complete candidate has been staged.
@@ -19,7 +22,8 @@ public:
     AERH2PhysicalStructure();
     bool StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
         const ERBuildingLayout::FClosedDoors& ClosedDoors={},
-        const ERBuildingLayout::FUpgradeState& Upgrades={});
+        const ERBuildingLayout::FUpgradeState& Upgrades={},
+        const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true);
     void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
     void PublishStaged();
     void Deactivate();
@@ -31,5 +35,7 @@ private:
     TObjectPtr<UInstancedStaticMeshComponent> StoneMeshes;
     UPROPERTY(VisibleAnywhere, Category="ER|H2")
     TObjectPtr<UInstancedStaticMeshComponent> MetalMeshes;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UPointLightComponent>> UtilityLights;
     bool bReady=false;
 };

@@ -49,6 +49,16 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     TestTrue(TEXT("decode closed gate"),Save->DecodeDoors(GateLayout,Loaded));
     Save->ClosedDoorRecords[0].Part=static_cast<uint8>(EEdgePart::DoorFrame);
     TestFalse(TEXT("gate record cannot masquerade as door"),Save->DecodeDoors(GateLayout,Loaded));
+    FFurnishings Furniture,LoadedFurniture;
+    Furniture.emplace(FCell{0,0},FFurnitureRecord{EFurniture::Chest,{}});
+    TestTrue(TEXT("encode furniture"),Save->EncodeFurniture(GateLayout,Furniture));
+    TestTrue(TEXT("decode furniture"),Save->DecodeFurniture(GateLayout,LoadedFurniture));
+    TestEqual(TEXT("one furniture record"),static_cast<int32>(LoadedFurniture.size()),1);
+    Furniture.begin()->second.Stock[0]=5;
+    TestFalse(TEXT("nonempty chest cannot be saved"),Save->EncodeFurniture(GateLayout,Furniture));
+    Save->FurnitureRecords.Add(Save->FurnitureRecords[0]);
+    TestFalse(TEXT("duplicate furniture rejected"),Save->DecodeFurniture(GateLayout,LoadedFurniture));
+    TestEqual(TEXT("loaded furniture unchanged"),static_cast<int32>(LoadedFurniture.size()),1);
     FPoint3 Target;
     TestTrue(TEXT("foundation aim"),TryAimAtBuildPlane(EBuildPart::Foundation,{0,0,160},{1,0,-1},Target));
     TestTrue(TEXT("plane height"),Target.Z==0);

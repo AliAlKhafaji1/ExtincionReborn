@@ -65,10 +65,11 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::TryApply(
     return CommitStagedBuild(Layout,LocalRequest,Inventory->GetItemCount(Wood),Evidence,
         [&](const FOccupancySnapshot& Snapshot)
         {
-            if(Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()>MaxIsolatedSavePieces) return false;
+            if(Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+Furniture.size()>MaxIsolatedSavePieces ||
+                !ValidateFurnishings(Snapshot,Furniture)) return false;
             CandidateDoors=RetainExistingDoors(Snapshot,ClosedDoors);
             CandidateUpgrades=RetainUpgrades(Snapshot,Upgrades);
-            Staged=StageCandidate(Snapshot,CandidateDoors,CandidateUpgrades);
+            Staged=StageCandidate(Snapshot,CandidateDoors,CandidateUpgrades,Furniture,bTestSunlight);
             return IsValid(Staged);
         },
         [&]()
@@ -104,7 +105,8 @@ ERBuildingLayout::FBuildOutcome AERH2BuildRuntime::PreviewApply(
     const auto Evidence=ERH2WorldQueryBridge::GatherPlacementEvidence(
         GetWorld(),FixedGrid,LocalRequest,CurrentStructure.Get());
     auto Result=PreparePaidBuild(Layout,LocalRequest,Inventory->GetItemCount(FName(TEXT("Wood"))),Evidence,Candidate);
-    if(Result.Status==ETransactionStatus::Success && Candidate.FoundationCount()+Candidate.EdgeCount()+Candidate.RoofCount()>MaxIsolatedSavePieces)
+    if(Result.Status==ETransactionStatus::Success && (Candidate.FoundationCount()+Candidate.EdgeCount()+Candidate.RoofCount()+Furniture.size()>MaxIsolatedSavePieces ||
+        !ValidateFurnishings(Candidate.Capture(),Furniture)))
         Result.Status=ETransactionStatus::WorldStageRejected;
     return Result;
 }
@@ -141,7 +143,7 @@ bool AERH2BuildRuntime::TryToggleDoor(const ERBuildingLayout::FBuildRequest& Req
     FClosedDoors Candidate;
     if(!PrepareDoorToggle(Snapshot,ClosedDoors,Request,[&](const ERBuildingLayout::FBox& Box)
         {return DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box);},Candidate)) return false;
-    auto* Staged=StageCandidate(Snapshot,Candidate,Upgrades);
+    auto* Staged=StageCandidate(Snapshot,Candidate,Upgrades,Furniture,bTestSunlight);
     if(!IsValid(Staged)) return false;
     ClosedDoors.swap(Candidate);
     PublishCandidate(Staged);
@@ -159,6 +161,7 @@ FString AERH2BuildRuntime::GetIsolatedSlotName() const
 
 bool AERH2BuildRuntime::SaveIsolatedTest()
 {
+    if(!IsInGameThread() || ERBuildingLayout::HasFurnitureStock(Furniture)) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying)
         return false;
     if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
@@ -170,7 +173,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     if(!Map.StartsWith(TEXT("ER_H2Test_"))) return false;
     auto* Save=Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass()));
     if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors) ||
-        !Save->EncodeUpgrades(Layout.Capture(),Upgrades)) return false;
+        !Save->EncodeUpgrades(Layout.Capture(),Upgrades) || !Save->EncodeFurniture(Layout.Capture(),Furniture)) return false;
     Save->MapName=Map;
     Save->Grid=FixedGrid;
     return UGameplayStatics::SaveGameToSlot(Save,Slot,0);
@@ -179,6 +182,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
 bool AERH2BuildRuntime::LoadIsolatedTest()
 {
     using namespace ERBuildingLayout;
+    if(!IsInGameThread() || HasFurnitureStock(Furniture)) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying) return false;
     UWorld* World=GetWorld();
     if(!IsValid(World) || !World->IsGameWorld()) return false;
@@ -191,8 +195,15 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     FOccupancySnapshot Snapshot;
     FClosedDoors CandidateDoors;
     FUpgradeState CandidateUpgrades;
+    FFurnishings CandidateFurniture;
     if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
-        !Save->DecodeUpgrades(Snapshot,CandidateUpgrades)) return false;
+        !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture)) return false;
+    for(const auto& P:CandidateFurniture)
+    {
+        std::vector<ERBuildingLayout::FBox> Boxes;
+        if(!TryFurnitureGeometry(P.first,P.second.Kind,Boxes)) return false;
+        for(const auto& Box:Boxes) if(!DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box)) return false;
+    }
     std::vector<ERBuildingLayout::FBox> Panels;
     if(!TryDoorGeometry(Snapshot,CandidateDoors,Panels)) return false;
     for(const auto& Box:Panels) if(!DoorPanelClear(World,FixedGrid,CurrentStructure.Get(),Box)) return false;
@@ -200,17 +211,19 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     if(!PrepareIsolatedRestore(Snapshot,[&](const FBuildRequest& R)
         {return ERH2WorldQueryBridge::GatherPlacementEvidence(World,FixedGrid,R,CurrentStructure.Get());},
         Candidate)) return false;
-    auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades);
+    auto* Staged=StageCandidate(Candidate.Capture(),CandidateDoors,CandidateUpgrades,CandidateFurniture,bTestSunlight);
     if(!IsValid(Staged)) return false;
     Layout=std::move(Candidate);
     ClosedDoors.swap(CandidateDoors);
     Upgrades.swap(CandidateUpgrades);
+    Furniture.swap(CandidateFurniture);
     PublishCandidate(Staged);
     return true;
 }
 
 AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
-    const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers)
+    const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
+    const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight)
 {
     UWorld* World=GetWorld();
     if(!IsValid(World)) return nullptr;
@@ -221,7 +234,7 @@ AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout
     auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
     if(!IsValid(Staged)) return nullptr;
     Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get());
-    if(!Staged->StageSnapshot(Snapshot,Doors,Tiers))
+    if(!Staged->StageSnapshot(Snapshot,Doors,Tiers,FurnitureState,bSunlight))
     {
         Staged->Deactivate();Staged->Destroy();return nullptr;
     }
@@ -253,7 +266,7 @@ ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
         Inventory->GetItemCount(FName(TEXT("Stone"))),Inventory->GetItemCount(FName(TEXT("Metal"))),
         [&](const FUpgradeState& Candidate)
         {
-            Staged=StageCandidate(Snapshot,ClosedDoors,Candidate);
+            Staged=StageCandidate(Snapshot,ClosedDoors,Candidate,Furniture,bTestSunlight);
             return IsValid(Staged);
         },
         [&]()
@@ -262,4 +275,92 @@ ERBuildingLayout::FUpgradeOutcome AERH2BuildRuntime::TryUpgrade(
         },
         [&](EBuildTier Tier,int Cost){return ERH2InventoryBridge::TryDebitUpgrade(Inventory,Tier,Cost);},
         [&](){PublishCandidate(Staged);});
+}
+
+ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,
+    UERInventoryComponent* Inventory)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    TGuardValue<bool> Applying(bApplying,true);
+    const auto S=Layout.Capture();
+    AERH2PhysicalStructure* Staged=nullptr;
+    return CommitFurnish(S,Furniture,Request,Inventory->GetItemCount(FName(TEXT("Wood"))),
+        [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},
+        [&](const FFurnishings& Candidate)
+        {
+            if(S.Foundations.size()+S.Edges.size()+S.Roofs.size()+Candidate.size()>MaxIsolatedSavePieces) return false;
+            Staged=StageCandidate(S,ClosedDoors,Upgrades,Candidate,bTestSunlight);
+            return IsValid(Staged);
+        },
+        [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
+        [&](int Amount){return ERH2InventoryBridge::TryDebitWood(Inventory,Amount);},
+        [&](){PublishCandidate(Staged);});
+}
+
+ERBuildingLayout::EStorageStatus AERH2BuildRuntime::TryStorage(const ERBuildingLayout::FFurnishRequest& Request,
+    ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory)
+{
+    using namespace ERBuildingLayout;
+    FCell Cell;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
+        Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return EStorageStatus::Invalid;
+    TGuardValue<bool> Applying(bApplying,true);
+    return TransferStorage(Furniture,Cell,Resource,Amount,Deposit,[&](EStoredResource Item,int N,bool In)
+        {return ERH2InventoryBridge::TryTransferStorage(Inventory,Item,N,In);});
+}
+
+int32 AERH2BuildRuntime::GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,
+    ERBuildingLayout::EStoredResource Resource) const
+{
+    using namespace ERBuildingLayout;
+    FCell Cell;
+    const auto I=static_cast<std::size_t>(Resource);
+    if(!IsInGameThread() || I>=3 || Request.Kind!=EFurniture::Chest || !TryResolveFurniture(Request,Cell)) return 0;
+    const auto It=Furniture.find(Cell);
+    return It==Furniture.end() || It->second.Kind!=EFurniture::Chest?0:It->second.Stock[I];
+}
+
+bool AERH2BuildRuntime::OwnsStructure(const AActor* Actor) const
+{
+    return IsValid(CurrentStructure) && Actor==CurrentStructure.Get();
+}
+
+ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,
+    UERInventoryComponent* Inventory) const
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return {};
+    FFurnishings Candidate;
+    auto Result=PrepareFurnish(Layout.Capture(),Furniture,Request,Inventory->GetItemCount(FName(TEXT("Wood"))),
+        [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},Candidate);
+    if(Result.Status==EFurnishStatus::Success && Layout.FoundationCount()+Layout.EdgeCount()+Layout.RoofCount()+Candidate.size()>MaxIsolatedSavePieces)
+        Result.Status=EFurnishStatus::StageRejected;
+    return Result;
+}
+
+bool AERH2BuildRuntime::GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const
+{
+    return IsInGameThread() && ERBuildingLayout::TryAnalyzeUtilities(Layout.Capture(),Furniture,bTestSunlight,Out);
+}
+bool AERH2BuildRuntime::ToggleTestSunlight()
+{
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
+    TGuardValue<bool> Applying(bApplying,true);
+    auto* Staged=StageCandidate(Layout.Capture(),ClosedDoors,Upgrades,Furniture,!bTestSunlight);
+    if(!IsValid(Staged)) return false;
+    bTestSunlight=!bTestSunlight;
+    PublishCandidate(Staged);
+    return true;
 }

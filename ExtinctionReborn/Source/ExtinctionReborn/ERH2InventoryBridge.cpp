@@ -50,3 +50,31 @@ ERBuildingLayout::FBuildOutcome ERH2InventoryBridge::TryCommitLogicalBuild(
     return CommitPaidBuild(Layout,Request,Inventory->GetItemCount(Wood),FreshEvidence,
         [&](int Amount){return TryDebitWood(Inventory,Amount);});
 }
+
+bool ERH2InventoryBridge::TryTransferStorage(UERInventoryComponent* Inventory,
+    ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !IsValid(Inventory) || Amount<=0 || Amount>ChestCapacity) return false;
+    FName Id;
+    switch(Resource)
+    {
+    case EStoredResource::Wood: Id=FName(TEXT("Wood"));break;
+    case EStoredResource::Stone: Id=FName(TEXT("Stone"));break;
+    case EStoredResource::Metal: Id=FName(TEXT("Metal"));break;
+    default: return false;
+    }
+    if(Deposit) return TryDebitItem(Inventory,Id,Amount);
+    const auto Slots=Inventory->InventorySlots;
+    const auto Hotbar=Inventory->HotbarSlots;
+    const auto Instances=Inventory->BarInstances;
+    const int32 Active=Inventory->ActiveHotbarIndex;
+    const int32 Before=Inventory->GetItemCount(Id);
+    if(Inventory->AddItem(Id,Id.ToString(),Amount,100)==Amount &&
+        Inventory->GetItemCount(Id)==Before+Amount) return true;
+    Inventory->InventorySlots=Slots;
+    Inventory->HotbarSlots=Hotbar;
+    Inventory->BarInstances=Instances;
+    Inventory->ActiveHotbarIndex=Active;
+    return false;
+}

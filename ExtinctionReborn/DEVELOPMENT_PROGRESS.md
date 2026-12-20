@@ -198,3 +198,6 @@ Geïsoleerde testdeurpanelen met overlapcontrole, zichtlijncontrole, nederzettin
 
 ## 20 december 2026 – H2 ronde 12
 Native test-upgradeadapter voor Stone/Metal, drie configureerbare materiaalcomponenten, isolatie van tieropslag, hekken/poorten en v3 layoutmigratie toegevoegd. Veertien zelfstandige C++17-suites geslaagd. Werkelijke UE-build, gameplay-integratie en visuele acceptatie niet uitgevoerd. Zie H2_ACCEPTANCE.md en H2_BUILDING_LAYOUT.md ronde 12.
+
+## 20 december 2026 – H2 ronde 13
+Testmeubels, afzonderlijke grondstoffenkisten met rollback, leeg-meubelopslag v4, zonnepaneel-/lampnetwerk en watercapaciteit/plantbakoverzicht toegevoegd. Zestien standalone C++17-suites geslaagd. Werkelijke UE-build en speeltests ontbreken; geen permanente kistinhoud of echte water/farming. Zie H2_ACCEPTANCE.md.

@@ -5,6 +5,8 @@
 #include "ERBuildingStaging.h"
 #include "ERBuildingSettlement.h"
 #include "ERBuildingUpgrades.h"
+#include "ERBuildingFurnishings.h"
+#include "ERBuildingUtilities.h"
 #include "ERH2BuildRuntime.generated.h"
 
 class AERH2PhysicalStructure;
@@ -28,6 +30,13 @@ public:
 
     const FTransform& GetFixedGrid() const { return FixedGrid; }
     ERBuildingLayout::FUpgradeOutcome TryUpgrade(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
+    bool ToggleTestSunlight();
+    bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;
+    bool OwnsStructure(const AActor* Actor) const;
+    ERBuildingLayout::FFurnishOutcome PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory) const;
+    ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory);
+    ERBuildingLayout::EStorageStatus TryStorage(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource,int Amount,bool Deposit,UERInventoryComponent* Inventory);
+    int32 GetChestStock(const ERBuildingLayout::FFurnishRequest& Request,ERBuildingLayout::EStoredResource Resource) const;
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool SaveIsolatedTest();
@@ -57,12 +66,15 @@ private:
     TObjectPtr<UMaterialInterface> MetalMaterial;
 
     AERH2PhysicalStructure* StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
-        const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers);
+        const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
+        const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight);
     void PublishCandidate(AERH2PhysicalStructure* Staged);
     FString GetIsolatedSlotName() const;
     ERBuildingLayout::FOccupancy Layout;
     ERBuildingLayout::FClosedDoors ClosedDoors;
     ERBuildingLayout::FUpgradeState Upgrades;
+    ERBuildingLayout::FFurnishings Furniture;
     FTransform FixedGrid=FTransform::Identity;
     bool bApplying=false;
+    bool bTestSunlight=true;
 };
