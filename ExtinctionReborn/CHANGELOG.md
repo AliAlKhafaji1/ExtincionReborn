@@ -129,3 +129,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 ## 20 december 2026 – H2 ronde 3 (afzonderlijke branch)
 - ERBuildingOccupancy.h: versieerbare deterministische snapshot en transactioneel herstel van funderingen en canonieke muurslots, met validatie.
 - ERBuildingSnapshotTests.cpp en Tools/H2SnapshotTests.cpp: regressie- en hersteltests. Drie standalone H2-suites geslaagd; geen Unreal-build of PIE. Geen wijziging aan H1, kaart, assets of echte saves. Zie H2_BUILDING_LAYOUT.md.
+
+
+## 20 december 2026 – H2 ronde 4 (afzonderlijke branch)
+- ERBuildingGeometry.h, ERH2StructurePreview.h/.cpp, ERBuildingGeometryTests.cpp en Tools/H2GeometryTests.cpp: gevalideerde 3D-boxweergave en optionele native editor-preview van een testhuis, met openingen en optionele OBJ-export. Vier standalone testsuites geslaagd, geen UE-build of PIE. Geen H1-, map-, asset- of savewijziging.

@@ -296,3 +296,7 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 20 december 2026 – voortzetting H2 op GitHub
 De afzonderlijke branch chatgpt/h2-basebuilding bevat grid-, occupancy- en logische snapshotregels. De bestaande lokale ERFoundation-proef is niet in deze branch beschikbaar. Geen synchronisatie naar de hoofdkaart, H1 of de lokale editor. Standalone tests geslaagd; UE 5.8 compile/PIE nog niet uitgevoerd. Exact hervatpunt en beperkingen: H2_BUILDING_LAYOUT.md, ronde 3.
+
+
+## 20 december 2026 – H2 ronde 4 op GitHub
+Native previewactor en geteste 3D-geometrie toegevoegd op chatgpt/h2-basebuilding. De afzonderlijke lokale funderingsproef is nog niet beschikbaar via GitHub; geen runtime-integratie of mapwijziging. Zie H2_BUILDING_LAYOUT.md ronde 4 voor afmetingen, tests, beperkingen en hervatpunt.
