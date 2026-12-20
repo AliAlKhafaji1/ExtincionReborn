@@ -38,6 +38,8 @@ public:
     bool HasIsolatedEconomy() const { return bEconomyActive; }
     int32 GetBuildResource(ERBuildingLayout::EStoredResource Resource,UERInventoryComponent* Inventory) const;
     bool AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep& Out);
+    bool AdvanceTestPower(ERBuildingLayout::FPowerStep& Out);
+    ERBuildingLayout::EGeneratorStatus ChargeTestGenerator(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory);
     bool HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request);
     bool ToggleTestSunlight();
     bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;

@@ -40,6 +40,7 @@ struct FERH2SavedFurniture
     UPROPERTY(SaveGame) int32 StockWood=0;
     UPROPERTY(SaveGame) int32 StockStone=0;
     UPROPERTY(SaveGame) int32 StockMetal=0;
+    UPROPERTY(SaveGame) int32 Charge=0;
 };
 
 // Separate test save; never used by existing player or world saves.
@@ -48,7 +49,7 @@ class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=10;
+    UPROPERTY(SaveGame) int32 Version=11;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;

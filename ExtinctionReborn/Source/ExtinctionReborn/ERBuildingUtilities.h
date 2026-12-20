@@ -6,15 +6,17 @@ namespace ERBuildingLayout
 {
     constexpr int SolarOutput=2; // abstract game power units per unroofed panel
     constexpr int LampDemand=1;
+    constexpr int GeneratorOutput=3;
+    constexpr int GeneratorRechargeCost=3;
     struct FUtilityGroup
     {
         FCell Id;
-        int PowerAvailable=0,PowerDemand=0,WaterCapacity=0,WaterStored=0,Planters=0,MaturePlanters=0;
-        std::set<FCell,FCellLess> TankCells,PlanterCells;
+        int PowerAvailable=0,PowerDemand=0,SolarAvailable=0,GeneratorCharge=0,WaterCapacity=0,WaterStored=0,Planters=0,MaturePlanters=0;
+        std::set<FCell,FCellLess> TankCells,PlanterCells,ChargedGenerators;
         std::set<FCell,FCellLess> PoweredLamps;
     };
     // Adjacency of foundation tiles represents the provisional utility network.
-    // No wiring, real electrical specifications, fuel, water flow or farming.
+    // No physical wiring, real electrical specifications, water flow or farming.
     inline bool TryAnalyzeUtilities(const FOccupancySnapshot& S,const FFurnishings& Furniture,
         bool Sunlight,std::vector<FUtilityGroup>& Out)
     {
@@ -35,7 +37,14 @@ namespace ERBuildingLayout
                 const auto F=Furniture.find(C);
                 if(F!=Furniture.end())
                 {
-                    if(F->second.Kind==EFurniture::SolarPanel && Sunlight && !Layout.HasRoof(C)) Group.PowerAvailable+=SolarOutput;
+                    if(F->second.Kind==EFurniture::SolarPanel && Sunlight && !Layout.HasRoof(C))
+                    {Group.PowerAvailable+=SolarOutput;Group.SolarAvailable+=SolarOutput;}
+                    if(F->second.Kind==EFurniture::Generator)
+                    {
+                        Group.GeneratorCharge+=F->second.Charge;
+                        if(F->second.Charge>0)
+                        {Group.PowerAvailable+=GeneratorOutput;Group.ChargedGenerators.insert(C);}
+                    }
                     if(F->second.Kind==EFurniture::Lamp) {Group.PowerDemand+=LampDemand;Lamps.insert(C);}
                     if(F->second.Kind==EFurniture::WaterTank)
                     {
@@ -60,6 +69,48 @@ namespace ERBuildingLayout
         }
         Out.swap(Result);
         return true;
+    }
+
+    // Abstract test economy: one charged unit costs in-game wood. No real
+    // energy/fuel specifications or continuous time simulation.
+    enum class EGeneratorStatus : std::uint8_t {Success,Invalid,Missing,Full,InsufficientWood,StageRejected,PaymentRejected};
+    template<class TStage,class TDiscard,class TDebit,class TPublish>
+    EGeneratorStatus CommitGeneratorCharge(const FOccupancySnapshot& S,FFurnishings& Furniture,FCell Cell,
+        int Wood,TStage&& Stage,TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+    {
+        if(!ValidateFurnishings(S,Furniture) || !IsValid(Cell)) return EGeneratorStatus::Invalid;
+        auto It=Furniture.find(Cell);
+        if(It==Furniture.end() || It->second.Kind!=EFurniture::Generator) return EGeneratorStatus::Missing;
+        if(It->second.Charge>=GeneratorChargeCapacity) return EGeneratorStatus::Full;
+        if(Wood<GeneratorRechargeCost) return EGeneratorStatus::InsufficientWood;
+        FFurnishings Candidate=Furniture;
+        ++Candidate.at(Cell).Charge;
+        if(!Stage(Candidate)){Discard();return EGeneratorStatus::StageRejected;}
+        if(!Debit(GeneratorRechargeCost)){Discard();return EGeneratorStatus::PaymentRejected;}
+        Furniture.swap(Candidate);Publish();
+        return EGeneratorStatus::Success;
+    }
+    struct FPowerStep {int ChargeUsed=0,PoweredBefore=0,PoweredAfter=0;};
+    inline bool PreparePowerStep(const FOccupancySnapshot& S,const FFurnishings& Furniture,bool Sunlight,
+        FFurnishings& Out,FPowerStep& StepOut)
+    {
+        std::vector<FUtilityGroup> Groups;
+        if(!TryAnalyzeUtilities(S,Furniture,Sunlight,Groups)) return false;
+        FFurnishings Candidate=Furniture;
+        FPowerStep Step;
+        for(const auto& Group:Groups)
+        {
+            Step.PoweredBefore+=static_cast<int>(Group.PoweredLamps.size());
+            int Needed=std::max(0,Group.PowerDemand-Group.SolarAvailable);
+            for(const auto& C:Group.ChargedGenerators)
+            {
+                if(Needed<=0) break;
+                --Candidate.at(C).Charge;++Step.ChargeUsed;Needed-=GeneratorOutput;
+            }
+        }
+        if(!TryAnalyzeUtilities(S,Candidate,Sunlight,Groups)) return false;
+        for(const auto& Group:Groups) Step.PoweredAfter+=static_cast<int>(Group.PoweredLamps.size());
+        Out.swap(Candidate);StepOut=Step;return true;
     }
 
     constexpr int TestRainGain=20;

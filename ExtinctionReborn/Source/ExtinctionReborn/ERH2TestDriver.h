@@ -52,6 +52,8 @@ private:
     void CycleStair();
     void CycleUtility();
     void ToggleSunlight();
+    void ChargeGenerator();
+    void PowerPulse();
     void SelectChest();
     void SelectTable();
     void SelectBed();

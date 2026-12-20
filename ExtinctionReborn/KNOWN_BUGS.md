@@ -111,3 +111,6 @@ Bovenste kisten/tafels/bedden zijn boxprototypes, één meubel per tegel; trapla
 
 ## 21 december 2026 – H2 ronde 20
 Shelter is een horizontale roosteranalyse van overdekte tegels en openingen; ramen, lage hekken en open deuren tellen als open. Geen volledige weersafdichting, ventilatie, pathfinding, temperatuur of eigendom. Debugweergave en Unreal-build niet geverifieerd; overige open punten blijven gelden.
+
+## 21 december 2026 – H2 ronde 21
+Generator is boxprototype met uitsluitend spelwaarden en handmatige energiepulsen. Geen tijdgestuurd verbruik, fysieke kabels, echte elektrische/fuel-simulatie of bovenste generator. Normale H1-inventory testmodus weigert save/load met aanwezige generatorlading (walletmodus ondersteunt v11). Werkelijke UE-invoer/licht/rendering/opslag ontbreekt.

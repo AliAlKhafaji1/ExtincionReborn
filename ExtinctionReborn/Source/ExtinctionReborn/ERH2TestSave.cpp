@@ -8,7 +8,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=10; // isolated file schema; logical occupancy remains v3
+    Version=11; // isolated file schema; logical occupancy remains v3
     Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();UpperUpgradeRecords.Reset();UpperFurnitureRecords.Reset();
     bHasTestWallet=false;WalletAmounts=FIntVector::ZeroValue;SaveGeneration=0;
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
@@ -27,7 +27,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11) return false;
     if((Version<7 && bHasTestWallet) || (!bHasTestWallet && (WalletAmounts!=FIntVector::ZeroValue || SaveGeneration!=0))) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
@@ -119,14 +119,14 @@ bool UERH2TestSave::EncodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
 {
     using namespace ERBuildingLayout;
     if(Furniture.size()>MaxIsolatedSavePieces || Snapshot.Foundations.size()+Snapshot.Edges.size()+Snapshot.Roofs.size()+Furniture.size()>MaxIsolatedSavePieces ||
-        (!bHasTestWallet && HasFurnitureStock(Furniture)) || !ValidateFurnishings(Snapshot,Furniture)) return false;
+        (!bHasTestWallet && (HasFurnitureStock(Furniture) || HasGeneratorCharge(Furniture))) || !ValidateFurnishings(Snapshot,Furniture)) return false;
     FurnitureRecords.Reset();
     for(const auto& P:Furniture)
     {
         FERH2SavedFurniture R;
         R.Cell=FIntPoint(P.first.X,P.first.Y);
         R.Kind=static_cast<uint8>(P.second.Kind);
-        R.Water=P.second.Water;R.Growth=P.second.Growth;
+        R.Water=P.second.Water;R.Growth=P.second.Growth;R.Charge=P.second.Charge;
         R.StockWood=P.second.Stock[0];R.StockStone=P.second.Stock[1];R.StockMetal=P.second.Stock[2];
         FurnitureRecords.Add(R);
     }
@@ -143,8 +143,10 @@ bool UERH2TestSave::DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
     for(const auto& R:FurnitureRecords)
     {
         if(Version<5 && (R.Water!=0 || R.Growth!=0)) return false;
+        if((Version<11 && (R.Charge!=0 || R.Kind==static_cast<uint8>(EFurniture::Generator))) ||
+            (!bHasTestWallet && R.Charge!=0)) return false;
         if((Version<7 || !bHasTestWallet) && (R.StockWood!=0 || R.StockStone!=0 || R.StockMetal!=0)) return false;
-        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{R.StockWood,R.StockStone,R.StockMetal},R.Water,R.Growth}).second) return false;
+        if(!Candidate.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),{R.StockWood,R.StockStone,R.StockMetal},R.Water,R.Growth,R.Charge}).second) return false;
     }
     if(!ValidateFurnishings(Snapshot,Candidate)) return false;
     Out.swap(Candidate);
@@ -202,7 +204,7 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
     FUpperStorey Candidate;
     for(const auto& R:UpperFurnitureRecords)
     {
-        if(R.Water!=0 || R.Growth!=0 || (!bHasTestWallet && (R.StockWood!=0 || R.StockStone!=0 || R.StockMetal!=0))) return false;
+        if(R.Water!=0 || R.Growth!=0 || R.Charge!=0 || (!bHasTestWallet && (R.StockWood!=0 || R.StockStone!=0 || R.StockMetal!=0))) return false;
         if(!Candidate.Furniture.emplace(FCell{R.Cell.X,R.Cell.Y},FFurnitureRecord{static_cast<EFurniture>(R.Kind),
             {R.StockWood,R.StockStone,R.StockMetal}}).second) return false;
     }
@@ -227,14 +229,14 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
 
 bool UERH2TestSave::EncodeWallet(const ERBuildingLayout::FTestWallet& Wallet)
 {
-    if(Version!=10 || !Wallet.IsValid()) return false;
+    if(Version!=11 || !Wallet.IsValid()) return false;
     WalletAmounts=FIntVector(Wallet.Amounts[0],Wallet.Amounts[1],Wallet.Amounts[2]);
     bHasTestWallet=true;
     return true;
 }
 bool UERH2TestSave::DecodeWallet(ERBuildingLayout::FTestWallet& Out) const
 {
-    if((Version!=7 && Version!=8 && Version!=9 && Version!=10) || !bHasTestWallet) return false;
+    if((Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11) || !bHasTestWallet) return false;
     ERBuildingLayout::FTestWallet Candidate{{WalletAmounts.X,WalletAmounts.Y,WalletAmounts.Z}};
     if(!Candidate.IsValid()) return false;
     Out=Candidate;return true;

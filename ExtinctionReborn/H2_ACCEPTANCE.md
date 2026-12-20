@@ -58,3 +58,6 @@ PageUp then F2–F4; place chest/table/bed on supported upper floor, verify cost
 
 ## Round 20 – shelter-zone acceptance
 Build roofed rooms in isolated test map; press numpad decimal to see green enclosed tiles/orange exposed tiles and counts. Open an exterior door or replace wall with window and confirm exposed; close door and confirm recomputation. Open/close internal door to merge/split zones, place bed and verify count, repeat on supported upper floor. Confirm derived results after save/load and no resource changes. Run ExtinctionReborn.H2.ShelterZones locally. 26 standalone suites passed; UE rendering/input/playtest pending.
+
+## Round 21 – generator acceptance
+Ground utility cycle / selects generator. Place for 18 Wood, aim at it and Home adds one charge for 3 Wood (cap five). Confirm invalid/insufficient transactions do not debit. Place lamps and solar; F8 toggles test sun, End advances one explicit pulse. Verify only needed generators consume charge, empty generator lights go out, isolated groups never share power. Test v11 wallet save/restart, legacy migration and normal-mode charged-generator save/load rejection. No real-time or physical fuel simulation. 27 standalone tests passed; run native save test and playtest locally.

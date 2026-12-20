@@ -146,6 +146,20 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     Save->WalletAmounts.X=-1;
     TestFalse(TEXT("negative wallet rejected"),Save->DecodeWallet(DecodedWallet));
     TestEqual(TEXT("wallet output preserved"),DecodedWallet.Count(EStoredResource::Wood),100);
+    TestTrue(TEXT("encode v11 generator layout"),Save->Encode(GateLayout));
+    FFurnishings Generator,LoadedGenerator;
+    Generator.emplace(FCell{0,0},FFurnitureRecord{EFurniture::Generator,{},0,0,2});
+    TestFalse(TEXT("normal mode rejects charged generator"),Save->EncodeFurniture(GateLayout,Generator));
+    TestTrue(TEXT("encode generator wallet"),Save->EncodeWallet(Wallet));
+    TestTrue(TEXT("encode generator reserve"),Save->EncodeFurniture(GateLayout,Generator));
+    TestTrue(TEXT("decode generator reserve"),Save->DecodeFurniture(GateLayout,LoadedGenerator));
+    if(LoadedGenerator.size()==1)
+        TestEqual(TEXT("generator reserve"),LoadedGenerator.begin()->second.Charge,2);
+    Save->FurnitureRecords[0].Charge=6;
+    TestFalse(TEXT("invalid generator charge"),Save->DecodeFurniture(GateLayout,LoadedGenerator));
+    Save->FurnitureRecords[0].Charge=0;
+    Save->Version=10;
+    TestFalse(TEXT("legacy record cannot contain generator"),Save->DecodeFurniture(GateLayout,LoadedGenerator));
     FPoint3 Target;
     TestTrue(TEXT("foundation aim"),TryAimAtBuildPlane(EBuildPart::Foundation,{0,0,160},{1,0,-1},Target));
     TestTrue(TEXT("plane height"),Target.Z==0);

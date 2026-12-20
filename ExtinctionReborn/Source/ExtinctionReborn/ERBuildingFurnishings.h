@@ -5,11 +5,12 @@
 
 namespace ERBuildingLayout
 {
-    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest };
+    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest, Generator };
     enum class EStoredResource : std::uint8_t { Wood, Stone, Metal };
     constexpr int ChestCapacity=100;
     constexpr int TankCapacity=100;
     constexpr int MatureGrowth=3;
+    constexpr int GeneratorChargeCapacity=5;
     constexpr double FurnitureAnchorZ=45.0;
     struct FFurnitureRecord
     {
@@ -17,6 +18,7 @@ namespace ERBuildingLayout
         std::array<int,3> Stock{};
         int Water=0;
         int Growth=0;
+        int Charge=0;
         int Total() const { return std::accumulate(Stock.begin(),Stock.end(),0); }
     };
     using FFurnishings=std::map<FCell,FFurnitureRecord,FCellLess>;
@@ -37,6 +39,7 @@ namespace ERBuildingLayout
         case EFurniture::Lamp: return 6;
         case EFurniture::WaterTank: return 12;
         case EFurniture::Planter: return 8;
+        case EFurniture::Generator: return 18;
         case EFurniture::StairNorth: case EFurniture::StairEast:
         case EFurniture::StairSouth: case EFurniture::StairWest: return 18;
         case EFurniture::BridgeNorthSouth: case EFurniture::BridgeEastWest: return 20;
@@ -118,6 +121,8 @@ namespace ERBuildingLayout
             if(P.second.Water<0 || P.second.Water>TankCapacity || P.second.Growth<0 || P.second.Growth>MatureGrowth ||
                 (P.second.Kind!=EFurniture::WaterTank && P.second.Water!=0) ||
                 (P.second.Kind!=EFurniture::Planter && P.second.Growth!=0)) return false;
+            if(P.second.Charge<0 || P.second.Charge>GeneratorChargeCapacity ||
+                (P.second.Kind!=EFurniture::Generator && P.second.Charge!=0)) return false;
             if(P.second.Total()>ChestCapacity ||
                 (P.second.Kind!=EFurniture::Chest && P.second.Total()!=0)) return false;
         }
@@ -126,6 +131,11 @@ namespace ERBuildingLayout
     inline bool HasFurnitureStock(const FFurnishings& Furniture)
     {
         for(const auto& P:Furniture) for(int N:P.second.Stock) if(N!=0) return true;
+        return false;
+    }
+    inline bool HasGeneratorCharge(const FFurnishings& Furniture)
+    {
+        for(const auto& P:Furniture) if(P.second.Charge!=0) return true;
         return false;
     }
     // Provisional box geometry, intentionally bounded within the 3m foundation.
@@ -169,6 +179,8 @@ namespace ERBuildingLayout
             Result={{X,Y,5,45,45,10},{X,Y,37,8,8,64},{X,Y,75,30,30,12}};
         else if(Kind==EFurniture::WaterTank)
             Result={{X,Y,55,100,100,110}};
+        else if(Kind==EFurniture::Generator)
+            Result={{X,Y,30,110,75,60},{X,Y,65,75,45,10}};
         else if(Kind==EFurniture::Planter)
             Result={{X,Y,20,140,100,40}};
         else

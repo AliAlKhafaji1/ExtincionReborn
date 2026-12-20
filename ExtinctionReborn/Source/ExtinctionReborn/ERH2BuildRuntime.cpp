@@ -223,7 +223,7 @@ namespace
 }
 bool AERH2BuildRuntime::SaveIsolatedTest()
 {
-    if(!IsInGameThread() || (!bEconomyActive && (ERBuildingLayout::HasFurnitureStock(Furniture) || ERBuildingLayout::HasFurnitureStock(Upper.Furniture)))) return false;
+    if(!IsInGameThread() || (!bEconomyActive && (ERBuildingLayout::HasFurnitureStock(Furniture) || ERBuildingLayout::HasFurnitureStock(Upper.Furniture) || ERBuildingLayout::HasGeneratorCharge(Furniture)))) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying)
         return false;
     if(!IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
@@ -258,7 +258,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
 bool AERH2BuildRuntime::LoadIsolatedTest()
 {
     using namespace ERBuildingLayout;
-    if(!IsInGameThread() || (!bEconomyActive && (HasFurnitureStock(Furniture) || HasFurnitureStock(Upper.Furniture)))) return false;
+    if(!IsInGameThread() || (!bEconomyActive && (HasFurnitureStock(Furniture) || HasFurnitureStock(Upper.Furniture) || HasGeneratorCharge(Furniture)))) return false;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying) return false;
     UWorld* World=GetWorld();
     if(!IsValid(World) || !World->IsGameWorld()) return false;
@@ -504,6 +504,47 @@ bool AERH2BuildRuntime::ToggleTestSunlight()
     bTestSunlight=!bTestSunlight;
     PublishCandidate(Staged);
     return true;
+}
+
+ERBuildingLayout::EGeneratorStatus AERH2BuildRuntime::ChargeTestGenerator(
+    const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory)
+{
+    using namespace ERBuildingLayout;
+    FCell Cell;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(Inventory) || Inventory->GetWorld()!=GetWorld() ||
+        Inventory->IsInventoryOpen() || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
+        Request.Kind!=EFurniture::Generator || !TryResolveFurniture(Request,Cell)) return EGeneratorStatus::Invalid;
+    TGuardValue<bool> Applying(bApplying,true);
+    const auto S=Layout.Capture();
+    AERH2PhysicalStructure* Staged=nullptr;
+    return CommitGeneratorCharge(S,Furniture,Cell,GetBuildResource(EStoredResource::Wood,Inventory),
+        [&](const FFurnishings& Candidate){Staged=StageCandidate(S,ClosedDoors,Upgrades,Candidate,bTestSunlight,Upper);return IsValid(Staged);},
+        [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
+        [&](int N){return DebitBuildResource(EStoredResource::Wood,N,Inventory);},
+        [&](){PublishCandidate(Staged);});
+}
+
+bool AERH2BuildRuntime::AdvanceTestPower(ERBuildingLayout::FPowerStep& Out)
+{
+    using namespace ERBuildingLayout;
+    if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
+        !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
+        !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
+    TGuardValue<bool> Applying(bApplying,true);
+    const auto S=Layout.Capture();
+    FFurnishings Candidate;
+    FPowerStep Step;
+    if(!PreparePowerStep(S,Furniture,bTestSunlight,Candidate,Step)) return false;
+    if(Step.ChargeUsed>0)
+    {
+        auto* Staged=StageCandidate(S,ClosedDoors,Upgrades,Candidate,bTestSunlight,Upper);
+        if(!IsValid(Staged)) return false;
+        Furniture.swap(Candidate);
+        PublishCandidate(Staged);
+    }
+    Out=Step;return true;
 }
 
 bool AERH2BuildRuntime::AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep& Out)

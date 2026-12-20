@@ -64,9 +64,11 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::PageUp,IE_Pressed,this,&AERH2TestDriver::SelectUpperLevel);
     InputComponent->BindKey(EKeys::PageDown,IE_Pressed,this,&AERH2TestDriver::SelectGroundLevel);
     InputComponent->BindKey(EKeys::F1,IE_Pressed,this,&AERH2TestDriver::ToggleHud);
+    InputComponent->BindKey(EKeys::Home,IE_Pressed,this,&AERH2TestDriver::ChargeGenerator);
+    InputComponent->BindKey(EKeys::End,IE_Pressed,this,&AERH2TestDriver::PowerPulse);
     if(bShowTestHud) CreateHud();
     SetActorTickEnabled(true);
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest; Home charge; End power pulse"));
 }
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -146,11 +148,11 @@ void AERH2TestDriver::ShowSettlement()
         if(Group.IsCovered()) ++Covered;
     }
     std::vector<FUtilityGroup> Utility;
-    int32 Power=0,Demand=0,Lamps=0,Water=0,StoredWater=0,Planters=0,Mature=0;
+    int32 Power=0,Demand=0,Lamps=0,Charge=0,Water=0,StoredWater=0,Planters=0,Mature=0;
     if(Runtime->GetUtilityGroups(Utility))
         for(const auto& Group:Utility)
         {
-            Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;
+            Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;Charge+=Group.GeneratorCharge;
             Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;StoredWater+=Group.WaterStored;Planters+=Group.Planters;Mature+=Group.MaturePlanters;
         }
     std::vector<FShelterZone> Zones;
@@ -169,9 +171,9 @@ void AERH2TestDriver::ShowSettlement()
                     FVector(CellSizeCm/2-8,CellSizeCm/2-8,2),Grid.GetRotation(),
                     Zone.IsEnclosed()?FColor::Green:FColor::Orange,false,4.0f,0,3.0f);
         }
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit; water %d/%d, plants %d/%d mature"),
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
         static_cast<int32>(Groups.size()),Tiles*9,Covered,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
-        Power,Demand,Lamps,StoredWater,Water,Mature,Planters));
+        Power,Demand,Lamps,Charge,StoredWater,Water,Mature,Planters));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)
@@ -329,13 +331,38 @@ bool AERH2TestDriver::MakeFurnitureRequest(bool bExisting,ERBuildingLayout::FFur
 void AERH2TestDriver::CycleUtility()
 {
     using namespace ERBuildingLayout;
-    if(!bFurnishing || SelectedFurniture<EFurniture::SolarPanel || SelectedFurniture>=EFurniture::Planter)
-        SelectedFurniture=EFurniture::SolarPanel;
-    else SelectedFurniture=static_cast<EFurniture>(static_cast<uint8>(SelectedFurniture)+1);
+    if(!bFurnishing) SelectedFurniture=EFurniture::SolarPanel;
+    else switch(SelectedFurniture)
+    {
+        case EFurniture::SolarPanel:SelectedFurniture=EFurniture::Lamp;break;
+        case EFurniture::Lamp:SelectedFurniture=EFurniture::WaterTank;break;
+        case EFurniture::WaterTank:SelectedFurniture=EFurniture::Planter;break;
+        case EFurniture::Planter:SelectedFurniture=EFurniture::Generator;break;
+        default:SelectedFurniture=EFurniture::SolarPanel;break;
+    }
     bFurnishing=true;bUpperLevel=false;
     const TCHAR* Name=SelectedFurniture==EFurniture::SolarPanel?TEXT("Solar panel"):
-        SelectedFurniture==EFurniture::Lamp?TEXT("Lamp"):SelectedFurniture==EFurniture::WaterTank?TEXT("Water tank"):TEXT("Planter");
+        SelectedFurniture==EFurniture::Lamp?TEXT("Lamp"):SelectedFurniture==EFurniture::WaterTank?TEXT("Water tank"):
+        SelectedFurniture==EFurniture::Planter?TEXT("Planter"):TEXT("Generator (Home: charge, End: pulse)");
     Message(FString::Printf(TEXT("%s: %d Wood (test)"),Name,FurnishCost(SelectedFurniture)));
+}
+void AERH2TestDriver::ChargeGenerator()
+{
+    using namespace ERBuildingLayout;
+    if(!bFurnishing || SelectedFurniture!=EFurniture::Generator || bUpperLevel)
+    {Message(TEXT("Select and aim at generator first"));return;}
+    FFurnishRequest R;UERInventoryComponent* Inv=nullptr;
+    if(!MakeFurnitureRequest(true,R,Inv)){Message(TEXT("Aim at generator; close inventory"));return;}
+    const auto Result=Runtime->ChargeTestGenerator(R,Inv);
+    if(Result==EGeneratorStatus::Success) Message(TEXT("Generator: +1 charge; 3 Wood"));
+    else Message(FString::Printf(TEXT("Generator charge rejected (%d)"),static_cast<int32>(Result)));
+}
+void AERH2TestDriver::PowerPulse()
+{
+    ERBuildingLayout::FPowerStep Step;
+    if(IsValid(Runtime) && Runtime->AdvanceTestPower(Step))
+        Message(FString::Printf(TEXT("Power pulse: %d charge used, %d lamps lit for next pulse"),Step.ChargeUsed,Step.PoweredAfter));
+    else Message(TEXT("Power pulse rejected"));
 }
 void AERH2TestDriver::ToggleSunlight()
 {
@@ -421,6 +448,7 @@ namespace
         case EFurniture::Lamp:return TEXT("Lamp");
         case EFurniture::WaterTank:return TEXT("Water tank");
         case EFurniture::Planter:return TEXT("Planter");
+        case EFurniture::Generator:return TEXT("Generator");
         case EFurniture::StairNorth:return TEXT("Stairs north");
         case EFurniture::StairEast:return TEXT("Stairs east");
         case EFurniture::StairSouth:return TEXT("Stairs south");
@@ -488,7 +516,7 @@ void AERH2TestDriver::CreateHud()
                     ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                     [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nF1 Hide / Show panel"))).AutoWrapText(true)
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nHome Charge generator | End Power pulse\nF1 Hide / Show panel"))).AutoWrapText(true)
                     ]
                     +SVerticalBox::Slot().AutoHeight()
                     [

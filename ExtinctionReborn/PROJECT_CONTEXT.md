@@ -353,3 +353,6 @@ Kist, tafel en bed op bovenverdieping, afzonderlijke voorraad en v10 testopslag 
 
 ## 21 december 2026 – geïsoleerde H2 ronde 20
 Native shelter-zoneanalyse voor twee verdiepingen toegevoegd: overdekte zones, openingen, gesloten deuren, bedden en visueel testoverzicht. 26 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 21
+Abstract generatorprototype met begrensde reserve, staged betaling, handmatige energiepuls, zonneprioriteit en v11 testopslag. 27 zelfstandige C++17-suites geslaagd. Native build en speeltest open.

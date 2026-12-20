@@ -222,3 +222,6 @@ Bovenverdieping ondersteunt kist, tafel en bed; plaatsing/preview, resourcebetal
 
 ## 21 december 2026 – H2 ronde 20
 Afzonderlijke overdekte zones met open/gesloten grenzen, bed-/kist-/tafelaantallen en debugkleuren. 26 zelfstandige suites geslaagd. Berekening is afgeleid uit layout (geen nieuw save-formaat). Native UE-test toegevoegd maar niet gedraaid. Volgende: lokale UE-build/acceptatie, echte utiliteitsnetwerken/eigendom en finale assets.
+
+## 21 december 2026 – H2 ronde 21
+Testgenerator, abstract opladen en verbruik volgens groepsvraag, zonneprioriteit en persistente testwallet-reserve. 27 zelfstandige suites geslaagd. Native UE-save-test uitgebreid maar niet uitgevoerd. Resterend: lokale UE-build/acceptatie, echte utiliteitsnetwerken/eigendom en definitieve modellen.

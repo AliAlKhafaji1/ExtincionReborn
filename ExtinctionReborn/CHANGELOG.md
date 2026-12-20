@@ -186,3 +186,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 20
 - Roofed shelter zones on both levels, door-aware openings, furnishing counts, debug overlay and native test. 26 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 21
+- Abstract ground generator, staged charge, demand-driven manual consumption, solar priority and v11 save rules. 27 zelfstandige suites geslaagd; UE-validatie open.
