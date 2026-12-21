@@ -14,11 +14,13 @@ AERH2PhysicalStructure::AERH2PhysicalStructure()
     Meshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("StructureMeshes"));
     StoneMeshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("StoneMeshes"));
     MetalMeshes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("MetalMeshes"));
+    GreenhouseCovers=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("GreenhouseCovers"));
     SetRootComponent(Meshes);
+    GreenhouseCovers->SetupAttachment(Meshes);
     StoneMeshes->SetupAttachment(Meshes);
     MetalMeshes->SetupAttachment(Meshes);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get(),GreenhouseCovers.Get()})
     {
         Component->SetMobility(EComponentMobility::Movable);
         Component->SetCollisionObjectType(ECC_WorldDynamic);
@@ -45,8 +47,9 @@ AERH2PhysicalStructure::AERH2PhysicalStructure()
     SetActorHiddenInGame(true);
 }
 
-void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal)
+void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal,UMaterialInterface* GreenhouseCover)
 {
+    if(GreenhouseCover) GreenhouseCovers->SetMaterial(0,GreenhouseCover);
     if(Wood) Meshes->SetMaterial(0,Wood);
     if(Stone) StoneMeshes->SetMaterial(0,Stone);
     if(Metal) MetalMeshes->SetMaterial(0,Metal);
@@ -68,7 +71,7 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
     bReady=false;
     for(auto& Light:UtilityLights) if(IsValid(Light)) Light->DestroyComponent();
     UtilityLights.Reset();
-    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get(),GreenhouseCovers.Get()})
     {
         if(!Component || !Component->GetStaticMesh()) return false;
         Component->ClearInstances();
@@ -80,7 +83,15 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
     for(const auto& P:Furniture)
     {
         std::vector<ERBuildingLayout::FBox> Parts;
-        if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
+        if(P.second.Kind==EFurniture::Greenhouse)
+        {
+            std::vector<ERBuildingLayout::FBox> Covers;
+            if(!TryGreenhouseGeometry(P.first,Parts,Covers)) return false;
+            for(const auto& B:Covers)
+                if(GreenhouseCovers->AddInstance(FTransform(FQuat::Identity,FVector(B.X,B.Y,B.Z),
+                    FVector(B.SizeX/100,B.SizeY/100,B.SizeZ/100)),false)==INDEX_NONE) return false;
+        }
+        else if(!TryFurnitureGeometry(P.first,P.second.Kind,Parts)) return false;
         for(const auto& Part:Parts) Boxes.push_back({Part,EBuildTier::Wood});
     }
     std::vector<FTierBox> UpperBoxes;
@@ -127,7 +138,7 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
             FVector(Box.SizeX/100,Box.SizeY/100,Box.SizeZ/100));
         if(Component->AddInstance(Local,false)==INDEX_NONE)
         {
-            for(auto* C:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()}) C->ClearInstances();
+            for(auto* C:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get(),GreenhouseCovers.Get()}) C->ClearInstances();
             return false;
         }
     }
@@ -157,7 +168,7 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
 void AERH2PhysicalStructure::PublishStaged()
 {
     if(!bReady) return;
-    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get(),GreenhouseCovers.Get()})
         Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     SetActorEnableCollision(true);
     SetActorHiddenInGame(false);
@@ -169,6 +180,6 @@ void AERH2PhysicalStructure::Deactivate()
     SetActorEnableCollision(false);
     SetActorHiddenInGame(true);
     for(auto& Light:UtilityLights) if(IsValid(Light)) Light->SetVisibility(false);
-    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get()})
+    for(auto* Component:{Meshes.Get(),StoneMeshes.Get(),MetalMeshes.Get(),GreenhouseCovers.Get()})
         if(Component) Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }

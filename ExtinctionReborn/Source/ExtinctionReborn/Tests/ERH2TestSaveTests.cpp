@@ -173,7 +173,7 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     Save->Version=13;
     TestTrue(TEXT("v13 shared link remains readable"),Save->DecodeUtilityNetwork(FullHouse,LoadedNetwork));
     TestFalse(TEXT("legacy shared mode"),LoadedNetwork.Separate);
-    Save->Version=14;
+    Save->Version=15;
     Network.Separate=true;Network.WaterLinks.insert(Link);
     TestTrue(TEXT("encode split links"),Save->EncodeUtilityNetwork(FullHouse,Network));
     TestTrue(TEXT("decode split links"),Save->DecodeUtilityNetwork(FullHouse,LoadedNetwork));
@@ -182,9 +182,11 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     Save->WaterUtilityLinks.Add(Save->WaterUtilityLinks[0]);
     TestFalse(TEXT("duplicate water link rejected"),Save->DecodeUtilityNetwork(FullHouse,LoadedNetwork));
     Save->WaterUtilityLinks.Pop();
+    Save->Version=14;
+    TestTrue(TEXT("v14 split links remain readable"),Save->DecodeUtilityNetwork(FullHouse,LoadedNetwork));
     Save->Version=13;
     TestFalse(TEXT("v13 rejects split records"),Save->DecodeUtilityNetwork(FullHouse,LoadedNetwork));
-    Save->Version=14;
+    Save->Version=15;
     Network.Separate=false;Network.WaterLinks.clear();
     TestTrue(TEXT("restore shared record for legacy test"),Save->EncodeUtilityNetwork(FullHouse,Network));
     Save->UtilityLinks.Add(Save->UtilityLinks[0]);
@@ -216,6 +218,21 @@ bool FERH2TestSaveRules::RunTest(const FString& Parameters)
     Save->ClaimRecords.Reset();Save->bTestClaims=false;
     TestTrue(TEXT("legacy ownership disabled"),Save->DecodeClaims(FullHouse,LoadedClaims));
     TestFalse(TEXT("legacy claims disabled"),LoadedClaims.Enabled);
+    TestTrue(TEXT("encode greenhouse layout"),Save->Encode(GateLayout));
+    FFurnishings Crops,LoadedCrops;
+    Crops.emplace(FCell{0,0},FFurnitureRecord{EFurniture::Greenhouse,{},0,2});
+    TestTrue(TEXT("encode greenhouse progress"),Save->EncodeFurniture(GateLayout,Crops));
+    TestTrue(TEXT("decode greenhouse progress"),Save->DecodeFurniture(GateLayout,LoadedCrops));
+    if(LoadedCrops.size()==1)
+    {
+        TestTrue(TEXT("greenhouse kind retained"),LoadedCrops.begin()->second.Kind==EFurniture::Greenhouse);
+        TestEqual(TEXT("greenhouse growth"),LoadedCrops.begin()->second.Growth,2);
+    }
+    Save->Version=14;
+    TestFalse(TEXT("old schema rejects greenhouse"),Save->DecodeFurniture(GateLayout,LoadedCrops));
+    Save->Version=15;
+    Save->FurnitureRecords[0].Growth=4;
+    TestFalse(TEXT("invalid greenhouse growth rejected"),Save->DecodeFurniture(GateLayout,LoadedCrops));
     FPoint3 Target;
     TestTrue(TEXT("foundation aim"),TryAimAtBuildPlane(EBuildPart::Foundation,{0,0,160},{1,0,-1},Target));
     TestTrue(TEXT("plane height"),Target.Z==0);

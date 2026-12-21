@@ -85,7 +85,7 @@ namespace ERBuildingLayout
     struct FUtilityGroup
     {
         FCell Id;
-        int PowerAvailable=0,PowerDemand=0,SolarAvailable=0,GeneratorCharge=0,WaterCapacity=0,WaterStored=0,Planters=0,MaturePlanters=0;
+        int PowerAvailable=0,PowerDemand=0,SolarAvailable=0,GeneratorCharge=0,WaterCapacity=0,WaterStored=0,Planters=0,MaturePlanters=0,Greenhouses=0,MatureGreenhouses=0;
         std::set<FCell,FCellLess> TankCells,PlanterCells,ChargedGenerators;
         std::set<FCell,FCellLess> PoweredLamps;
     };
@@ -122,10 +122,12 @@ namespace ERBuildingLayout
                     {
                         Group.WaterCapacity+=TankCapacity;Group.WaterStored+=F->second.Water;Group.TankCells.insert(C);
                     }
-                    if(Water && F->second.Kind==EFurniture::Planter)
+                    if(Water && IsGrowingFurniture(F->second.Kind))
                     {
                         ++Group.Planters;Group.PlanterCells.insert(C);
                         if(F->second.Growth==MatureGrowth) ++Group.MaturePlanters;
+                        if(F->second.Kind==EFurniture::Greenhouse)
+                        {++Group.Greenhouses;if(F->second.Growth==MatureGrowth) ++Group.MatureGreenhouses;}
                     }
                 }
                 for(auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
@@ -196,12 +198,13 @@ namespace ERBuildingLayout
 
     constexpr int TestRainGain=20;
     constexpr int TestPlanterDemand=10;
+    constexpr int TestGreenhouseDemand=6;
     constexpr int TestHarvestYield=3;
-    struct FWaterStep { int Collected=0,Consumed=0,Grown=0; };
+    struct FWaterStep { int Collected=0,Consumed=0,Grown=0,GreenhousesGrown=0; };
     // A single explicit abstract test pulse. No real-time weather, crop species,
     // seeds or physical pipes. Rain fills exposed tanks, then available water
     // is allocated to immature planters in deterministic cell order.
-    inline bool TryAdvanceWater(const FOccupancySnapshot& S,FFurnishings& Furniture,bool Rain,FWaterStep& Out,const FUtilityNetwork& Network={})
+    inline bool TryAdvanceWater(const FOccupancySnapshot& S,FFurnishings& Furniture,bool Rain,FWaterStep& Out,const FUtilityNetwork& Network={},bool Sunlight=true)
     {
         std::vector<FUtilityGroup> Groups;
         if(!TryAnalyzeUtilities(S,Furniture,false,Groups,Network)) return false;
@@ -225,8 +228,10 @@ namespace ERBuildingLayout
             for(const auto& Cell:Group.PlanterCells)
             {
                 auto& Plant=Candidate.at(Cell);
-                if(Plant.Growth>=MatureGrowth || Available<TestPlanterDemand) continue;
-                int Remaining=TestPlanterDemand;
+                const bool Greenhouse=Plant.Kind==EFurniture::Greenhouse;
+                const int Demand=Greenhouse?TestGreenhouseDemand:TestPlanterDemand;
+                if(Plant.Growth>=MatureGrowth || (Greenhouse && !Sunlight) || Available<Demand) continue;
+                int Remaining=Demand;
                 for(const auto& TankCell:Group.TankCells)
                 {
                     auto& Tank=Candidate.at(TankCell);
@@ -234,8 +239,9 @@ namespace ERBuildingLayout
                     Tank.Water-=Take;Remaining-=Take;
                     if(!Remaining) break;
                 }
-                Available-=TestPlanterDemand;
-                ++Plant.Growth;++Step.Grown;Step.Consumed+=TestPlanterDemand;
+                Available-=Demand;
+                ++Plant.Growth;++Step.Grown;Step.Consumed+=Demand;
+                if(Greenhouse) ++Step.GreenhousesGrown;
             }
         }
         Furniture.swap(Candidate);Out=Step;return true;
@@ -244,7 +250,7 @@ namespace ERBuildingLayout
     bool TryHarvestPlanter(FFurnishings& Furniture,FCell Cell,TCredit&& Credit)
     {
         auto It=Furniture.find(Cell);
-        if(It==Furniture.end() || It->second.Kind!=EFurniture::Planter || It->second.Growth!=MatureGrowth) return false;
+        if(It==Furniture.end() || !IsGrowingFurniture(It->second.Kind) || It->second.Growth!=MatureGrowth) return false;
         if(!Credit(TestHarvestYield)) return false;
         It->second.Growth=0;
         return true;

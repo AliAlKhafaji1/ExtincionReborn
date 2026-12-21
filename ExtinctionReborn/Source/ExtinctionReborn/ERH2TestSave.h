@@ -59,7 +59,7 @@ class EXTINCTIONREBORN_API UERH2TestSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    UPROPERTY(SaveGame) int32 Version=14;
+    UPROPERTY(SaveGame) int32 Version=15;
     UPROPERTY(SaveGame) FString MapName;
     UPROPERTY(SaveGame) FTransform Grid=FTransform::Identity;
     UPROPERTY(SaveGame) TArray<FIntPoint> Foundations;

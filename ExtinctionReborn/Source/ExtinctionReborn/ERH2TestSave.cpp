@@ -8,7 +8,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=14; // isolated file schema; logical occupancy remains v3
+    Version=15; // isolated file schema; logical occupancy remains v3
     Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();UpperUpgradeRecords.Reset();UpperFurnitureRecords.Reset();
     bExplicitUtilities=false;UtilityLinks.Reset();bSeparateUtilities=false;WaterUtilityLinks.Reset();bTestClaims=false;ClaimRecords.Reset();
     bHasTestWallet=false;WalletAmounts=FIntVector::ZeroValue;SaveGeneration=0;
@@ -28,7 +28,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14 && Version!=15) return false;
     if((Version<7 && bHasTestWallet) || (!bHasTestWallet && (WalletAmounts!=FIntVector::ZeroValue || SaveGeneration!=0))) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
@@ -144,6 +144,7 @@ bool UERH2TestSave::DecodeFurniture(const ERBuildingLayout::FOccupancySnapshot& 
     for(const auto& R:FurnitureRecords)
     {
         if(Version<5 && (R.Water!=0 || R.Growth!=0)) return false;
+        if(Version<15 && R.Kind==static_cast<uint8>(EFurniture::Greenhouse)) return false;
         if((Version<11 && (R.Charge!=0 || R.Kind==static_cast<uint8>(EFurniture::Generator))) ||
             (!bHasTestWallet && R.Charge!=0)) return false;
         if((Version<7 || !bHasTestWallet) && (R.StockWood!=0 || R.StockStone!=0 || R.StockMetal!=0)) return false;
@@ -230,14 +231,14 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
 
 bool UERH2TestSave::EncodeWallet(const ERBuildingLayout::FTestWallet& Wallet)
 {
-    if(Version!=14 || !Wallet.IsValid()) return false;
+    if(Version!=15 || !Wallet.IsValid()) return false;
     WalletAmounts=FIntVector(Wallet.Amounts[0],Wallet.Amounts[1],Wallet.Amounts[2]);
     bHasTestWallet=true;
     return true;
 }
 bool UERH2TestSave::DecodeWallet(ERBuildingLayout::FTestWallet& Out) const
 {
-    if((Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14) || !bHasTestWallet) return false;
+    if((Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14 && Version!=15) || !bHasTestWallet) return false;
     ERBuildingLayout::FTestWallet Candidate{{WalletAmounts.X,WalletAmounts.Y,WalletAmounts.Z}};
     if(!Candidate.IsValid()) return false;
     Out=Candidate;return true;
@@ -247,7 +248,7 @@ bool UERH2TestSave::EncodeUtilityNetwork(const ERBuildingLayout::FOccupancySnaps
     const ERBuildingLayout::FUtilityNetwork& Network)
 {
     using namespace ERBuildingLayout;
-    if(Version!=14 || !ValidateUtilityNetwork(S,Network)) return false;
+    if(Version!=15 || !ValidateUtilityNetwork(S,Network)) return false;
     bExplicitUtilities=Network.Explicit;bSeparateUtilities=Network.Separate;
     UtilityLinks.Reset();WaterUtilityLinks.Reset();
     const auto EncodeLinks=[](const FClosedDoors& Links,TArray<FERH2SavedEdge>& Records)
@@ -283,7 +284,7 @@ bool UERH2TestSave::DecodeUtilityNetwork(const ERBuildingLayout::FOccupancySnaps
 bool UERH2TestSave::EncodeClaims(const ERBuildingLayout::FOccupancySnapshot& S,const ERBuildingLayout::FClaims& Claims)
 {
     using namespace ERBuildingLayout;
-    if(Version!=14 || !ValidateClaims(S,Claims)) return false;
+    if(Version!=15 || !ValidateClaims(S,Claims)) return false;
     bTestClaims=Claims.Enabled;ClaimRecords.Reset();
     for(const auto& P:Claims.Owners)
     {

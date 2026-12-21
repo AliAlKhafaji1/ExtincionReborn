@@ -154,12 +154,12 @@ void AERH2TestDriver::ShowSettlement()
         if(Group.IsCovered()) ++Covered;
     }
     std::vector<FUtilityGroup> Utility;
-    int32 Power=0,Demand=0,Lamps=0,Charge=0,Water=0,StoredWater=0,Planters=0,Mature=0;
+    int32 Power=0,Demand=0,Lamps=0,Charge=0,Water=0,StoredWater=0,Planters=0,Mature=0,Greenhouses=0,MatureGreenhouses=0;
     if(Runtime->GetUtilityGroups(Utility))
         for(const auto& Group:Utility)
         {
             Power+=Group.PowerAvailable;Demand+=Group.PowerDemand;Charge+=Group.GeneratorCharge;
-            Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;StoredWater+=Group.WaterStored;Planters+=Group.Planters;Mature+=Group.MaturePlanters;
+            Lamps+=static_cast<int32>(Group.PoweredLamps.size());Water+=Group.WaterCapacity;StoredWater+=Group.WaterStored;Planters+=Group.Planters;Mature+=Group.MaturePlanters;Greenhouses+=Group.Greenhouses;MatureGreenhouses+=Group.MatureGreenhouses;
         }
     std::vector<FShelterZone> Zones;
     int32 Enclosed=0,EnclosedTiles=0,Beds=0;
@@ -179,6 +179,17 @@ void AERH2TestDriver::ShowSettlement()
         }
     const auto& Network=Runtime->GetUtilityNetwork();
     const auto Grid=Runtime->GetFixedGrid();
+    std::vector<FAnimalPen> Pens;
+    int32 ReadyPens=0,FreePenTiles=0;
+    if(Runtime->GetAnimalPens(Pens))
+        for(const auto& Pen:Pens)
+        {
+            if(Pen.IsReady()){++ReadyPens;FreePenTiles+=static_cast<int32>(Pen.FreeTiles);}
+            for(const auto C:Pen.Tiles)
+                DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(C.X*CellSizeCm,C.Y*CellSizeCm,14)),
+                    FVector(CellSizeCm/2-13,CellSizeCm/2-13,2),Grid.GetRotation(),
+                    Pen.IsReady()?FColor(128,255,140):FColor::Orange,false,4.0f,0,3.0f);
+        }
     for(const auto* Links:{&Network.Links,&Network.WaterLinks}) for(const auto& Key:*Links)
     {
         FCell A,B;
@@ -193,9 +204,9 @@ void AERH2TestDriver::ShowSettlement()
         DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(C.first.X*CellSizeCm,C.first.Y*CellSizeCm,28)),
             FVector(CellSizeCm/2-18,CellSizeCm/2-18,2),Grid.GetRotation(),
             C.second==Runtime->GetTestOwner()?FColor::Blue:FColor::Red,false,4.0f,0,4.0f);
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; links %d + %d water (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; links %d + %d water (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, crops %d/%d mature; greenhouses %d/%d; pens %d/%d ready, %d free tiles"),
         static_cast<int32>(Groups.size()),Tiles*9,Covered,static_cast<int32>(Network.Links.size()),static_cast<int32>(Network.WaterLinks.size()),Network.Separate?TEXT("separate"):Network.Explicit?TEXT("shared"):TEXT("auto"),static_cast<int32>(Claims.Owners.size()),Claims.Enabled?Runtime->GetTestOwner():0,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
-        Power,Demand,Lamps,Charge,StoredWater,Water,Mature,Planters));
+        Power,Demand,Lamps,Charge,StoredWater,Water,Mature,Planters,MatureGreenhouses,Greenhouses,ReadyPens,static_cast<int32>(Pens.size()),FreePenTiles));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)
@@ -359,13 +370,15 @@ void AERH2TestDriver::CycleUtility()
         case EFurniture::SolarPanel:SelectedFurniture=EFurniture::Lamp;break;
         case EFurniture::Lamp:SelectedFurniture=EFurniture::WaterTank;break;
         case EFurniture::WaterTank:SelectedFurniture=EFurniture::Planter;break;
-        case EFurniture::Planter:SelectedFurniture=EFurniture::Generator;break;
+        case EFurniture::Planter:SelectedFurniture=EFurniture::Greenhouse;break;
+        case EFurniture::Greenhouse:SelectedFurniture=EFurniture::Generator;break;
         default:SelectedFurniture=EFurniture::SolarPanel;break;
     }
     bFurnishing=true;bUpperLevel=false;
     const TCHAR* Name=SelectedFurniture==EFurniture::SolarPanel?TEXT("Solar panel"):
         SelectedFurniture==EFurniture::Lamp?TEXT("Lamp"):SelectedFurniture==EFurniture::WaterTank?TEXT("Water tank"):
-        SelectedFurniture==EFurniture::Planter?TEXT("Planter"):TEXT("Generator (Home: charge, End: pulse)");
+        SelectedFurniture==EFurniture::Planter?TEXT("Planter"):
+        SelectedFurniture==EFurniture::Greenhouse?TEXT("Greenhouse (sunlight, 6 water per pulse)"):TEXT("Generator (Home: charge, End: pulse)");
     Message(FString::Printf(TEXT("%s: %d Wood (test)"),Name,FurnishCost(SelectedFurniture)));
 }
 void AERH2TestDriver::ClaimSettlement(){EditClaim(false);}
@@ -458,13 +471,13 @@ void AERH2TestDriver::RainPulse()
 {
     ERBuildingLayout::FWaterStep Step;
     if(IsValid(Runtime) && Runtime->AdvanceTestWater(true,Step))
-        Message(FString::Printf(TEXT("H2 test rain: +%d water, %d consumed, %d grew"),Step.Collected,Step.Consumed,Step.Grown));
+        Message(FString::Printf(TEXT("H2 test rain: +%d water, %d consumed, %d grew (%d greenhouse)"),Step.Collected,Step.Consumed,Step.Grown,Step.GreenhousesGrown));
     else Message(TEXT("H2 water step rejected"));
 }
 void AERH2TestDriver::HarvestPlanter()
 {
     using namespace ERBuildingLayout;
-    if(!bFurnishing || SelectedFurniture!=EFurniture::Planter) {Message(TEXT("Select planter first"));return;}
+    if(!bFurnishing || !IsGrowingFurniture(SelectedFurniture)) {Message(TEXT("Select planter or greenhouse first"));return;}
     FFurnishRequest R;UERInventoryComponent* Inv=nullptr;
     if(MakeFurnitureRequest(true,R,Inv) && Runtime->HarvestTestPlanter(R))
         Message(TEXT("H2 virtual test harvest: 3 units; no inventory credit"));
@@ -512,6 +525,7 @@ namespace
         case EFurniture::Lamp:return TEXT("Lamp");
         case EFurniture::WaterTank:return TEXT("Water tank");
         case EFurniture::Planter:return TEXT("Planter");
+        case EFurniture::Greenhouse:return TEXT("Greenhouse");
         case EFurniture::Generator:return TEXT("Generator");
         case EFurniture::StairNorth:return TEXT("Stairs north");
         case EFurniture::StairEast:return TEXT("Stairs east");

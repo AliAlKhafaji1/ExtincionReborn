@@ -204,3 +204,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 26
 - Independent opt-in power and water connectivity, channel-specific staged costs/removal/support validation, isolated pulses, non-colliding channel markings and UI selection. v14 test-save with separate slot namespace and backward compatibility for shared/auto modes. 32 portable suites passed under UBSan; native save test added to existing suite, not run.
+
+## 21 december 2026 – H2 ronde 27
+- Ground greenhouse module, independent cover instance material, daylight-dependent abstract water/growth/virtual harvest, v15 save compatibility. Derived outdoor pen planning with enclosure, gates, free tile counts and overview debug boxes. 34 portable suites passed under UBSan. Native facility/save tests added, not executed. No world/creature/asset changes.

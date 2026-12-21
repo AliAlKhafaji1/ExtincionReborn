@@ -5,7 +5,7 @@
 
 namespace ERBuildingLayout
 {
-    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest, Generator };
+    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest, Generator, Greenhouse };
     enum class EStoredResource : std::uint8_t { Wood, Stone, Metal };
     constexpr int ChestCapacity=100;
     constexpr int TankCapacity=100;
@@ -28,6 +28,8 @@ namespace ERBuildingLayout
         EBuildAction Action=EBuildAction::Place;
         FPoint3 Source,Target;
     };
+    inline bool IsGrowingFurniture(EFurniture Kind)
+    {return Kind==EFurniture::Planter || Kind==EFurniture::Greenhouse;}
     constexpr int FurnishCost(EFurniture Kind)
     {
         switch(Kind)
@@ -40,6 +42,7 @@ namespace ERBuildingLayout
         case EFurniture::WaterTank: return 12;
         case EFurniture::Planter: return 8;
         case EFurniture::Generator: return 18;
+        case EFurniture::Greenhouse: return 24;
         case EFurniture::StairNorth: case EFurniture::StairEast:
         case EFurniture::StairSouth: case EFurniture::StairWest: return 18;
         case EFurniture::BridgeNorthSouth: case EFurniture::BridgeEastWest: return 20;
@@ -68,7 +71,8 @@ namespace ERBuildingLayout
     }
     inline bool FurnitureSupported(const FOccupancy& Layout,FCell Cell,EFurniture Kind)
     {
-        if(!IsBridge(Kind)) return Layout.HasFoundation(Cell) && StairSupported(Layout,Cell,Kind);
+        if(!IsBridge(Kind)) return Layout.HasFoundation(Cell) && StairSupported(Layout,Cell,Kind) &&
+            (Kind!=EFurniture::Greenhouse || !Layout.HasRoof(Cell));
         if(Layout.HasFoundation(Cell) || Layout.HasRoof(Cell)) return false;
         const ESide Forward=Kind==EFurniture::BridgeNorthSouth?ESide::North:ESide::East;
         for(auto Side:{Forward,OppositeSide(Forward)})
@@ -120,7 +124,7 @@ namespace ERBuildingLayout
             for(int N:P.second.Stock) if(N<0 || N>ChestCapacity) return false;
             if(P.second.Water<0 || P.second.Water>TankCapacity || P.second.Growth<0 || P.second.Growth>MatureGrowth ||
                 (P.second.Kind!=EFurniture::WaterTank && P.second.Water!=0) ||
-                (P.second.Kind!=EFurniture::Planter && P.second.Growth!=0)) return false;
+                (!IsGrowingFurniture(P.second.Kind) && P.second.Growth!=0)) return false;
             if(P.second.Charge<0 || P.second.Charge>GeneratorChargeCapacity ||
                 (P.second.Kind!=EFurniture::Generator && P.second.Charge!=0)) return false;
             if(P.second.Total()>ChestCapacity ||
@@ -137,6 +141,28 @@ namespace ERBuildingLayout
     {
         for(const auto& P:Furniture) if(P.second.Charge!=0) return true;
         return false;
+    }
+    // A compact grow cabinet: independent frame and cover groups so the UE
+    // renderer can use an approved transparent material without changing collision.
+    inline bool TryGreenhouseGeometry(FCell Cell,std::vector<FBox>& FrameOut,std::vector<FBox>& CoverOut)
+    {
+        if(!IsValid(Cell)) return false;
+        const double X=Cell.X*CellSizeCm,Y=Cell.Y*CellSizeCm;
+        std::vector<FBox> Frame{{X,Y,22,190,140,44}};
+        for(int DX:{-1,1}) for(int DY:{-1,1})
+            Frame.push_back({X+DX*91,Y+DY*66,88,8,8,88});
+        for(int D:{-1,1})
+        {
+            Frame.push_back({X,Y+D*66,132,190,8,8});
+            Frame.push_back({X+D*91,Y,132,8,124,8});
+        }
+        std::vector<FBox> Cover{{X,Y,132,174,124,3}};
+        for(int D:{-1,1})
+        {
+            Cover.push_back({X+D*91,Y,86,3,124,76});
+            Cover.push_back({X,Y+D*66,86,174,3,76});
+        }
+        FrameOut.swap(Frame);CoverOut.swap(Cover);return true;
     }
     // Provisional box geometry, intentionally bounded within the 3m foundation.
     inline bool TryFurnitureGeometry(FCell Cell,EFurniture Kind,std::vector<FBox>& Out)
@@ -183,6 +209,12 @@ namespace ERBuildingLayout
             Result={{X,Y,30,110,75,60},{X,Y,65,75,45,10}};
         else if(Kind==EFurniture::Planter)
             Result={{X,Y,20,140,100,40}};
+        else if(Kind==EFurniture::Greenhouse)
+        {
+            std::vector<FBox> Cover;
+            if(!TryGreenhouseGeometry(Cell,Result,Cover)) return false;
+            Result.insert(Result.end(),Cover.begin(),Cover.end());
+        }
         else
         {
             Result.push_back({X,Y,80,130,80,10});

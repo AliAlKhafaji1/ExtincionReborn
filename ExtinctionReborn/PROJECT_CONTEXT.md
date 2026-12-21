@@ -371,3 +371,6 @@ Meubelaccenten (beide verdiepingen), brug-/trapdetails en zichtbare abstracte co
 
 ## 21 december 2026 – geïsoleerde H2 ronde 26
 Optionele gescheiden stroom- en waternetwerken op grondfunderingen met onafhankelijke verbindingen, betaling, analyse en zichtmarkeringen. Automatisch en gedeeld expliciet gedrag blijven beschikbaar. Test-save v14, aparte Split-slots, oudere v1-v13 compatibel in de oude modi. UE-build en speeltest open. Volgende: lokale UE5.8-validatie plus de open productie- en masterlijstonderdelen in H2_ACCEPTANCE.md. H1 en hoofdwereld behouden.
+
+## 21 december 2026 – geïsoleerde H2 ronde 27
+Bouwbare compacte kasmodule met eigen frame-/afdekgeometrie, daglicht, 6 in-game watereenheden per groeipuls en virtuele oogst; grondfundering zonder dak verplicht. Afgeleide dierenverblijfanalyse van onoverdekte funderingen, omheining, gesloten poorten en vrije tegels. Geen dieren geplaatst. Test-save v15 en 34 zelfstandige C++17-suites geslaagd. Werkelijke UE-build/rendering, native save/restart, productie-integratie en resterende havens/modernbouw blijven open; zie H2_ACCEPTANCE.md.

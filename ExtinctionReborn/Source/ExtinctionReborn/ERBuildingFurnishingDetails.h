@@ -60,6 +60,9 @@ namespace ERBuildingLayout
                 return Add(0,0,40.5,132,92,2,Neutral) &&
                     Add(0,-48,42,140,4,5,Wood) && Add(0,48,42,140,4,5,Wood) &&
                     Add(-68,0,42,4,92,5,Wood) && Add(68,0,42,4,92,5,Wood);
+            case EFurniture::Greenhouse:
+                return Add(0,-71,24,180,2,7,Trim) && Add(0,71,24,180,2,7,Trim) &&
+                    Add(-96,0,24,2,130,7,Trim) && Add(96,0,24,2,130,7,Trim);
             case EFurniture::Generator:
                 for(int I=0;I<6;++I)
                     if(!Add(-35+14*I,-38,30,5,2,36,Trim)) return false;

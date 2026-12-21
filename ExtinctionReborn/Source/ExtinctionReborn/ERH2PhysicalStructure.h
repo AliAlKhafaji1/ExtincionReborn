@@ -26,7 +26,7 @@ public:
         const ERBuildingLayout::FUpgradeState& Upgrades={},
         const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true,
         const ERBuildingLayout::FUpperStorey& Upper={},const ERBuildingLayout::FUtilityNetwork& Network={});
-    void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
+    void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal,UMaterialInterface* GreenhouseCover=nullptr);
     void ConfigureVisualDetails(bool bEnabled,UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
     void PublishStaged();
     void Deactivate();
@@ -38,6 +38,8 @@ private:
     TObjectPtr<UInstancedStaticMeshComponent> StoneMeshes;
     UPROPERTY(VisibleAnywhere, Category="ER|H2")
     TObjectPtr<UInstancedStaticMeshComponent> MetalMeshes;
+    UPROPERTY(VisibleAnywhere, Category="ER|H2")
+    TObjectPtr<UInstancedStaticMeshComponent> GreenhouseCovers;
     UPROPERTY(VisibleAnywhere, Category="ER|H2")
     TObjectPtr<UInstancedStaticMeshComponent> WoodDetails;
     UPROPERTY(VisibleAnywhere, Category="ER|H2")

@@ -8,6 +8,7 @@
 #include "ERBuildingFurnishings.h"
 #include "ERBuildingUtilities.h"
 #include "ERBuildingShelter.h"
+#include "ERBuildingPens.h"
 #include "ERBuildingClaims.h"
 #include "ERBuildingTestWallet.h"
 #include "ERH2BuildRuntime.generated.h"
@@ -55,6 +56,7 @@ public:
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const;
+    bool GetAnimalPens(std::vector<ERBuildingLayout::FAnimalPen>& Out) const;
     const ERBuildingLayout::FClaims& GetClaims() const {return Claims;}
     int32 GetTestOwner() const {return TestOwner;}
     bool CycleTestOwner();
@@ -84,6 +86,8 @@ private:
     TObjectPtr<UMaterialInterface> StoneMaterial;
     UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
     TObjectPtr<UMaterialInterface> MetalMaterial;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> GreenhouseCoverMaterial;
 
     UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
     bool bShowArchitecturalDetails=true;

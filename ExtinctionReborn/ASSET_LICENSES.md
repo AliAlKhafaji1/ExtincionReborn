@@ -71,3 +71,6 @@ Originele geometrie en preview-materialen uit projectcode (ERBuildingVisualDetai
 
 ## 21 december 2026 – H2 ronde 25
 Meubelaccenten en abstracte leidingmarkeringen zijn originele procedurele boxgeometrie in C++, met bestaande engine-primitief en optionele eerder goedgekeurde detailmateriaaltoewijzingen. Geen externe download, import, licentiewijziging of kosten. Geen definitieve stof-, glas-, water- of metaalassets meegeleverd.
+
+## 21 december 2026 – H2 ronde 27
+Kasframe en compacte afdekpanelen zijn originele procedurele C++-boxgeometrie met bestaande engine-primitief en optioneel lokaal goedgekeurd GreenhouseCoverMaterial. Geen externe download, import, licentiewijziging of kosten. Geen definitieve glas-, gewas- of dierenassets meegeleverd.

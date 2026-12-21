@@ -162,6 +162,11 @@ bool AERH2BuildRuntime::GetShelterZones(std::vector<ERBuildingLayout::FShelterZo
 {
     return IsInGameThread() && ERBuildingLayout::TryAnalyzeShelter(Layout.Capture(),ClosedDoors,Furniture,Upper,Out);
 }
+bool AERH2BuildRuntime::GetAnimalPens(std::vector<ERBuildingLayout::FAnimalPen>& Out) const
+{
+    return IsInGameThread() && ERBuildingLayout::TryAnalyzeAnimalPens(Layout.Capture(),ClosedDoors,Furniture,Out);
+}
+
 
 namespace
 {
@@ -384,7 +389,7 @@ AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
     if(!IsValid(Staged)) return nullptr;
-    Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get());
+    Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get(),GreenhouseCoverMaterial.Get());
     Staged->ConfigureVisualDetails(bShowArchitecturalDetails,WoodDetailMaterial.Get(),StoneDetailMaterial.Get(),MetalDetailMaterial.Get());
     if(!Staged->StageSnapshot(Snapshot,Doors,Tiers,FurnitureState,bSunlight,UpperState,NetworkOverride?*NetworkOverride:UtilityNetwork))
     {
@@ -616,7 +621,7 @@ bool AERH2BuildRuntime::AdvanceTestWater(bool bRain,ERBuildingLayout::FWaterStep
         !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"))) return false;
     TGuardValue<bool> Applying(bApplying,true);
-    return ERBuildingLayout::TryAdvanceWater(Layout.Capture(),Furniture,bRain,Out,UtilityNetwork);
+    return ERBuildingLayout::TryAdvanceWater(Layout.Capture(),Furniture,bRain,Out,UtilityNetwork,bTestSunlight);
 }
 bool AERH2BuildRuntime::HarvestTestPlanter(const ERBuildingLayout::FFurnishRequest& Request)
 {
@@ -625,7 +630,9 @@ bool AERH2BuildRuntime::HarvestTestPlanter(const ERBuildingLayout::FFurnishReque
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
         !IsValid(CurrentStructure) || !IsValid(GetWorld()) || !GetWorld()->IsGameWorld() ||
         !UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) ||
-        Request.Kind!=EFurniture::Planter || !TryResolveFurniture(Request,Cell)) return false;
+        !IsGrowingFurniture(Request.Kind) || !TryResolveFurniture(Request,Cell)) return false;
+    const auto Crop=Furniture.find(Cell);
+    if(Crop==Furniture.end() || Crop->second.Kind!=Request.Kind) return false;
     if(!CanEditClaimFurniture(Claims,Request,TestOwner)) return false;
     TGuardValue<bool> Applying(bApplying,true);
     // Virtual test harvest only: layout-only saves must not grant real inventory.
