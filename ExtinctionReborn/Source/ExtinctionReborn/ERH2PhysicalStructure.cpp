@@ -1,5 +1,5 @@
 #include "ERH2PhysicalStructure.h"
-#include "ERBuildingVisualDetails.h"
+#include "ERBuildingFurnishingDetails.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -100,7 +100,8 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
             for(auto& E:UpperCores) E.Box.Z+=UpperStoreyZ;
             DetailCores.insert(DetailCores.end(),UpperCores.begin(),UpperCores.end());
             std::vector<FTierBox> Details;
-            if(TryMakeStructuralDetails(DetailCores,Details))
+            if(TryMakeStructuralDetails(DetailCores,Details) &&
+                TryAppendFurnishingDetails(Snapshot,Furniture,Upper,Network,Details))
             {
                 bool bDetailOk=true;
                 for(const auto& E:Details)

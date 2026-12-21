@@ -4,7 +4,7 @@ This is an isolated source branch. Do not copy binaries into a running editor or
 
 ## Test evidence
 
-- Standalone: from repository root run `bash Tools/RunH2Tests.sh` (GCC or compatible CXX). All fourteen suites passed on 20 December 2026.
+- Standalone: from repository root run `bash Tools/RunH2Tests.sh` (GCC or compatible CXX). All 31 suites passed on 21 December 2026 (C++17, strict warnings, UBSan).
 - Unreal Editor development build: pending; no installed Unreal toolchain in the cloud environment.
 - Unreal Automation: pending; run group `ExtinctionReborn.H2` and existing H1 regression suites after successful build. Do not classify standalone tests as Unreal playtests.
 - Real rendering, interaction, collision, disk persistence and performance: pending.
@@ -19,7 +19,7 @@ This is an isolated source branch. Do not copy binaries into a running editor or
 6. Save, modify, reload and restart: layout, closed doors/gates and upgrades preserved. Block new panel volume before load to verify failure preserves current layout. Reject map/grid mismatch and malformed records; legacy v1/v2 migration. Layout-only reload intentionally does NOT restore inventory; never use for real player progression.
 7. Record UE build/test logs, screenshots and issues. Do not publish, merge to main, or overwrite local work until reviewed.
 
-## Remaining scope before H2 completion
+## Historical initial remaining scope (superseded by current release gates below)
 
 - Native test source exists for foundations/floor surface, walls, roofs, frames, fence, gate, snapping, reach, overlap, prototype costs and tier upgrades. Production verification and visual assets pending. Separate elevated floors, stairs and bridges pending.
 - Real hinged doors/window gameplay, final materials, meshes, sound and UX pending.
@@ -70,3 +70,28 @@ Enable bUseTestClaims in disposable map; build two separate groups. Claim one wi
 
 ## Round 24 – visual-detail acceptance
 In isolated test map enable bShowArchitecturalDetails. Build matching wood/stone/metal structures and inspect board/masonry/rib/floor relief, openings and upper level. Set optional accent materials; disable flag and verify original geometry remains. Test walking, doors/windows, preview, visibility trace, save/load, large candidate performance and fallback. Reproduce geometry preview outside UE with C++ exporter then Blender script; Blender material colors illustrative only. 30 standalone suites passed; all UE-specific checks still open.
+
+## Round 25 – furnishing and link appearance acceptance
+Enable bShowArchitecturalDetails, build each furniture type, including upper chest/table/bed, all stair orientations and both bridges. Verify visible accents, no new blockers or visibility hits, unchanged costs and persistence after v13 reload. Explicit mode: create/remove links and inspect paired floor markers in both orientations; the strips denote one shared abstract edge, not separately simulated utilities. Disable details and verify all accents disappear without changing gameplay. Check large candidates for graceful fallback and frame cost. Run ExtinctionReborn.H2.FurnishingDetails and all other native H2 tests after compiling. 31 standalone suites passed; no native checks were executed here.
+
+## Current release gates — 21 December 2026
+The isolated prototype is **not a production-ready H2 release**. Historical round sections retain their original dated evidence; use the current 31-suite result and the following checklist for the next local session.
+
+| Master-list H2 item | Current source coverage | Required before release |
+| --- | --- | --- |
+| Foundations, floors, walls, roofs, openings, fences, gates, snapping, validation | Isolated placement, collision-source, costs, support and save rules | UE build, actual placement/collision/controls, final meshes/materials, dynamic doors and window interactions |
+| Stairs, bridges, second storey | Supported two-level test geometry | UE pawn traversal, collision and sightline; generalized floors if required by design |
+| Wood, stone, metal, modern buildings and upgrades | Three provisional tiers, visual relief, no modern-building kit | Approved realistic material assets, distinct modern building art/design |
+| Storage, furniture, beds, lighting | Test chests and transferable raw stock, decorative table/bed, lamps | Integrate existing H1 storage/item identities; actual sleep/interaction design, final models/UI |
+| Electricity, solar, generator, water storage, pipes | Abstract network, pulses, explicit shared connection markers | Separate real gameplay networks and visible assets; balance and production persistence |
+| Farms and greenhouses | Hand-pulsed water/planter growth and harvest test only | Greenhouse/farming gameplay and H5 dependency review |
+| Animal enclosures and harbors | Fences and bridge prototype only | Dedicated gameplay/design and asset implementation; do not place animals in ER_MainWorld |
+| Settlements | Connected-group and shelter analysis, local test claims | Production ownership/persistence and intended settlement gameplay; no multiplayer claim without network authority |
+
+### Local Codex handoff (Windows, UE 5.8)
+1. Read AGENTS.md. Identify the actual original and Development project roots; inventory local uncommitted changes, local ERFoundation and ERCharacter implementations, H1 storage, Config and Content. Fetch the H2 branch; compare its changes with current local files, retaining the user's world and local H1. Use a disposable separate Development worktree/copy and a named backup. Never overwrite maps/World Partition, never copy binaries into a live editor, never close the editor without permission. Do not merge main or H1 from this branch automatically.
+2. In the verified UE 5.8 test copy, perform a Development Editor Win64 target build, retaining full UBT/UHT logs. Warn before compiling; if the currently running editor or a dirty session blocks safe build, request permission instead of closing it. Fix first compilation errors in isolated source and rerun until successful. Do not infer native success from 31 portable suites.
+3. Run all native tests under ExtinctionReborn.H2 plus the current existing H1 automation groups in the local editor test runner; save report/log, exact group names and real pass/fail counts. Resolve failures and rerun. Record existing baseline warnings separately from new regressions.
+4. Create only a disposable ER_H2Test_* map as above, use a unique test slot and test wallet. Run every manual scenario in rounds 12–25. Record before/after inventory, checkpoint reload/restart, screenshots of both storeys, material/lighting variants, input, claims, removals and traversal. Verify feature guards also reject the normal map/gameplay context. Do not save or move any actor in ER_MainWorld.
+5. Measure a small house and a representative large candidate: capture frame timing, instance counts, peak staging memory and visual fallback; compare detail-enabled/disabled. Report actual readings and target hardware. Verify no H1 inventory/crafting/controls regression.
+6. Correct native failures in the isolated branch; prepare an explicit production integration proposal with world-save semantics, approved assets, remaining master-list gameplay and a reviewable diff. Keep true production merge separate and only after user-approved comparison and verified acceptance. No claim of completion while any required gate is unresolved.

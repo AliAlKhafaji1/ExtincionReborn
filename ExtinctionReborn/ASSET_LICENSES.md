@@ -68,3 +68,6 @@ Geen nieuwe assets of licenties voor H1. Budget besteed €0. Ontbrekende modell
 
 ## 21 december 2026 – H2 procedurele structuurdetails
 Originele geometrie en preview-materialen uit projectcode (ERBuildingVisualDetails.h, Tools/H2VisualPreview.cpp, Tools/RenderH2VisualPreview.py). Geen externe modellen, texturen, kosten of geïmporteerde assets. UE gebruikt bestaande Engine BasicShapes cube; preview shaderwaarden uitsluitend in Blender. Geen wijziging aan bestaande licenties.
+
+## 21 december 2026 – H2 ronde 25
+Meubelaccenten en abstracte leidingmarkeringen zijn originele procedurele boxgeometrie in C++, met bestaande engine-primitief en optionele eerder goedgekeurde detailmateriaaltoewijzingen. Geen externe download, import, licentiewijziging of kosten. Geen definitieve stof-, glas-, water- of metaalassets meegeleverd.

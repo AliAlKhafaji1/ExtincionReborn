@@ -365,3 +365,6 @@ Opt-in nederzettingsclaims met twee lokale testidentiteiten, bouw-/interactiecon
 
 ## 21 december 2026 – geïsoleerde H2 ronde 24
 Originele procedurele architectuurdetails voor Wood/Stone/Metal met afzonderlijke niet-colliding instancing, detailbudget en Blender-previewrecept. 30 zelfstandige C++17-suites geslaagd. Werkelijke UE-build/rendering blijft open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 25
+Meubelaccenten (beide verdiepingen), brug-/trapdetails en zichtbare abstracte conduitmarkeringen toegevoegd boven de bestaande collision-geometrie. Geen wijziging aan saveformaat v13, kosten, inventaris, H1, map of assets. 31 zelfstandige C++17-suites geslaagd. Eerstvolgende taak: lokale UE-build en het gehele H2-acceptatieplan met huidige H1-ontwikkelkopie uitvoeren; zie H2_ACCEPTANCE.md.

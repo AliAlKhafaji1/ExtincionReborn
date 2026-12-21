@@ -198,3 +198,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 24
 - Material-specific procedural facade/deck details, non-colliding instance components, configurable accents, detail budget, Blender preview recipes. 30 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 25
+- Original non-colliding furnishing accents on both storeys, bridge/stair surfaces and persistent markers for explicit abstract utility links. Shared architectural detail budget and fallback; no schema or gameplay changes. 31 standalone C++17 suites passed under UBSan. Added native test, not executed. Updated local acceptance and remaining-scope checklist.

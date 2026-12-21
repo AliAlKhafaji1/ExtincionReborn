@@ -123,3 +123,6 @@ Claims zijn alleen voor twee verwisselbare testidentiteiten binnen één stand-a
 
 ## 21 december 2026 – H2 ronde 24
 Structuurdetails zijn visuele reliefprototypes boven de bestaande boxen, geen definitieve sculpted/PBR assets. Blender-preview gebruikt aparte originele procedurele materialen, niet de UE-materialen. UE-build, material setup, collision/zichtlijn, rendering en performance blijven ongeverifieerd. Bij te groot detailbudget valt de overlay terug op bestaande boxen. Meubelmodellen blijven prototypes.
+
+## 21 december 2026 – H2 ronde 25
+Meubel- en conduitdetails zijn niet-colliding boxaccenten. De bestaande drie detailmaterialen worden hergebruikt: Wood = hout, Metal = trim, Stone = neutrale placeholder. Geen echte stoffen, glas, kabels of afzonderlijke fysieke leidingnetwerken. De twee vloermarkeringen tonen dezelfde abstracte verbinding. Planteraccenten veranderen niet met groeifase. Bij te groot detailbudget valt de gehele overlay terug op de oorspronkelijke boxen. Werkelijke UE-build/rendering, collision/zichtlijn, performance, definitieve assets en productie-integratie blijven open.

@@ -234,3 +234,6 @@ Lokale testclaims per fundering, claim/release van nederzettingsgroep, rechtenco
 
 ## 21 december 2026 – H2 ronde 24
 Houtplanken, verspringende steenblokken, metaalribben en vloer-/dakpanelen; bestaande colliders onveranderd. Originele Blender-previewrecept en test. 30 zelfstandige suites geslaagd. Volgende: lokale UE5.8 build/acceptatie, echte UE-materialen instellen, productie-integratie afronden. H1/wereld ongewijzigd.
+
+## 21 december 2026 – H2 ronde 25
+Nieuwe ERBuildingFurnishingDetails.h, integratie in ERH2PhysicalStructure.cpp en standalone/native tests. Oorspronkelijke houten prototypes voorzien van decoratieve details op kisten, tafels, bedden, zonnepanelen, lampen, watertanks, plantbakken, generatoren, trappen en bruggen. Expliciete grondverbindingen krijgen blijvende niet-colliding vloermarkeringen na stage/publish. Geen extra kosten of opgeslagen geometrie. 31/31 zelfstandige C++17-suites geslaagd met -Wall -Wextra -Werror -pedantic en UBSan. Native automation toegevoegd, niet uitgevoerd. Resterend: UE 5.8 op Windows, echte materiaalafwerking, productie-integratie en resterende masterlijst; het handoff-plan in H2_ACCEPTANCE.md is leidend. H1/main/wereld/assets ongemoeid.
