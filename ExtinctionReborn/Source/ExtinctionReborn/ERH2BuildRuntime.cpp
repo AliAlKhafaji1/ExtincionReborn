@@ -384,6 +384,7 @@ AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout
     auto* Staged=World->SpawnActor<AERH2PhysicalStructure>(AERH2PhysicalStructure::StaticClass(),FixedGrid,Params);
     if(!IsValid(Staged)) return nullptr;
     Staged->ConfigureMaterials(WoodMaterial.Get(),StoneMaterial.Get(),MetalMaterial.Get());
+    Staged->ConfigureVisualDetails(bShowArchitecturalDetails,WoodDetailMaterial.Get(),StoneDetailMaterial.Get(),MetalDetailMaterial.Get());
     if(!Staged->StageSnapshot(Snapshot,Doors,Tiers,FurnitureState,bSunlight,UpperState,NetworkOverride?*NetworkOverride:UtilityNetwork))
     {
         Staged->Deactivate();Staged->Destroy();return nullptr;

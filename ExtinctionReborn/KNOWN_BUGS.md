@@ -120,3 +120,6 @@ Expliciete nutsverbindingen zijn gedeelde abstracte conduits op grondfunderingen
 
 ## 21 december 2026 – H2 ronde 23
 Claims zijn alleen voor twee verwisselbare testidentiteiten binnen één stand-alone testactor; geen echte accounts, multiplayerbeveiliging, replicatie of afzonderlijke portemonnees. Uitbreiding blijft ongeclaimd tot opnieuw geclaimd; gemengde groepen kunnen niet als geheel geclaimd/vrijgegeven worden. Globale omgevingspulsen en geïsoleerde save/load gelden voor de testwereld, niet per eigenaar. Native build, UI en echte speeltest niet geverifieerd; eerdere beperkingen blijven gelden.
+
+## 21 december 2026 – H2 ronde 24
+Structuurdetails zijn visuele reliefprototypes boven de bestaande boxen, geen definitieve sculpted/PBR assets. Blender-preview gebruikt aparte originele procedurele materialen, niet de UE-materialen. UE-build, material setup, collision/zichtlijn, rendering en performance blijven ongeverifieerd. Bij te groot detailbudget valt de overlay terug op bestaande boxen. Meubelmodellen blijven prototypes.

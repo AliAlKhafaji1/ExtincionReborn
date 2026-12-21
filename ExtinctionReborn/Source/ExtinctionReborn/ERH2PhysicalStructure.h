@@ -27,6 +27,7 @@ public:
         const ERBuildingLayout::FFurnishings& Furniture={},bool bSunlight=true,
         const ERBuildingLayout::FUpperStorey& Upper={},const ERBuildingLayout::FUtilityNetwork& Network={});
     void ConfigureMaterials(UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
+    void ConfigureVisualDetails(bool bEnabled,UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal);
     void PublishStaged();
     void Deactivate();
 
@@ -37,6 +38,13 @@ private:
     TObjectPtr<UInstancedStaticMeshComponent> StoneMeshes;
     UPROPERTY(VisibleAnywhere, Category="ER|H2")
     TObjectPtr<UInstancedStaticMeshComponent> MetalMeshes;
+    UPROPERTY(VisibleAnywhere, Category="ER|H2")
+    TObjectPtr<UInstancedStaticMeshComponent> WoodDetails;
+    UPROPERTY(VisibleAnywhere, Category="ER|H2")
+    TObjectPtr<UInstancedStaticMeshComponent> StoneDetails;
+    UPROPERTY(VisibleAnywhere, Category="ER|H2")
+    TObjectPtr<UInstancedStaticMeshComponent> MetalDetails;
+    bool bVisualDetails=true;
     UPROPERTY(Transient)
     TArray<TObjectPtr<UPointLightComponent>> UtilityLights;
     bool bReady=false;

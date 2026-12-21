@@ -65,3 +65,6 @@ Geen nieuwe assets of licenties voor H1. Budget besteed €0. Ontbrekende modell
 | [rusted_spade_01](https://polyhaven.com/a/rusted_spade_01) | SM_Shovel | Schop van circa 110 cm. |
 | [wooden_axe_02](https://polyhaven.com/a/wooden_axe_02) | SM_MetalAxe | Metalen kop en houten steel. |
 | [rubber_boots](https://polyhaven.com/a/rubber_boots) | SM_TrailBoots | Schoon paar samengevoegd. Alleen preview, geen draagbaar skelet. |
+
+## 21 december 2026 – H2 procedurele structuurdetails
+Originele geometrie en preview-materialen uit projectcode (ERBuildingVisualDetails.h, Tools/H2VisualPreview.cpp, Tools/RenderH2VisualPreview.py). Geen externe modellen, texturen, kosten of geïmporteerde assets. UE gebruikt bestaande Engine BasicShapes cube; preview shaderwaarden uitsluitend in Blender. Geen wijziging aan bestaande licenties.

@@ -195,3 +195,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 23
 - Opt-in local settlement claims, two test identities, request guards, overview and v13 records. 29 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 24
+- Material-specific procedural facade/deck details, non-colliding instance components, configurable accents, detail budget, Blender preview recipes. 30 zelfstandige suites geslaagd; UE-validatie open.

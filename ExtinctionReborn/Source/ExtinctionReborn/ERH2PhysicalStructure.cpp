@@ -1,4 +1,5 @@
 #include "ERH2PhysicalStructure.h"
+#include "ERBuildingVisualDetails.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -27,6 +28,19 @@ AERH2PhysicalStructure::AERH2PhysicalStructure()
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         if(Cube.Succeeded()) Component->SetStaticMesh(Cube.Object);
     }
+    WoodDetails=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("WoodSurfaceDetails"));
+    StoneDetails=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("StoneSurfaceDetails"));
+    MetalDetails=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("MetalSurfaceDetails"));
+    for(auto* Component:{WoodDetails.Get(),StoneDetails.Get(),MetalDetails.Get()})
+    {
+        Component->SetupAttachment(Meshes);
+        Component->SetMobility(EComponentMobility::Movable);
+        Component->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Component->SetGenerateOverlapEvents(false);
+        Component->SetCanEverAffectNavigation(false);
+        if(Cube.Succeeded()) Component->SetStaticMesh(Cube.Object);
+    }
     SetActorEnableCollision(false);
     SetActorHiddenInGame(true);
 }
@@ -38,6 +52,13 @@ void AERH2PhysicalStructure::ConfigureMaterials(UMaterialInterface* Wood,UMateri
     if(Metal) MetalMeshes->SetMaterial(0,Metal);
 }
 
+void AERH2PhysicalStructure::ConfigureVisualDetails(bool bEnabled,UMaterialInterface* Wood,UMaterialInterface* Stone,UMaterialInterface* Metal)
+{
+    bVisualDetails=bEnabled;
+    WoodDetails->SetMaterial(0,Wood?Wood:Meshes->GetMaterial(0));
+    StoneDetails->SetMaterial(0,Stone?Stone:StoneMeshes->GetMaterial(0));
+    MetalDetails->SetMaterial(0,Metal?Metal:MetalMeshes->GetMaterial(0));
+}
 bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
     const ERBuildingLayout::FClosedDoors& ClosedDoors,const ERBuildingLayout::FUpgradeState& Upgrades,
     const ERBuildingLayout::FFurnishings& Furniture,bool bSunlight,const ERBuildingLayout::FUpperStorey& Upper,const ERBuildingLayout::FUtilityNetwork& Network)
@@ -52,8 +73,10 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
         if(!Component || !Component->GetStaticMesh()) return false;
         Component->ClearInstances();
     }
+    for(auto* C:{WoodDetails.Get(),StoneDetails.Get(),MetalDetails.Get()}) C->ClearInstances();
     std::vector<FTierBox> Boxes;
     if(!TryBuildTierGeometry(Snapshot,ClosedDoors,Upgrades,Boxes) || !ValidateFurnishings(Snapshot,Furniture)) return false;
+    const auto GroundCores=Boxes;
     for(const auto& P:Furniture)
     {
         std::vector<ERBuildingLayout::FBox> Parts;
@@ -63,6 +86,37 @@ bool AERH2PhysicalStructure::StageSnapshot(const ERBuildingLayout::FOccupancySna
     std::vector<FTierBox> UpperBoxes;
     if(!TryUpperTierGeometry(Snapshot,Furniture,Upper,UpperBoxes)) return false;
     Boxes.insert(Boxes.end(),UpperBoxes.begin(),UpperBoxes.end());
+    if(bVisualDetails)
+    {
+        // Keep details independent of collider staging and omit the entire
+        // overlay if the visual budget is exceeded or a detail instance fails.
+        std::vector<FTierBox> DetailCores=GroundCores;
+        FOccupancy Virtual;
+        std::vector<FTierBox> UpperCores;
+        if(TryMakeUpperLayout(Snapshot,Furniture,Upper,Virtual) &&
+            TryBuildTierGeometry(Virtual.Capture(),Upper.ClosedDoors,Upper.Upgrades,UpperCores))
+        {
+            UpperCores.erase(UpperCores.begin(),UpperCores.begin()+Virtual.FoundationCount());
+            for(auto& E:UpperCores) E.Box.Z+=UpperStoreyZ;
+            DetailCores.insert(DetailCores.end(),UpperCores.begin(),UpperCores.end());
+            std::vector<FTierBox> Details;
+            if(TryMakeStructuralDetails(DetailCores,Details))
+            {
+                bool bDetailOk=true;
+                for(const auto& E:Details)
+                {
+                    const auto& B=E.Box;
+                    auto* Component=E.Tier==EBuildTier::Metal?MetalDetails.Get():
+                        E.Tier==EBuildTier::Stone?StoneDetails.Get():WoodDetails.Get();
+                    if(!Component->GetStaticMesh() ||
+                        Component->AddInstance(FTransform(FQuat::Identity,FVector(B.X,B.Y,B.Z),FVector(B.SizeX/100,B.SizeY/100,B.SizeZ/100)),false)==INDEX_NONE)
+                    {bDetailOk=false;break;}
+                }
+                if(!bDetailOk) for(auto* C:{WoodDetails.Get(),StoneDetails.Get(),MetalDetails.Get()}) C->ClearInstances();
+            }
+        }
+    }
+
     for(const auto& Entry:Boxes)
     {
         const auto& Box=Entry.Box;

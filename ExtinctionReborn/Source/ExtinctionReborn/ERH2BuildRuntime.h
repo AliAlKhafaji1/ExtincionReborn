@@ -84,6 +84,15 @@ private:
     UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
     TObjectPtr<UMaterialInterface> MetalMaterial;
 
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    bool bShowArchitecturalDetails=true;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> WoodDetailMaterial;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> StoneDetailMaterial;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Prototype materials")
+    TObjectPtr<UMaterialInterface> MetalDetailMaterial;
+
     AERH2PhysicalStructure* StageCandidate(const ERBuildingLayout::FOccupancySnapshot& Snapshot,
         const ERBuildingLayout::FClosedDoors& Doors,const ERBuildingLayout::FUpgradeState& Tiers,
         const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState,

@@ -231,3 +231,6 @@ Expliciete conduitmodus toegevoegd, verbindingen op gedeelde funderingsranden, g
 
 ## 21 december 2026 – H2 ronde 23
 Lokale testclaims per fundering, claim/release van nederzettingsgroep, rechtencontrole op bouw/upper/voorraad/deuren/nutsverbindingen, overlays, v13 save records. 29 zelfstandige suites geslaagd. Native save-test uitgebreid maar niet uitgevoerd. Volgende: lokale UE-build/acceptatie, definitieve gameplaymodellen en echte productie-integratie.
+
+## 21 december 2026 – H2 ronde 24
+Houtplanken, verspringende steenblokken, metaalribben en vloer-/dakpanelen; bestaande colliders onveranderd. Originele Blender-previewrecept en test. 30 zelfstandige suites geslaagd. Volgende: lokale UE5.8 build/acceptatie, echte UE-materialen instellen, productie-integratie afronden. H1/wereld ongewijzigd.
