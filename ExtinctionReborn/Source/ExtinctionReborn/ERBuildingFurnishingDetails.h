@@ -96,9 +96,8 @@ namespace ERBuildingLayout
         };
         for(const auto& P:Furniture) if(!Furnish(P.first,P.second.Kind,0)) return false;
         for(const auto& P:Upper.Furniture) if(!Furnish(P.first,P.second.Kind,UpperStoreyZ)) return false;
-        // Persistent visual floor markers for the existing abstract shared
-        // conduit graph. Both lines represent ONE gameplay link, not two.
-        for(const auto& Key:Network.Links)
+        // Legacy edges show two strips; split-mode edges show one strip per independent channel.
+        for(const auto* Links:{&Network.Links,&Network.WaterLinks}) for(const auto& Key:*Links)
         {
             FCell A,B;
             if(!TryUtilityBanks(Key,A,B)) return false;
@@ -106,6 +105,7 @@ namespace ERBuildingLayout
             const double X=(A.X+B.X)*CellSizeCm/2,Y=(A.Y+B.Y)*CellSizeCm/2;
             for(double Side:{-1.0,1.0})
             {
+                if(Network.Separate && ((Side<0)!=(Links==&Network.Links))) continue;
                 if(Details.size()>=MaxVisualDetailBoxes) return false;
                 const FBox Part{X+(AlongX?0:Side*9),Y+(AlongX?Side*9:0),1.65,
                     AlongX?CellSizeCm:6,AlongX?6:CellSizeCm,1.5};

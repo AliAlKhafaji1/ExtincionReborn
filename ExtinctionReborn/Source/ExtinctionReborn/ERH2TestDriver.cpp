@@ -66,6 +66,7 @@ void AERH2TestDriver::BeginPlay()
     InputComponent->BindKey(EKeys::F1,IE_Pressed,this,&AERH2TestDriver::ToggleHud);
     InputComponent->BindKey(EKeys::Home,IE_Pressed,this,&AERH2TestDriver::ChargeGenerator);
     InputComponent->BindKey(EKeys::End,IE_Pressed,this,&AERH2TestDriver::PowerPulse);
+    InputComponent->BindKey(EKeys::U,IE_Pressed,this,&AERH2TestDriver::CycleUtilityChannel);
     InputComponent->BindKey(EKeys::Insert,IE_Pressed,this,&AERH2TestDriver::AddUtilityLink);
     InputComponent->BindKey(EKeys::Delete,IE_Pressed,this,&AERH2TestDriver::RemoveUtilityLink);
     InputComponent->BindKey(EKeys::LeftBracket,IE_Pressed,this,&AERH2TestDriver::ClaimSettlement);
@@ -178,20 +179,22 @@ void AERH2TestDriver::ShowSettlement()
         }
     const auto& Network=Runtime->GetUtilityNetwork();
     const auto Grid=Runtime->GetFixedGrid();
-    for(const auto& Key:Network.Links)
+    for(const auto* Links:{&Network.Links,&Network.WaterLinks}) for(const auto& Key:*Links)
     {
         FCell A,B;
         if(!TryUtilityBanks(Key,A,B)) continue;
-        DrawDebugLine(GetWorld(),Grid.TransformPosition(FVector(A.X*CellSizeCm,A.Y*CellSizeCm,20)),
-            Grid.TransformPosition(FVector(B.X*CellSizeCm,B.Y*CellSizeCm,20)),FColor::Cyan,false,4.0f,0,6.0f);
+        const double Height=Network.Separate && Links==&Network.WaterLinks?35:20;
+        DrawDebugLine(GetWorld(),Grid.TransformPosition(FVector(A.X*CellSizeCm,A.Y*CellSizeCm,Height)),
+            Grid.TransformPosition(FVector(B.X*CellSizeCm,B.Y*CellSizeCm,Height)),
+            Network.Separate && Links==&Network.Links?FColor::Yellow:FColor::Cyan,false,4.0f,0,6.0f);
     }
     const auto& Claims=Runtime->GetClaims();
     for(const auto& C:Claims.Owners)
         DrawDebugBox(GetWorld(),Grid.TransformPosition(FVector(C.first.X*CellSizeCm,C.first.Y*CellSizeCm,28)),
             FVector(CellSizeCm/2-18,CellSizeCm/2-18,2),Grid.GetRotation(),
             C.second==Runtime->GetTestOwner()?FColor::Blue:FColor::Red,false,4.0f,0,4.0f);
-    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; links %d (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
-        static_cast<int32>(Groups.size()),Tiles*9,Covered,static_cast<int32>(Network.Links.size()),Network.Explicit?TEXT("explicit"):TEXT("auto"),static_cast<int32>(Claims.Owners.size()),Claims.Enabled?Runtime->GetTestOwner():0,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
+    Message(FString::Printf(TEXT("H2: %d groups, %d m2, %d roofed; links %d + %d water (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, plants %d/%d mature"),
+        static_cast<int32>(Groups.size()),Tiles*9,Covered,static_cast<int32>(Network.Links.size()),static_cast<int32>(Network.WaterLinks.size()),Network.Separate?TEXT("separate"):Network.Explicit?TEXT("shared"):TEXT("auto"),static_cast<int32>(Claims.Owners.size()),Claims.Enabled?Runtime->GetTestOwner():0,Enclosed,static_cast<int32>(Zones.size()),EnclosedTiles*9,Beds,
         Power,Demand,Lamps,Charge,StoredWater,Water,Mature,Planters));
 }
 
@@ -384,6 +387,13 @@ void AERH2TestDriver::EditClaim(bool bRelease)
         Message(FString::Printf(TEXT("Test identity %d: settlement %s"),Runtime->GetTestOwner(),bRelease?TEXT("released"):TEXT("claimed")));
     else Message(TEXT("Claim rejected (missing, unchanged or foreign tile)"));
 }
+void AERH2TestDriver::CycleUtilityChannel()
+{
+    using namespace ERBuildingLayout;
+    if(!IsValid(Runtime) || !Runtime->GetUtilityNetwork().Separate) return;
+    UtilityChannel=UtilityChannel==EUtilityChannel::Power?EUtilityChannel::Water:EUtilityChannel::Power;
+    Message(UtilityChannel==EUtilityChannel::Power?TEXT("Selected power connection"):TEXT("Selected water connection"));
+}
 void AERH2TestDriver::AddUtilityLink(){EditUtilityLink(false);}
 void AERH2TestDriver::RemoveUtilityLink(){EditUtilityLink(true);}
 void AERH2TestDriver::EditUtilityLink(bool bRemove)
@@ -393,8 +403,11 @@ void AERH2TestDriver::EditUtilityLink(bool bRemove)
     {Message(TEXT("Explicit utility mode: ground wall selection required"));return;}
     FBuildRequest R;UERInventoryComponent* Inv=nullptr;
     if(!MakeRequest(bRemove,R,Inv)){Message(TEXT("Aim at shared foundation edge"));return;}
-    const auto Result=Runtime->TryUtilityLink(R,Inv);
-    if(Result==EUtilityLinkStatus::Success) Message(bRemove?TEXT("Conduit removed"):TEXT("Conduit linked: 2 Wood"));
+    const bool bSeparate=Runtime->GetUtilityNetwork().Separate;
+    const auto Channel=bSeparate?UtilityChannel:EUtilityChannel::Power;
+    const TCHAR* Name=bSeparate?(Channel==EUtilityChannel::Power?TEXT("Power"):TEXT("Water")):TEXT("Shared conduit");
+    const auto Result=Runtime->TryUtilityLink(R,Inv,Channel);
+    if(Result==EUtilityLinkStatus::Success) Message(FString::Printf(TEXT("%s %s"),Name,bRemove?TEXT("removed"):TEXT("linked: 2 Wood")));
     else Message(FString::Printf(TEXT("Conduit rejected (%d)"),static_cast<int32>(Result)));
 }
 void AERH2TestDriver::ChargeGenerator()
@@ -513,10 +526,11 @@ namespace
 FText AERH2TestDriver::HudSelection() const
 {
     using namespace ERBuildingLayout;
-    return FText::FromString(FString::Printf(TEXT("%s  |  %d Wood  |  %s"),
+    return FText::FromString(FString::Printf(TEXT("%s  |  %d Wood  |  %s%s"),
         bFurnishing?FurnitureName(SelectedFurniture):BuildName(Selected),
         bFurnishing?FurnishCost(SelectedFurniture):WoodCost(Selected),
-        bUpperLevel?TEXT("Upper level"):TEXT("Ground level")));
+        bUpperLevel?TEXT("Upper level"):TEXT("Ground level"),
+        IsValid(Runtime) && Runtime->GetUtilityNetwork().Separate?(UtilityChannel==EUtilityChannel::Power?TEXT(" | Link: power"):TEXT(" | Link: water")):TEXT("")));
 }
 FText AERH2TestDriver::HudResources() const
 {
@@ -567,7 +581,7 @@ void AERH2TestDriver::CreateHud()
                     ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                     [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nHome Charge generator | End Power pulse\nInsert/Delete Conduit (explicit mode)\n[ / ] Claim / release  | Backslash Test owner\nF1 Hide / Show panel"))).AutoWrapText(true)
+                        SNew(STextBlock).Text(FText::FromString(TEXT("NUMPAD 6 Place  |  7 Remove\n0 Door  |  + Upgrade  |  . Overview\n8 Save  |  9 Load\nF5-F7 Chest  |  F8 Sun  |  F11-F12 Water\nHome Charge generator | End Power pulse\nU Select power/water (separate mode)\nInsert/Delete Link (explicit mode)\n[ / ] Claim / release  | Backslash Test owner\nF1 Hide / Show panel"))).AutoWrapText(true)
                     ]
                     +SVerticalBox::Slot().AutoHeight()
                     [

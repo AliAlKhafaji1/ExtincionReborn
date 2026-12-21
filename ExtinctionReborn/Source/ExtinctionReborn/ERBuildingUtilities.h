@@ -11,10 +11,13 @@ namespace ERBuildingLayout
     constexpr int GeneratorOutput=3;
     constexpr int GeneratorRechargeCost=3;
     constexpr int UtilityLinkCost=2; // abstract game Wood
+    enum class EUtilityChannel : std::uint8_t { Power, Water };
     struct FUtilityNetwork
     {
         bool Explicit=false;
-        FClosedDoors Links; // canonical shared-edge keys; no door occupancy relationship
+        FClosedDoors Links; // shared in legacy explicit mode, power in separate mode
+        bool Separate=false;
+        FClosedDoors WaterLinks; // canonical foundation edge keys, separate mode only
     };
     inline bool TryUtilityBanks(const FWallKey& Key,FCell& A,FCell& B)
     {
@@ -25,11 +28,13 @@ namespace ERBuildingLayout
     }
     inline bool ValidateUtilityNetwork(const FOccupancySnapshot& S,const FUtilityNetwork& Network)
     {
-        if(!Network.Explicit && !Network.Links.empty()) return false;
-        if(Network.Links.size()>MaxIsolatedSavePieces) return false;
+        if(!Network.Explicit && (!Network.Links.empty() || Network.Separate)) return false;
+        if(!Network.Separate && !Network.WaterLinks.empty()) return false;
+        if(Network.Links.size()>MaxIsolatedSavePieces ||
+            Network.WaterLinks.size()>MaxIsolatedSavePieces-Network.Links.size()) return false;
         FOccupancy Layout;
         if(Layout.Restore(S)!=ERestoreResult::Success) return false;
-        for(const auto& Key:Network.Links)
+        for(const auto* Links:{&Network.Links,&Network.WaterLinks}) for(const auto& Key:*Links)
         {
             FCell A,B;
             if(!TryUtilityBanks(Key,A,B) || !Layout.HasFoundation(A) || !Layout.HasFoundation(B)) return false;
@@ -37,35 +42,39 @@ namespace ERBuildingLayout
         return true;
     }
     inline bool TryUtilityNeighbor(const FOccupancy& Layout,const FFurnishings& Furniture,
-        const FUtilityNetwork& Network,FCell C,ESide Side,FCell& Neighbor)
+        const FUtilityNetwork& Network,FCell C,ESide Side,FCell& Neighbor,EUtilityChannel Channel=EUtilityChannel::Power)
     {
         if(!Network.Explicit) return TryConnectedFoundation(Layout,Furniture,C,Side,Neighbor);
         FWallKey Key;
-        return TryWallKey(C,Side,Key) && Network.Links.count(Key)!=0 &&
+        const auto& Links=Network.Separate && Channel==EUtilityChannel::Water?Network.WaterLinks:Network.Links;
+        return TryWallKey(C,Side,Key) && Links.count(Key)!=0 &&
             TryAdjacent(C,Side,Neighbor) && Layout.HasFoundation(Neighbor);
     }
     enum class EUtilityLinkStatus : std::uint8_t {Success,Invalid,Unsupported,Duplicate,Missing,InsufficientWood,StageRejected,PaymentRejected};
     template<class TStage,class TDiscard,class TDebit,class TPublish>
     EUtilityLinkStatus CommitUtilityLink(const FOccupancySnapshot& S,FUtilityNetwork& Network,
-        const FBuildRequest& R,int Wood,TStage&& Stage,TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+        const FBuildRequest& R,int Wood,TStage&& Stage,TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish,
+        EUtilityChannel Channel=EUtilityChannel::Power)
     {
-        if(!Network.Explicit || R.Part!=EBuildPart::Wall || !ValidateUtilityNetwork(S,Network)) return EUtilityLinkStatus::Invalid;
+        if((Channel!=EUtilityChannel::Power && Channel!=EUtilityChannel::Water) ||
+            (Channel==EUtilityChannel::Water && !Network.Separate) || !Network.Explicit || R.Part!=EBuildPart::Wall || !ValidateUtilityNetwork(S,Network)) return EUtilityLinkStatus::Invalid;
         FResolvedPlacement P;FWallKey Key;
         if(ResolvePlacement(R,P)!=EBuildStatus::Success || !TryWallKey(P.Cell,P.Side,Key)) return EUtilityLinkStatus::Invalid;
         FCell A,B;FOccupancy Layout;
         if(!TryUtilityBanks(Key,A,B) || Layout.Restore(S)!=ERestoreResult::Success ||
             !Layout.HasFoundation(A) || !Layout.HasFoundation(B)) return EUtilityLinkStatus::Unsupported;
         auto Candidate=Network;
+        auto& Links=Channel==EUtilityChannel::Water?Candidate.WaterLinks:Candidate.Links;
         const int Cost=R.Action==EBuildAction::Place?UtilityLinkCost:0;
         if(R.Action==EBuildAction::Place)
         {
-            if(Candidate.Links.count(Key)) return EUtilityLinkStatus::Duplicate;
+            if(Links.count(Key)) return EUtilityLinkStatus::Duplicate;
             if(Wood<Cost) return EUtilityLinkStatus::InsufficientWood;
-            Candidate.Links.insert(Key);
+            Links.insert(Key);
         }
         else if(R.Action==EBuildAction::Remove)
         {
-            if(!Candidate.Links.erase(Key)) return EUtilityLinkStatus::Missing;
+            if(!Links.erase(Key)) return EUtilityLinkStatus::Missing;
         }
         else return EUtilityLinkStatus::Invalid;
         if(!ValidateUtilityNetwork(S,Candidate) || !Stage(Candidate)){Discard();return EUtilityLinkStatus::StageRejected;}
@@ -80,16 +89,14 @@ namespace ERBuildingLayout
         std::set<FCell,FCellLess> TankCells,PlanterCells,ChargedGenerators;
         std::set<FCell,FCellLess> PoweredLamps;
     };
-    // Adjacency of foundation tiles represents the provisional utility network.
-    // No physical wiring, real electrical specifications, water flow or farming.
-    inline bool TryAnalyzeUtilities(const FOccupancySnapshot& S,const FFurnishings& Furniture,
-        bool Sunlight,std::vector<FUtilityGroup>& Out,const FUtilityNetwork& Network={})
+    // Analyze one graph. Shared/automatic mode retains one combined group per component.
+    inline void AppendUtilityGroups(const FOccupancySnapshot& S,const FFurnishings& Furniture,
+        const FOccupancy& Layout,bool Sunlight,const FUtilityNetwork& Network,EUtilityChannel Channel,
+        std::vector<FUtilityGroup>& Result)
     {
-        if(!ValidateFurnishings(S,Furniture) || !ValidateUtilityNetwork(S,Network)) return false;
-        FOccupancy Layout;
-        if(Layout.Restore(S)!=ERestoreResult::Success) return false;
+        const bool Power=!Network.Separate || Channel==EUtilityChannel::Power;
+        const bool Water=!Network.Separate || Channel==EUtilityChannel::Water;
         std::set<FCell,FCellLess> Unvisited(S.Foundations.begin(),S.Foundations.end());
-        std::vector<FUtilityGroup> Result;
         while(!Unvisited.empty())
         {
             FUtilityGroup Group; Group.Id=*Unvisited.begin();
@@ -102,20 +109,20 @@ namespace ERBuildingLayout
                 const auto F=Furniture.find(C);
                 if(F!=Furniture.end())
                 {
-                    if(F->second.Kind==EFurniture::SolarPanel && Sunlight && !Layout.HasRoof(C))
+                    if(Power && F->second.Kind==EFurniture::SolarPanel && Sunlight && !Layout.HasRoof(C))
                     {Group.PowerAvailable+=SolarOutput;Group.SolarAvailable+=SolarOutput;}
-                    if(F->second.Kind==EFurniture::Generator)
+                    if(Power && F->second.Kind==EFurniture::Generator)
                     {
                         Group.GeneratorCharge+=F->second.Charge;
                         if(F->second.Charge>0)
                         {Group.PowerAvailable+=GeneratorOutput;Group.ChargedGenerators.insert(C);}
                     }
-                    if(F->second.Kind==EFurniture::Lamp) {Group.PowerDemand+=LampDemand;Lamps.insert(C);}
-                    if(F->second.Kind==EFurniture::WaterTank)
+                    if(Power && F->second.Kind==EFurniture::Lamp) {Group.PowerDemand+=LampDemand;Lamps.insert(C);}
+                    if(Water && F->second.Kind==EFurniture::WaterTank)
                     {
                         Group.WaterCapacity+=TankCapacity;Group.WaterStored+=F->second.Water;Group.TankCells.insert(C);
                     }
-                    if(F->second.Kind==EFurniture::Planter)
+                    if(Water && F->second.Kind==EFurniture::Planter)
                     {
                         ++Group.Planters;Group.PlanterCells.insert(C);
                         if(F->second.Growth==MatureGrowth) ++Group.MaturePlanters;
@@ -124,7 +131,7 @@ namespace ERBuildingLayout
                 for(auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
                 {
                     FCell Neighbor;
-                    if(TryUtilityNeighbor(Layout,Furniture,Network,C,Side,Neighbor) && Unvisited.erase(Neighbor)) Queue.push_back(Neighbor);
+                    if(TryUtilityNeighbor(Layout,Furniture,Network,C,Side,Neighbor,Channel) && Unvisited.erase(Neighbor)) Queue.push_back(Neighbor);
                 }
             }
             int Remaining=Group.PowerAvailable;
@@ -132,8 +139,17 @@ namespace ERBuildingLayout
                 if(Remaining>=LampDemand){Group.PoweredLamps.insert(C);Remaining-=LampDemand;}
             Result.push_back(Group);
         }
-        Out.swap(Result);
-        return true;
+    }
+    inline bool TryAnalyzeUtilities(const FOccupancySnapshot& S,const FFurnishings& Furniture,
+        bool Sunlight,std::vector<FUtilityGroup>& Out,const FUtilityNetwork& Network={})
+    {
+        if(!ValidateFurnishings(S,Furniture) || !ValidateUtilityNetwork(S,Network)) return false;
+        FOccupancy Layout;
+        if(Layout.Restore(S)!=ERestoreResult::Success) return false;
+        std::vector<FUtilityGroup> Result;
+        AppendUtilityGroups(S,Furniture,Layout,Sunlight,Network,EUtilityChannel::Power,Result);
+        if(Network.Separate) AppendUtilityGroups(S,Furniture,Layout,Sunlight,Network,EUtilityChannel::Water,Result);
+        Out.swap(Result);return true;
     }
 
     // Abstract test economy: one charged unit costs in-game wood. No real

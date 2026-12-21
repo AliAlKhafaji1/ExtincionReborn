@@ -368,3 +368,6 @@ Originele procedurele architectuurdetails voor Wood/Stone/Metal met afzonderlijk
 
 ## 21 december 2026 – geïsoleerde H2 ronde 25
 Meubelaccenten (beide verdiepingen), brug-/trapdetails en zichtbare abstracte conduitmarkeringen toegevoegd boven de bestaande collision-geometrie. Geen wijziging aan saveformaat v13, kosten, inventaris, H1, map of assets. 31 zelfstandige C++17-suites geslaagd. Eerstvolgende taak: lokale UE-build en het gehele H2-acceptatieplan met huidige H1-ontwikkelkopie uitvoeren; zie H2_ACCEPTANCE.md.
+
+## 21 december 2026 – geïsoleerde H2 ronde 26
+Optionele gescheiden stroom- en waternetwerken op grondfunderingen met onafhankelijke verbindingen, betaling, analyse en zichtmarkeringen. Automatisch en gedeeld expliciet gedrag blijven beschikbaar. Test-save v14, aparte Split-slots, oudere v1-v13 compatibel in de oude modi. UE-build en speeltest open. Volgende: lokale UE5.8-validatie plus de open productie- en masterlijstonderdelen in H2_ACCEPTANCE.md. H1 en hoofdwereld behouden.

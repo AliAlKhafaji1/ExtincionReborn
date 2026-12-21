@@ -45,7 +45,8 @@ public:
     bool ToggleTestSunlight();
     bool GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const;
     const ERBuildingLayout::FUtilityNetwork& GetUtilityNetwork() const {return UtilityNetwork;}
-    ERBuildingLayout::EUtilityLinkStatus TryUtilityLink(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory);
+    ERBuildingLayout::EUtilityLinkStatus TryUtilityLink(const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory,
+        ERBuildingLayout::EUtilityChannel Channel=ERBuildingLayout::EUtilityChannel::Power);
     bool OwnsStructure(const AActor* Actor) const;
     ERBuildingLayout::FFurnishOutcome PreviewFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false) const;
     ERBuildingLayout::FFurnishOutcome TryFurnish(const ERBuildingLayout::FFurnishRequest& Request,UERInventoryComponent* Inventory,bool bUpper=false);
@@ -104,6 +105,8 @@ private:
     FIntVector StartingTestResources=FIntVector(2000,1000,1000);
     UPROPERTY(EditAnywhere, Category="ER|H2|Utilities")
     bool bUseExplicitUtilities=false;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Utilities")
+    bool bUseSeparateUtilities=false;
     ERBuildingLayout::FUtilityNetwork UtilityNetwork;
     UPROPERTY(EditAnywhere, Category="ER|H2|Claims")
     bool bUseTestClaims=false;

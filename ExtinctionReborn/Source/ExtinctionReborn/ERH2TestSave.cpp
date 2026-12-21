@@ -8,9 +8,9 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
     FOccupancy Validated;
     if(Validated.Restore(Snapshot)!=ERestoreResult::Success) return false;
     const auto C=Validated.Capture();
-    Version=13; // isolated file schema; logical occupancy remains v3
+    Version=14; // isolated file schema; logical occupancy remains v3
     Foundations.Reset();Edges.Reset();Roofs.Reset();ClosedDoorRecords.Reset();UpgradeRecords.Reset();FurnitureRecords.Reset();UpperEdges.Reset();UpperRoofs.Reset();UpperClosedDoorRecords.Reset();UpperUpgradeRecords.Reset();UpperFurnitureRecords.Reset();
-    bExplicitUtilities=false;UtilityLinks.Reset();bTestClaims=false;ClaimRecords.Reset();
+    bExplicitUtilities=false;UtilityLinks.Reset();bSeparateUtilities=false;WaterUtilityLinks.Reset();bTestClaims=false;ClaimRecords.Reset();
     bHasTestWallet=false;WalletAmounts=FIntVector::ZeroValue;SaveGeneration=0;
     for(auto Cell:C.Foundations) Foundations.Add(FIntPoint(Cell.X,Cell.Y));
     for(auto Cell:C.Roofs) Roofs.Add(FIntPoint(Cell.X,Cell.Y));
@@ -28,7 +28,7 @@ bool UERH2TestSave::Encode(const ERBuildingLayout::FOccupancySnapshot& Snapshot)
 bool UERH2TestSave::Decode(ERBuildingLayout::FOccupancySnapshot& Out) const
 {
     using namespace ERBuildingLayout;
-    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13) return false;
+    if(Version!=1 && Version!=2 && Version!=3 && Version!=4 && Version!=5 && Version!=6 && Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14) return false;
     if((Version<7 && bHasTestWallet) || (!bHasTestWallet && (WalletAmounts!=FIntVector::ZeroValue || SaveGeneration!=0))) return false;
     const int64 Count=static_cast<int64>(Foundations.Num())+Edges.Num()+Roofs.Num();
     if(Count>static_cast<int64>(MaxIsolatedSavePieces)) return false;
@@ -230,14 +230,14 @@ bool UERH2TestSave::DecodeUpper(const ERBuildingLayout::FOccupancySnapshot& Base
 
 bool UERH2TestSave::EncodeWallet(const ERBuildingLayout::FTestWallet& Wallet)
 {
-    if(Version!=13 || !Wallet.IsValid()) return false;
+    if(Version!=14 || !Wallet.IsValid()) return false;
     WalletAmounts=FIntVector(Wallet.Amounts[0],Wallet.Amounts[1],Wallet.Amounts[2]);
     bHasTestWallet=true;
     return true;
 }
 bool UERH2TestSave::DecodeWallet(ERBuildingLayout::FTestWallet& Out) const
 {
-    if((Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13) || !bHasTestWallet) return false;
+    if((Version!=7 && Version!=8 && Version!=9 && Version!=10 && Version!=11 && Version!=12 && Version!=13 && Version!=14) || !bHasTestWallet) return false;
     ERBuildingLayout::FTestWallet Candidate{{WalletAmounts.X,WalletAmounts.Y,WalletAmounts.Z}};
     if(!Candidate.IsValid()) return false;
     Out=Candidate;return true;
@@ -247,14 +247,18 @@ bool UERH2TestSave::EncodeUtilityNetwork(const ERBuildingLayout::FOccupancySnaps
     const ERBuildingLayout::FUtilityNetwork& Network)
 {
     using namespace ERBuildingLayout;
-    if(Version!=13 || !ValidateUtilityNetwork(S,Network)) return false;
-    bExplicitUtilities=Network.Explicit;UtilityLinks.Reset();
-    for(const auto& K:Network.Links)
+    if(Version!=14 || !ValidateUtilityNetwork(S,Network)) return false;
+    bExplicitUtilities=Network.Explicit;bSeparateUtilities=Network.Separate;
+    UtilityLinks.Reset();WaterUtilityLinks.Reset();
+    const auto EncodeLinks=[](const FClosedDoors& Links,TArray<FERH2SavedEdge>& Records)
     {
-        FERH2SavedEdge R;R.Cell=FIntPoint(K.Cell.X,K.Cell.Y);
-        R.Axis=static_cast<uint8>(K.Axis);R.Part=0;
-        UtilityLinks.Add(R);
-    }
+        for(const auto& K:Links)
+        {
+            FERH2SavedEdge R;R.Cell=FIntPoint(K.Cell.X,K.Cell.Y);
+            R.Axis=static_cast<uint8>(K.Axis);R.Part=0;Records.Add(R);
+        }
+    };
+    EncodeLinks(Network.Links,UtilityLinks);EncodeLinks(Network.WaterLinks,WaterUtilityLinks);
     return true;
 }
 bool UERH2TestSave::DecodeUtilityNetwork(const ERBuildingLayout::FOccupancySnapshot& S,
@@ -262,12 +266,16 @@ bool UERH2TestSave::DecodeUtilityNetwork(const ERBuildingLayout::FOccupancySnaps
 {
     using namespace ERBuildingLayout;
     if((Version<12 && (bExplicitUtilities || UtilityLinks.Num()!=0)) ||
-        UtilityLinks.Num()>static_cast<int32>(MaxIsolatedSavePieces)) return false;
-    FUtilityNetwork Candidate;Candidate.Explicit=bExplicitUtilities;
-    for(const auto& R:UtilityLinks)
+        (Version<14 && (bSeparateUtilities || WaterUtilityLinks.Num()!=0)) ||
+        static_cast<int64>(UtilityLinks.Num())+WaterUtilityLinks.Num()>static_cast<int64>(MaxIsolatedSavePieces)) return false;
+    FUtilityNetwork Candidate;Candidate.Explicit=bExplicitUtilities;Candidate.Separate=bSeparateUtilities;
+    const auto DecodeLinks=[](const TArray<FERH2SavedEdge>& Records,FClosedDoors& Links)
     {
-        if(R.Part!=0 || !Candidate.Links.insert({{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)}).second) return false;
-    }
+        for(const auto& R:Records)
+            if(R.Part!=0 || !Links.insert({{R.Cell.X,R.Cell.Y},static_cast<ERBuildingLayout::EAxis>(R.Axis)}).second) return false;
+        return true;
+    };
+    if(!DecodeLinks(UtilityLinks,Candidate.Links) || !DecodeLinks(WaterUtilityLinks,Candidate.WaterLinks)) return false;
     if(!ValidateUtilityNetwork(S,Candidate)) return false;
     Out=std::move(Candidate);return true;
 }
@@ -275,7 +283,7 @@ bool UERH2TestSave::DecodeUtilityNetwork(const ERBuildingLayout::FOccupancySnaps
 bool UERH2TestSave::EncodeClaims(const ERBuildingLayout::FOccupancySnapshot& S,const ERBuildingLayout::FClaims& Claims)
 {
     using namespace ERBuildingLayout;
-    if(Version!=13 || !ValidateClaims(S,Claims)) return false;
+    if(Version!=14 || !ValidateClaims(S,Claims)) return false;
     bTestClaims=Claims.Enabled;ClaimRecords.Reset();
     for(const auto& P:Claims.Owners)
     {

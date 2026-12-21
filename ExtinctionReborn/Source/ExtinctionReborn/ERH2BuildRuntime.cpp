@@ -29,6 +29,7 @@ void AERH2BuildRuntime::BeginPlay()
     FixedGrid=GetActorTransform();
     UtilityNetwork.Explicit=bUseExplicitUtilities && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
+    UtilityNetwork.Separate=UtilityNetwork.Explicit && bUseSeparateUtilities;
     Claims.Enabled=bUseTestClaims && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     bEconomyActive=bUseIsolatedEconomy && GetNetMode()==NM_Standalone &&
@@ -214,7 +215,7 @@ FString AERH2BuildRuntime::GetIsolatedSlotName() const
     for(const TCHAR C:TestSlotId)
         if(!((C>=TEXT('a') && C<=TEXT('z')) || (C>=TEXT('A') && C<=TEXT('Z')) ||
              (C>=TEXT('0') && C<=TEXT('9')) || C==TEXT('_'))) return {};
-    return FString(Claims.Enabled?TEXT("ER_H2_Claim_"):TEXT(""))+FString(UtilityNetwork.Explicit?(bEconomyActive?TEXT("ER_H2_LinkEconomy_"):TEXT("ER_H2_LinkLayout_")):
+    return FString(Claims.Enabled?TEXT("ER_H2_Claim_"):TEXT(""))+FString(UtilityNetwork.Separate?TEXT("ER_H2_Split_"):TEXT(""))+FString(UtilityNetwork.Explicit?(bEconomyActive?TEXT("ER_H2_LinkEconomy_"):TEXT("ER_H2_LinkLayout_")):
         (bEconomyActive?TEXT("ER_H2_Economy_"):TEXT("ER_H2_Isolated_")))+TestSlotId;
 }
 
@@ -225,7 +226,7 @@ namespace
     {
         return IsValid(Save) && Save->MapName==Map && Save->Grid.Equals(Grid,0.01);
     }
-    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid,bool bExplicit,bool bClaims)
+    int32 ValidEconomyGeneration(const UERH2TestSave* Save,const FString& Map,const FTransform& Grid,bool bExplicit,bool bSeparate,bool bClaims)
     {
         if(!SameTestLocation(Save,Map,Grid) || Save->SaveGeneration<=0) return 0;
         FTestWallet Wallet;
@@ -238,7 +239,7 @@ namespace
         FClaims Claims;
         if(!Save->DecodeWallet(Wallet) || !Save->Decode(Base) || !Save->DecodeDoors(Base,Doors) ||
             !Save->DecodeUpgrades(Base,Tiers) || !Save->DecodeFurniture(Base,Furniture) ||
-            !Save->DecodeUpper(Base,Furniture,Upper) || !Save->DecodeUtilityNetwork(Base,Network) || Network.Explicit!=bExplicit || !Save->DecodeClaims(Base,Claims) || Claims.Enabled!=bClaims) return 0;
+            !Save->DecodeUpper(Base,Furniture,Upper) || !Save->DecodeUtilityNetwork(Base,Network) || Network.Explicit!=bExplicit || Network.Separate!=bSeparate || !Save->DecodeClaims(Base,Claims) || Claims.Enabled!=bClaims) return 0;
         return Save->SaveGeneration;
     }
     FString CheckpointSlot(const FString& Base,ECheckpoint Which)
@@ -277,13 +278,13 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
     if((A.IsValid() && !SameTestLocation(A.Get(),Map,FixedGrid)) ||
         (B.IsValid() && !SameTestLocation(B.Get(),Map,FixedGrid))) return false;
-    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled),
-        ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled));
+    const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,UtilityNetwork.Separate,Claims.Enabled),
+        ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,UtilityNetwork.Separate,Claims.Enabled));
     if(Plan.NextGeneration<=0) return false;
     Save->SaveGeneration=Plan.NextGeneration;
     if(!UGameplayStatics::SaveGameToSlot(Save,CheckpointSlot(Slot,Plan.Write),0)) return false;
     const auto* Verified=ReadCheckpoint(Slot,Plan.Write);
-    return ValidEconomyGeneration(Verified,Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled)==Plan.NextGeneration;
+    return ValidEconomyGeneration(Verified,Map,FixedGrid,UtilityNetwork.Explicit,UtilityNetwork.Separate,Claims.Enabled)==Plan.NextGeneration;
 }
 
 bool AERH2BuildRuntime::LoadIsolatedTest()
@@ -302,8 +303,8 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     {
         TStrongObjectPtr<UERH2TestSave> A(ReadCheckpoint(Slot,ECheckpoint::A));
         TStrongObjectPtr<UERH2TestSave> B(ReadCheckpoint(Slot,ECheckpoint::B));
-        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled),
-            ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,Claims.Enabled));
+        const auto Plan=PlanCheckpoint(ValidEconomyGeneration(A.Get(),Map,FixedGrid,UtilityNetwork.Explicit,UtilityNetwork.Separate,Claims.Enabled),
+            ValidEconomyGeneration(B.Get(),Map,FixedGrid,UtilityNetwork.Explicit,UtilityNetwork.Separate,Claims.Enabled));
         if(Plan.Read==ECheckpoint::None) return false;
         Selected.Reset(Plan.Read==ECheckpoint::A?A.Get():B.Get());
     }
@@ -321,7 +322,7 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     FClaims CandidateClaims;
     if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
         !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture) || !Save->DecodeUpper(Snapshot,CandidateFurniture,CandidateUpper) ||
-        !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit || !Save->DecodeClaims(Snapshot,CandidateClaims) || CandidateClaims.Enabled!=Claims.Enabled) return false;
+        !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit || CandidateNetwork.Separate!=UtilityNetwork.Separate || !Save->DecodeClaims(Snapshot,CandidateClaims) || CandidateClaims.Enabled!=Claims.Enabled) return false;
     for(const auto& P:CandidateFurniture)
     {
         std::vector<ERBuildingLayout::FBox> Boxes;
@@ -536,7 +537,7 @@ bool AERH2BuildRuntime::GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityG
     return IsInGameThread() && ERBuildingLayout::TryAnalyzeUtilities(Layout.Capture(),Furniture,bTestSunlight,Out,UtilityNetwork);
 }
 ERBuildingLayout::EUtilityLinkStatus AERH2BuildRuntime::TryUtilityLink(
-    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory)
+    const ERBuildingLayout::FBuildRequest& Request,UERInventoryComponent* Inventory,ERBuildingLayout::EUtilityChannel Channel)
 {
     using namespace ERBuildingLayout;
     if(!IsInGameThread() || !HasActorBegunPlay() || GetNetMode()!=NM_Standalone || bApplying ||
@@ -551,7 +552,7 @@ ERBuildingLayout::EUtilityLinkStatus AERH2BuildRuntime::TryUtilityLink(
         [&](const FUtilityNetwork& C){Staged=StageCandidate(S,ClosedDoors,Upgrades,Furniture,bTestSunlight,Upper,&C);return IsValid(Staged);},
         [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
         [&](int N){return DebitBuildResource(EStoredResource::Wood,N,Inventory);},
-        [&](){PublishCandidate(Staged);});
+        [&](){PublishCandidate(Staged);},Channel);
 }
 
 bool AERH2BuildRuntime::ToggleTestSunlight()

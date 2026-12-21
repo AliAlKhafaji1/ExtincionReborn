@@ -126,3 +126,6 @@ Structuurdetails zijn visuele reliefprototypes boven de bestaande boxen, geen de
 
 ## 21 december 2026 – H2 ronde 25
 Meubel- en conduitdetails zijn niet-colliding boxaccenten. De bestaande drie detailmaterialen worden hergebruikt: Wood = hout, Metal = trim, Stone = neutrale placeholder. Geen echte stoffen, glas, kabels of afzonderlijke fysieke leidingnetwerken. De twee vloermarkeringen tonen dezelfde abstracte verbinding. Planteraccenten veranderen niet met groeifase. Bij te groot detailbudget valt de gehele overlay terug op de oorspronkelijke boxen. Werkelijke UE-build/rendering, collision/zichtlijn, performance, definitieve assets en productie-integratie blijven open.
+
+## 21 december 2026 – H2 ronde 26
+Opt-in Separate modus heeft nu gescheiden abstracte spelgrafen voor water/stroom, niet werkelijke vloeistof-/stroomsimulatie. Elke verbinding heeft één niet-colliding vloermarkering; afzonderlijke definitieve kabel-/leidingmeshes ontbreken. Beide grafen blijven beperkt tot grondfunderingen. Oude gedeelde en automatische modi blijven compatibel; split gebruikt een eigen slot, geen automatische omzetting van gedeelde verbindingen. UE-build, input/UI, save-restart, materialen en definitieve productie-integratie nog niet geverifieerd.

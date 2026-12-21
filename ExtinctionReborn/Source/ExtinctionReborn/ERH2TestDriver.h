@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "ERBuildingAim.h"
 #include "ERBuildingFurnishings.h"
+#include "ERBuildingUtilities.h"
 #include "ERH2TestDriver.generated.h"
 
 class AERH2BuildRuntime;
@@ -54,6 +55,8 @@ private:
     void ToggleSunlight();
     void ChargeGenerator();
     void PowerPulse();
+    ERBuildingLayout::EUtilityChannel UtilityChannel=ERBuildingLayout::EUtilityChannel::Power;
+    void CycleUtilityChannel();
     void AddUtilityLink();
     void RemoveUtilityLink();
     void EditUtilityLink(bool bRemove);

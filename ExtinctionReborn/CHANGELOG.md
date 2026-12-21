@@ -201,3 +201,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 25
 - Original non-colliding furnishing accents on both storeys, bridge/stair surfaces and persistent markers for explicit abstract utility links. Shared architectural detail budget and fallback; no schema or gameplay changes. 31 standalone C++17 suites passed under UBSan. Added native test, not executed. Updated local acceptance and remaining-scope checklist.
+
+## 21 december 2026 – H2 ronde 26
+- Independent opt-in power and water connectivity, channel-specific staged costs/removal/support validation, isolated pulses, non-colliding channel markings and UI selection. v14 test-save with separate slot namespace and backward compatibility for shared/auto modes. 32 portable suites passed under UBSan; native save test added to existing suite, not run.
