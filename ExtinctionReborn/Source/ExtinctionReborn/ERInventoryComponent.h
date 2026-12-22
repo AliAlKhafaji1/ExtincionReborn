@@ -24,6 +24,77 @@ struct FERInventoryItem
 
     UPROPERTY(VisibleAnywhere, Category = "ER|Item")
     int32 Durability = 0;
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 MaxDurability = 0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 Quality = 100;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 Rarity = 0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 Level = 1;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 UpgradeLevel = 0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 RepairCount = 0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    int32 TradeValue = 0;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    float Spoilage = 0.0f;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    float ShelfLifeSeconds = 0.0f;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    float ColdResistance = 0.0f;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    float WaterResistance = 0.0f;
+
+    UPROPERTY(EditAnywhere, Category = "ER|Item")
+    FString CustomName;
+
+    bool IsUnique() const
+    {
+        return Instance.IsValid();
+    }
+
+    bool IsBroken() const
+    {
+        return MaxDurability > 0 && Durability <= 0;
+    }
+
+    bool IsPerishable() const
+    {
+        return ShelfLifeSeconds > 0.0f;
+    }
+
+    bool IsSpoiled() const
+    {
+        return IsPerishable() && Spoilage >= 100.0f;
+    }
+
+    float GetDurabilityPercent() const
+    {
+        return MaxDurability > 0
+            ? FMath::Clamp(
+                100.0f * Durability / MaxDurability,
+                0.0f, 100.0f)
+            : 100.0f;
+    }
+
+    FString GetDisplayName() const
+    {
+        return CustomName.IsEmpty()
+            ? ItemName
+            : CustomName;
+    }
 
     UPROPERTY()
     FGuid Instance;
