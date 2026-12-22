@@ -1,8 +1,8 @@
+#include "EREquipmentView.h"
 #include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Misc/AutomationTest.h"
-#include "EREquipmentView.h"
 
 namespace ERMotion
 {

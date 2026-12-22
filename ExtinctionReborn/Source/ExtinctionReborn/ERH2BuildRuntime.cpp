@@ -6,12 +6,11 @@
 #include "ERH2InventoryBridge.h"
 #include "ERH2WorldQueryBridge.h"
 #include "ERInventoryComponent.h"
-
+#include "Templates/UnrealTemplate.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/SceneComponent.h"
-#include "Misc/GuardValue.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Materials/MaterialInterface.h"
 
