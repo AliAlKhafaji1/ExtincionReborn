@@ -207,3 +207,10 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 27
 - Ground greenhouse module, independent cover instance material, daylight-dependent abstract water/growth/virtual harvest, v15 save compatibility. Derived outdoor pen planning with enclosure, gates, free tile counts and overview debug boxes. 34 portable suites passed under UBSan. Native facility/save tests added, not executed. No world/creature/asset changes.
+
+## 27 december 2026 – voedsel en bederf (Claude)
+- Voedselstapels met verschillende leeftijd gaan samen; het bederf wordt gemiddeld naar aantal. Bedorven en vers blijven gescheiden.
+- Eten, koken, verzorging en RemoveItem gebruiken alleen niet-bedorven voorraad, oudste eerst.
+- Bij terughalen uit een kist en oprapen van de grond blijft het bederf behouden.
+- Nieuwe test: Tests/ERSpoilageTests.cpp. Niet gecompileerd en niet in Unreal getest.
+- Volgende stap: Development Editor bouwen en de tests onder ExtinctionReborn.Inventory draaien.

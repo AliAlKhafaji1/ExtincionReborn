@@ -3,12 +3,10 @@
 #include "ERSurvivalComponent.h"
 #include "GameFramework/Actor.h"
 
-namespace
+bool UERInventoryComponent::CanStack(
+    const FERInventoryItem& A,
+    const FERInventoryItem& B)
 {
-    bool CanStackItems(
-        const FERInventoryItem& A,
-        const FERInventoryItem& B)
-    {
         return !A.IsEmpty()
             && !B.IsEmpty()
             && !A.Instance.IsValid()
@@ -25,12 +23,27 @@ namespace
             && A.UpgradeLevel == B.UpgradeLevel
             && A.RepairCount == B.RepairCount
             && A.TradeValue == B.TradeValue
-            && A.Spoilage == B.Spoilage
+            // Food may differ in age, but spoiled and unspoiled stay apart.
+            && (A.IsPerishable() ? A.IsSpoiled() == B.IsSpoiled() : A.Spoilage == B.Spoilage)
             && A.ShelfLifeSeconds == B.ShelfLifeSeconds
             && A.ColdResistance == B.ColdResistance
             && A.WaterResistance == B.WaterResistance
             && A.CustomName == B.CustomName;
+}
+
+void UERInventoryComponent::Merge(
+    FERInventoryItem& Destination,
+    const FERInventoryItem& Source,
+    int32 Count)
+{
+    if (Count <= 0) return;
+    if (Destination.IsPerishable())
+    {
+        Destination.Spoilage =
+            (Destination.Spoilage * Destination.Quantity + Source.Spoilage * Count)
+            / (Destination.Quantity + Count);
     }
+    Destination.Quantity += Count;
 }
 
 // ====================================
@@ -89,25 +102,8 @@ int32 UERInventoryComponent::AddItem(
 
     MaxStack = FMath::Max(1, MaxStack);
 
-    const bool bTool =
-        FERInventoryItem::IsTool(ItemID);
-
     const bool bEquipment =
-        bTool || !WearSlot(ItemID).IsNone();
-
-    const int32 UnitGrams =
-        FMath::Max(1, FERInventoryItem::Grams(ItemID));
-
-    Quantity = FMath::Min(
-        Quantity,
-        FMath::Max(0, CapacityGrams() - WeightGrams())
-        / UnitGrams
-    );
-
-    if (Quantity <= 0)
-    {
-        return 0;
-    }
+        FERInventoryItem::IsTool(ItemID) || !WearSlot(ItemID).IsNone();
 
     if (bEquipment)
     {
@@ -139,6 +135,27 @@ int32 UERInventoryComponent::AddItem(
     NewItem.WaterResistance = 0.0f;
     NewItem.CustomName.Reset();
 
+    return AddStack(NewItem, Quantity);
+}
+
+int32 UERInventoryComponent::AddStack(
+    const FERInventoryItem& Source,
+    int32 Quantity)
+{
+    const bool bEquipment =
+        FERInventoryItem::IsTool(Source.ItemID) || !WearSlot(Source.ItemID).IsNone();
+
+    Quantity = FMath::Min(
+        Quantity,
+        FMath::Max(0, CapacityGrams() - WeightGrams())
+        / FMath::Max(1, FERInventoryItem::Grams(Source.ItemID))
+    );
+
+    if (Quantity <= 0)
+    {
+        return 0;
+    }
+
     int32 Remaining = Quantity;
 
     // FILL EXISTING STACKS
@@ -150,7 +167,7 @@ int32 UERInventoryComponent::AddItem(
             break;
         }
 
-        if (bEquipment || !CanStackItems(Item, NewItem))
+        if (bEquipment || !CanStack(Item, Source))
         {
             continue;
         }
@@ -167,7 +184,7 @@ int32 UERInventoryComponent::AddItem(
                 Remaining
             );
 
-        Item.Quantity += AmountToAdd;
+        Merge(Item, Source, AmountToAdd);
 
         Remaining -= AmountToAdd;
     }
@@ -188,17 +205,18 @@ int32 UERInventoryComponent::AddItem(
 
         const int32 AmountToAdd =
             FMath::Min(
-                MaxStack,
+                Source.MaxStack,
                 Remaining
             );
 
-        Item = NewItem;
+        Item = Source;
 
         Item.Quantity = AmountToAdd;
 
-        Item.Instance = bEquipment
-            ? FGuid::NewGuid()
-            : FGuid();
+        if (bEquipment && !Item.Instance.IsValid())
+        {
+            Item.Instance = FGuid::NewGuid();
+        }
 
         Remaining -= AmountToAdd;
     }
@@ -228,40 +246,62 @@ bool UERInventoryComponent::RemoveItem(
         return false;
     }
 
+    const bool bRemoved = ConsumeFrom(InventorySlots, ItemID, Quantity);
+
+    RefreshHotbar();
+
+    return bRemoved;
+}
+
+bool UERInventoryComponent::ConsumeFrom(
+    TArray<FERInventoryItem>& Slots,
+    FName ItemID,
+    int32 Quantity)
+{
+    TArray<int32> Usable;
+    int32 Available = 0;
+
+    for (int32 I = 0; I < Slots.Num(); ++I)
+    {
+        const FERInventoryItem& Item = Slots[I];
+        if (!Item.IsEmpty() && Item.ItemID == ItemID && !Item.IsSpoiled())
+        {
+            Usable.Add(I);
+            Available += Item.Quantity;
+        }
+    }
+
+    if (Quantity <= 0 || Available < Quantity)
+    {
+        return false;
+    }
+
+    // Stable: equal age (all non-food) keeps slot order.
+    Usable.StableSort([&Slots](const int32 A, const int32 B)
+    {
+        return Slots[A].Spoilage > Slots[B].Spoilage;
+    });
+
     int32 Remaining = Quantity;
 
-    for (FERInventoryItem& Item : InventorySlots)
+    for (const int32 I : Usable)
     {
         if (Remaining <= 0)
         {
             break;
         }
 
-        if (Item.IsEmpty() ||
-            Item.ItemID != ItemID)
+        const int32 Amount = FMath::Min(Slots[I].Quantity, Remaining);
+        Slots[I].Quantity -= Amount;
+        Remaining -= Amount;
+
+        if (Slots[I].Quantity <= 0)
         {
-            continue;
-        }
-
-        const int32 AmountToRemove =
-            FMath::Min(
-                Item.Quantity,
-                Remaining
-            );
-
-        Item.Quantity -= AmountToRemove;
-
-        Remaining -= AmountToRemove;
-
-        if (Item.Quantity <= 0)
-        {
-            Item = FERInventoryItem();
+            Slots[I] = FERInventoryItem();
         }
     }
 
-    RefreshHotbar();
-
-    return Remaining == 0;
+    return true;
 }
 
 // ====================================
@@ -274,7 +314,23 @@ bool UERInventoryComponent::HasItem(
 {
     return !ItemID.IsNone() &&
         Quantity > 0 &&
-        GetItemCount(ItemID) >= Quantity;
+        GetUsableCount(ItemID) >= Quantity;
+}
+
+int32 UERInventoryComponent::GetUsableCount(
+    FName ItemID) const
+{
+    int32 Total = 0;
+
+    for (const FERInventoryItem& Item : InventorySlots)
+    {
+        if (!Item.IsEmpty() && Item.ItemID == ItemID && !Item.IsSpoiled())
+        {
+            Total += Item.Quantity;
+        }
+    }
+
+    return Total;
 }
 
 int32 UERInventoryComponent::GetItemCount(
@@ -360,7 +416,7 @@ bool UERInventoryComponent::MoveItem(
 
     // MERGE COMPATIBLE ITEMS
 
-    if (CanStackItems(SourceItem, TargetItem))
+    if (CanStack(SourceItem, TargetItem))
     {
         const int32 AvailableSpace =
             FMath::Max(
@@ -380,7 +436,7 @@ bool UERInventoryComponent::MoveItem(
             return false;
         }
 
-        TargetItem.Quantity += AmountToMove;
+        Merge(TargetItem, SourceItem, AmountToMove);
 
         SourceItem.Quantity -= AmountToMove;
 
@@ -604,16 +660,19 @@ FERInventoryItem UERInventoryComponent::GetHotbarItem(
             if (!Item.IsEmpty() && Item.ItemID == ItemID && Item.Instance == BarInstances[HotbarIndex]) return Item;
         return FERInventoryItem();
     }
+    const FERInventoryItem* Best = nullptr;
     for (const FERInventoryItem& Item : InventorySlots)
     {
-        if (!Item.IsEmpty() && Item.ItemID == ItemID)
-        {
-            FERInventoryItem Result = Item;
-            if (!Item.Instance.IsValid() && !Item.IsPerishable()) Result.Quantity = GetItemCount(ItemID);
-            return Result;
-        }
+        if (Item.IsEmpty() || Item.ItemID != ItemID) continue;
+        // Unspoiled beats spoiled; among unspoiled food the oldest goes first.
+        if (!Best || (!Item.IsSpoiled() && (Best->IsSpoiled() || Item.Spoilage > Best->Spoilage)))
+            Best = &Item;
     }
-    return FERInventoryItem();
+    if (!Best) return FERInventoryItem();
+    FERInventoryItem Result = *Best;
+    if (!Result.Instance.IsValid() && !Result.IsSpoiled())
+        Result.Quantity = GetUsableCount(ItemID);
+    return Result;
 }
 
 int32 UERInventoryComponent::GetHotbarItemCount(

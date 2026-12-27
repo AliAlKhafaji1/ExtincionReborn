@@ -535,7 +535,7 @@ void UERCraftingWidget::RefreshCrafting()
         SelectedRecipe->Ingredients)
     {
         const int32 Available =
-            InventoryComponent->GetItemCount(
+            InventoryComponent->GetUsableCount(
                 Ingredient.ItemID);
 
         const bool bEnough =

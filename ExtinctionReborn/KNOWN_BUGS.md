@@ -132,3 +132,7 @@ Opt-in Separate modus heeft nu gescheiden abstracte spelgrafen voor water/stroom
 
 ## 21 december 2026 – H2 ronde 27
 Kas is een compacte spelmodule, geen wandelbare kas/volwaardig farming-systeem. Afdekpanelen gebruiken optioneel GreenhouseCoverMaterial; zonder toegewezen transparant materiaal blijven standaard kubusvlakken opaak. De groei gebruikt alleen handmatige testpulsen, daglichtschakelaar en een abstracte waterhoeveelheid; geen zaden, oogstitems, temperatuur, gewasmodellen of zichtbare groeifasen. Dierenverblijfanalyse is horizontale roostervalidatie van onoverdekte funderingsgebieden; geen dieren, soortspecifieke behoeften, echte capaciteit, navmesh of ontsnappingssimulatie. Native UE-build/visuele controle/save-restart nog niet uitgevoerd. Definitieve assets, havens en productie-integratie blijven open.
+
+## 27 december 2026 – voedsel en bederf
+- Bedorven voedsel kan niet meer worden gegeten of verwerkt. Het blijft in de rugzak tot je het weggooit of neerlegt.
+- Oudere saves bevatten voedsel zonder houdbaarheid. Dat bederft niet en stapelt niet met nieuw voedsel.

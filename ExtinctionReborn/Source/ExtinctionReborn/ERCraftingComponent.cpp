@@ -233,34 +233,7 @@ bool UERCraftingComponent::CanCraft(
     for (const FERCraftingIngredient& Ingredient :
         Recipe->Ingredients)
     {
-        int32 Remaining = Ingredient.Quantity;
-
-        for (FERInventoryItem& Item : SimulatedSlots)
-        {
-            if (Item.IsEmpty() ||
-                Item.ItemID != Ingredient.ItemID)
-            {
-                continue;
-            }
-
-            const int32 Removed =
-                FMath::Min(Item.Quantity, Remaining);
-
-            Item.Quantity -= Removed;
-            Remaining -= Removed;
-
-            if (Item.Quantity <= 0)
-            {
-                Item = FERInventoryItem();
-            }
-
-            if (Remaining <= 0)
-            {
-                break;
-            }
-        }
-
-        if (Remaining > 0)
+        if (!UERInventoryComponent::ConsumeFrom(SimulatedSlots, Ingredient.ItemID, Ingredient.Quantity))
         {
             return Block(TEXT("NOT ENOUGH MATERIALS"));
         }
@@ -279,7 +252,7 @@ bool UERCraftingComponent::CanCraft(
         {
             Capacity += Recipe->MaxStack;
         }
-        else if (Item.ItemID == Recipe->OutputItemID)
+        else if (Item.ItemID == Recipe->OutputItemID && !Item.IsSpoiled())
         {
             Capacity += FMath::Max(
                 0,
@@ -379,7 +352,7 @@ bool UERCraftingComponent::Enqueue(FName Id,int32 Count,UERInventoryComponent* B
     if (Count<1 || Count>32-Jobs.Num() || !CanCraft(Id,Bag)) return false;
     const auto* Recipe=FindRecipe(Id);
     for (const auto& In:Recipe->Ingredients)
-        if (Bag->GetItemCount(In.ItemID)<In.Quantity*Count) return false;
+        if (Bag->GetUsableCount(In.ItemID)<In.Quantity*Count) return false;
     if (Jobs.IsEmpty()) RemainingSeconds=Recipe->Seconds;
     for (int32 I=0;I<Count;++I) Jobs.Add(Id);
     if (IsRegistered()) SetComponentTickEnabled(true);
