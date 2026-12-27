@@ -101,7 +101,7 @@ void AERH2TestDriver::BeginPlay()
 
     SetActorTickEnabled(true);
 
-    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge; F11 rain; F12 test harvest; Home charge; End power pulse"));
+    Message(TEXT("H2 TEST: numpad 1-5 select; 6 place; 7 remove; 8/9 save/load; 0 door; decimal settlement; + upgrade; - fence; * gate; F2-F4 furniture; F5-F7 storage; / utilities; F8 sunlight; F9 stairs; F10 bridge/dock; F11 rain; F12 test harvest; Home charge; End power pulse"));
 }
 
 void AERH2TestDriver::EndPlay(const EEndPlayReason::Type Reason)
@@ -537,7 +537,7 @@ void AERH2TestDriver::ShowSettlement()
     }
 
     Message(FString::Printf(
-        TEXT("H2: %d groups, %d m2, %d roofed; links %d + %d water (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, crops %d/%d mature; greenhouses %d/%d; pens %d/%d ready, %d free tiles"),
+        TEXT("H2: %d groups, %d m2, %d roofed; links %d + %d water (%s); claims %d (owner %d); shelter %d/%d zones, %d m2 enclosed, %d beds; power %d/%d, %d lit, %d charge; water %d/%d, crops %d/%d mature; greenhouses %d/%d; pens %d/%d ready, %d free tiles; docks %d"),
         static_cast<int32>(Groups.size()),
         Tiles * 9,
         Covered,
@@ -566,7 +566,8 @@ void AERH2TestDriver::ShowSettlement()
         Greenhouses,
         ReadyPens,
         static_cast<int32>(Pens.size()),
-        FreePenTiles));
+        FreePenTiles,
+        Runtime->GetDockCount()));
 }
 
 void AERH2TestDriver::Tick(float DeltaSeconds)
@@ -1313,18 +1314,44 @@ void AERH2TestDriver::CycleBridge()
 {
     using namespace ERBuildingLayout;
 
-    SelectedFurniture =
-        bFurnishing &&
-        SelectedFurniture == EFurniture::BridgeNorthSouth
-        ? EFurniture::BridgeEastWest
-        : EFurniture::BridgeNorthSouth;
+    if (!bFurnishing)
+    {
+        SelectedFurniture = EFurniture::BridgeNorthSouth;
+    }
+    else
+    {
+        switch (SelectedFurniture)
+        {
+        case EFurniture::BridgeNorthSouth: SelectedFurniture = EFurniture::BridgeEastWest; break;
+        case EFurniture::BridgeEastWest: SelectedFurniture = EFurniture::DockNorth; break;
+        case EFurniture::DockNorth: SelectedFurniture = EFurniture::DockEast; break;
+        case EFurniture::DockEast: SelectedFurniture = EFurniture::DockSouth; break;
+        case EFurniture::DockSouth: SelectedFurniture = EFurniture::DockWest; break;
+        default: SelectedFurniture = EFurniture::BridgeNorthSouth; break;
+        }
+    }
 
     bFurnishing = true;
     bUpperLevel = false;
 
-    Message(SelectedFurniture == EFurniture::BridgeNorthSouth
-        ? TEXT("Bridge N-S: 20 Wood")
-        : TEXT("Bridge E-W: 20 Wood"));
+    if (IsDock(SelectedFurniture))
+    {
+        const auto Side = DockBankSide(SelectedFurniture);
+        const TCHAR* Direction =
+            Side == ESide::North ? TEXT("North")
+            : Side == ESide::East ? TEXT("East")
+            : Side == ESide::South ? TEXT("South")
+            : TEXT("West");
+        Message(FString::Printf(
+            TEXT("Dock: bank %s, 16 Wood, configured test-water tile only"),
+            Direction));
+    }
+    else
+    {
+        Message(SelectedFurniture == EFurniture::BridgeNorthSouth
+            ? TEXT("Bridge N-S: 20 Wood")
+            : TEXT("Bridge E-W: 20 Wood"));
+    }
 }
 
 void AERH2TestDriver::RainPulse()
@@ -1474,6 +1501,18 @@ namespace
 
         case EFurniture::BridgeEastWest:
             return TEXT("Bridge east/west");
+
+        case EFurniture::DockNorth:
+            return TEXT("Dock north bank");
+
+        case EFurniture::DockEast:
+            return TEXT("Dock east bank");
+
+        case EFurniture::DockSouth:
+            return TEXT("Dock south bank");
+
+        case EFurniture::DockWest:
+            return TEXT("Dock west bank");
         }
 
         return TEXT("Unknown");
@@ -1602,7 +1641,7 @@ void AERH2TestDriver::CreateHud()
                                 [
                                     SNew(STextBlock)
                                         .Text(FText::FromString(
-                                            TEXT("NUMPAD 1-5  Structures\n- / *  Fence / Gate\nPgUp / PgDn  Upper / Ground\nF2-F4  Chest / Table / Bed (both levels)\n/  Utilities   F9 / F10  Stair / Bridge")))
+                                            TEXT("NUMPAD 1-5  Structures\n- / *  Fence / Gate\nPgUp / PgDn  Upper / Ground\nF2-F4  Chest / Table / Bed (both levels)\n/  Utilities   F9 / F10  Stair / Bridge-Dock")))
                                         .AutoWrapText(true)
                                 ]
 

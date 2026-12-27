@@ -48,6 +48,7 @@ namespace ERBuildingLayout
             for(auto Direction:{Side,OppositeSide(Side)})
                 if(!TryAdjacent(C,Direction,N) || !CanEditClaimCell(Claims,N,Owner)) return false;
         }
+        if(IsDock(R.Kind) && (!TryAdjacent(C,DockBankSide(R.Kind),N) || !CanEditClaimCell(Claims,N,Owner))) return false;
         if(IsStair(R.Kind) && (!TryAdjacent(C,StairSide(R.Kind),N) || !CanEditClaimCell(Claims,N,Owner))) return false;
         return true;
     }

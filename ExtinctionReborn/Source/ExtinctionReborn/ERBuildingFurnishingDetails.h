@@ -83,9 +83,10 @@ namespace ERBuildingLayout
                 }
                 return true;
             }
-            if(IsBridge(Kind))
+            if(IsBridge(Kind) || IsDock(Kind))
             {
-                const bool AlongX=Kind==EFurniture::BridgeEastWest;
+                const bool AlongX=Kind==EFurniture::BridgeEastWest ||
+                    (IsDock(Kind) && (DockBankSide(Kind)==ESide::East || DockBankSide(Kind)==ESide::West));
                 for(int I=0;I<12;++I)
                 {
                     const double O=-150+(I+0.5)*25;

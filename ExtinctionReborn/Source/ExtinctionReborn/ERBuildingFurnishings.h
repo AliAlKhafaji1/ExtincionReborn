@@ -5,7 +5,7 @@
 
 namespace ERBuildingLayout
 {
-    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest, Generator, Greenhouse };
+    enum class EFurniture : std::uint8_t { Chest, Table, Bed, SolarPanel, Lamp, WaterTank, Planter, StairNorth, StairEast, StairSouth, StairWest, BridgeNorthSouth, BridgeEastWest, Generator, Greenhouse, DockNorth, DockEast, DockSouth, DockWest };
     enum class EStoredResource : std::uint8_t { Wood, Stone, Metal };
     constexpr int ChestCapacity=100;
     constexpr int TankCapacity=100;
@@ -22,6 +22,8 @@ namespace ERBuildingLayout
         int Total() const { return std::accumulate(Stock.begin(),Stock.end(),0); }
     };
     using FFurnishings=std::map<FCell,FFurnitureRecord,FCellLess>;
+    using FDockWaterCells=std::set<FCell,FCellLess>;
+    constexpr std::size_t MaxDockWaterCells=512;
     struct FFurnishRequest
     {
         EFurniture Kind=EFurniture::Chest;
@@ -46,6 +48,8 @@ namespace ERBuildingLayout
         case EFurniture::StairNorth: case EFurniture::StairEast:
         case EFurniture::StairSouth: case EFurniture::StairWest: return 18;
         case EFurniture::BridgeNorthSouth: case EFurniture::BridgeEastWest: return 20;
+        case EFurniture::DockNorth: case EFurniture::DockEast:
+        case EFurniture::DockSouth: case EFurniture::DockWest: return 16;
         }
         return 0;
     }
@@ -62,6 +66,18 @@ namespace ERBuildingLayout
     }
     inline bool IsBridge(EFurniture Kind)
     {return Kind==EFurniture::BridgeNorthSouth || Kind==EFurniture::BridgeEastWest;}
+    inline bool IsDock(EFurniture Kind)
+    {return Kind>=EFurniture::DockNorth && Kind<=EFurniture::DockWest;}
+    // Orientation names the existing bank, not the outward direction.
+    inline ESide DockBankSide(EFurniture Kind)
+    {return static_cast<ESide>(static_cast<std::uint8_t>(Kind)-static_cast<std::uint8_t>(EFurniture::DockNorth));}
+    inline bool ValidateDockWater(const FFurnishings& Furniture,const FDockWaterCells& Water)
+    {
+        if(Water.size()>MaxDockWaterCells) return false;
+        for(const auto& C:Water) if(!IsValid(C)) return false;
+        for(const auto& P:Furniture) if(IsDock(P.second.Kind) && Water.count(P.first)==0) return false;
+        return true;
+    }
     inline ESide OppositeSide(ESide Side)
     {return static_cast<ESide>((static_cast<unsigned>(Side)+2)%4);}
     inline bool BridgeMatches(EFurniture Kind,ESide Side)
@@ -71,6 +87,19 @@ namespace ERBuildingLayout
     }
     inline bool FurnitureSupported(const FOccupancy& Layout,FCell Cell,EFurniture Kind)
     {
+        if(IsDock(Kind))
+        {
+            if(!IsValid(Cell) || Layout.HasFoundation(Cell) || Layout.HasRoof(Cell)) return false;
+            for(auto Side:{ESide::North,ESide::East,ESide::South,ESide::West})
+            {
+                FCell Neighbor;
+                EEdgePart Part;
+                if(Layout.TryGetEdge(Cell,Side,Part)) return false;
+                const bool HasBank=TryAdjacent(Cell,Side,Neighbor) && Layout.HasFoundation(Neighbor);
+                if(HasBank!=(Side==DockBankSide(Kind))) return false;
+            }
+            return true;
+        }
         if(!IsBridge(Kind)) return Layout.HasFoundation(Cell) && StairSupported(Layout,Cell,Kind) &&
             (Kind!=EFurniture::Greenhouse || !Layout.HasRoof(Cell));
         if(Layout.HasFoundation(Cell) || Layout.HasRoof(Cell)) return false;
@@ -175,9 +204,10 @@ namespace ERBuildingLayout
         {
             Result={{X,Y,22,105,205,44},{X,Y+94,55,105,16,66}};
         }
-        else if(IsBridge(Kind))
+        else if(IsBridge(Kind) || IsDock(Kind))
         {
-            const bool AlongX=Kind==EFurniture::BridgeEastWest;
+            const bool AlongX=Kind==EFurniture::BridgeEastWest ||
+                (IsDock(Kind) && (DockBankSide(Kind)==ESide::East || DockBankSide(Kind)==ESide::West));
             Result.push_back({X,Y,-10,AlongX?300.0:150.0,AlongX?150.0:300.0,20});
             for(int Side:{-1,1})
                 Result.push_back({X+(AlongX?0:Side*70.0),Y+(AlongX?Side*70.0:0),45,
@@ -229,7 +259,7 @@ namespace ERBuildingLayout
     struct FFurnishOutcome { EFurnishStatus Status=EFurnishStatus::Invalid; int Cost=0; };
     template<class TClear>
     FFurnishOutcome PrepareFurnish(const FOccupancySnapshot& S,const FFurnishings& Furniture,
-        const FFurnishRequest& R,int AvailableWood,TClear&& Clear,FFurnishings& Out)
+        const FFurnishRequest& R,int AvailableWood,TClear&& Clear,FFurnishings& Out,const FDockWaterCells& DockWater={})
     {
         FCell Cell;
         if(!TryResolveFurniture(R,Cell) || !ValidateFurnishings(S,Furniture)) return {};
@@ -241,6 +271,8 @@ namespace ERBuildingLayout
         if(R.Action==EBuildAction::Place)
         {
             if(It!=Candidate.end()) return {EFurnishStatus::Occupied,Cost};
+            if(IsDock(R.Kind) && (DockWater.count(Cell)==0 || DockWater.size()>MaxDockWaterCells))
+                return {EFurnishStatus::Unsupported,Cost};
             if(AvailableWood<Cost) return {EFurnishStatus::InsufficientWood,Cost};
             std::vector<FBox> Boxes;
             if(!TryFurnitureGeometry(Cell,R.Kind,Boxes)) return {};
@@ -253,16 +285,17 @@ namespace ERBuildingLayout
             if(It->second.Total()!=0) return {EFurnishStatus::NotEmpty};
             Candidate.erase(It);
         }
+        if(!ValidateDockWater(Candidate,DockWater)) return {EFurnishStatus::Unsupported,Cost};
         Out.swap(Candidate);
         return {EFurnishStatus::Success,Cost};
     }
     template<class TClear,class TStage,class TDiscard,class TDebit,class TPublish>
     FFurnishOutcome CommitFurnish(const FOccupancySnapshot& S,FFurnishings& Furniture,
         const FFurnishRequest& R,int AvailableWood,TClear&& Clear,TStage&& Stage,
-        TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish)
+        TDiscard&& Discard,TDebit&& Debit,TPublish&& Publish,const FDockWaterCells& DockWater={})
     {
         FFurnishings Candidate;
-        auto Result=PrepareFurnish(S,Furniture,R,AvailableWood,Clear,Candidate);
+        auto Result=PrepareFurnish(S,Furniture,R,AvailableWood,Clear,Candidate,DockWater);
         if(Result.Status!=EFurnishStatus::Success) return Result;
         if(!Stage(Candidate)) {Discard();Result.Status=EFurnishStatus::StageRejected;return Result;}
         if(Result.Cost && !Debit(Result.Cost)) {Discard();Result.Status=EFurnishStatus::PaymentRejected;return Result;}

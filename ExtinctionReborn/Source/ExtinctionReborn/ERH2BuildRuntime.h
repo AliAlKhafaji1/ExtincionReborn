@@ -56,6 +56,7 @@ public:
     bool TryToggleDoor(const ERBuildingLayout::FBuildRequest& Request,bool bUpper=false);
     bool GetSettlementGroups(std::vector<ERBuildingLayout::FSettlementGroup>& Out) const;
     bool GetShelterZones(std::vector<ERBuildingLayout::FShelterZone>& Out) const;
+    int32 GetDockCount() const;
     bool GetAnimalPens(std::vector<ERBuildingLayout::FAnimalPen>& Out) const;
     const ERBuildingLayout::FClaims& GetClaims() const {return Claims;}
     int32 GetTestOwner() const {return TestOwner;}
@@ -115,6 +116,12 @@ private:
     UPROPERTY(EditAnywhere, Category="ER|H2|Claims")
     bool bUseTestClaims=false;
     ERBuildingLayout::FClaims Claims;
+    // Explicit editor-authored local grid cells, not water simulation. Frozen at BeginPlay.
+    UPROPERTY(EditAnywhere, Category="ER|H2|Dock test")
+    bool bEnableTestDockWater=false;
+    UPROPERTY(EditAnywhere, Category="ER|H2|Dock test")
+    TArray<FIntPoint> TestDockWaterTiles;
+    ERBuildingLayout::FDockWaterCells DockWater;
     int32 TestOwner=1;
     bool bEconomyActive=false;
     ERBuildingLayout::FTestWallet Wallet;

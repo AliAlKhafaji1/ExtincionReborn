@@ -33,6 +33,17 @@ void AERH2BuildRuntime::BeginPlay()
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
     bEconomyActive=bUseIsolatedEconomy && GetNetMode()==NM_Standalone &&
         UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_"));
+    if(bEnableTestDockWater && GetNetMode()==NM_Standalone &&
+        UGameplayStatics::GetCurrentLevelName(this,true).StartsWith(TEXT("ER_H2Test_")) &&
+        TestDockWaterTiles.Num()<=static_cast<int32>(ERBuildingLayout::MaxDockWaterCells))
+    {
+        using namespace ERBuildingLayout;
+        FDockWaterCells Candidate;
+        for(const auto& P:TestDockWaterTiles)
+            Candidate.emplace(FCell{P.X,P.Y});
+        if(Candidate.size()==static_cast<std::size_t>(TestDockWaterTiles.Num()) && ValidateDockWater({},Candidate))
+            DockWater.swap(Candidate);
+    }
     if(bEconomyActive)
     {
         using namespace ERBuildingLayout;
@@ -268,7 +279,7 @@ bool AERH2BuildRuntime::SaveIsolatedTest()
     if(Slot.IsEmpty()) return false;
     const FString Map=UGameplayStatics::GetCurrentLevelName(this,true);
     // Never use the main world for test persistence.
-    if(!Map.StartsWith(TEXT("ER_H2Test_"))) return false;
+    if(!Map.StartsWith(TEXT("ER_H2Test_")) || !ERBuildingLayout::ValidateDockWater(Furniture,DockWater)) return false;
     TStrongObjectPtr<UERH2TestSave> SaveRef(Cast<UERH2TestSave>(UGameplayStatics::CreateSaveGameObject(UERH2TestSave::StaticClass())));
     auto* Save=SaveRef.Get();
     if(!IsValid(Save) || !Save->Encode(Layout.Capture()) || (bEconomyActive && !Save->EncodeWallet(Wallet)) || !Save->EncodeDoors(Layout.Capture(),ClosedDoors) ||
@@ -327,6 +338,7 @@ bool AERH2BuildRuntime::LoadIsolatedTest()
     if(!Save->Decode(Snapshot) || !Save->DecodeDoors(Snapshot,CandidateDoors) ||
         !Save->DecodeUpgrades(Snapshot,CandidateUpgrades) || !Save->DecodeFurniture(Snapshot,CandidateFurniture) || !Save->DecodeUpper(Snapshot,CandidateFurniture,CandidateUpper) ||
         !Save->DecodeUtilityNetwork(Snapshot,CandidateNetwork) || CandidateNetwork.Explicit!=UtilityNetwork.Explicit || CandidateNetwork.Separate!=UtilityNetwork.Separate || !Save->DecodeClaims(Snapshot,CandidateClaims) || CandidateClaims.Enabled!=Claims.Enabled) return false;
+    if(!ValidateDockWater(CandidateFurniture,DockWater)) return false;
     for(const auto& P:CandidateFurniture)
     {
         std::vector<ERBuildingLayout::FBox> Boxes;
@@ -381,7 +393,7 @@ AERH2PhysicalStructure* AERH2BuildRuntime::StageCandidate(const ERBuildingLayout
     const ERBuildingLayout::FFurnishings& FurnitureState,bool bSunlight,const ERBuildingLayout::FUpperStorey& UpperState,const ERBuildingLayout::FUtilityNetwork* NetworkOverride)
 {
     UWorld* World=GetWorld();
-    if(!IsValid(World)) return nullptr;
+    if(!IsValid(World) || !ERBuildingLayout::ValidateDockWater(FurnitureState,DockWater)) return nullptr;
     FActorSpawnParameters Params;
     Params.Owner=this;
     Params.ObjectFlags|=RF_Transient;
@@ -471,7 +483,7 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::TryFurnish(const ERBuilding
         },
         [&](){if(IsValid(Staged)){Staged->Deactivate();Staged->Destroy();}},
         [&](int Amount){return DebitBuildResource(EStoredResource::Wood,Amount,Inventory);},
-        [&](){PublishCandidate(Staged);});
+        [&](){PublishCandidate(Staged);},DockWater);
 }
 
 ERBuildingLayout::EStorageStatus AERH2BuildRuntime::TryStorage(const ERBuildingLayout::FFurnishRequest& Request,
@@ -527,13 +539,20 @@ ERBuildingLayout::FFurnishOutcome AERH2BuildRuntime::PreviewFurnish(const ERBuil
     }
     FFurnishings Candidate;
     auto Result=PrepareFurnish(Layout.Capture(),Furniture,Request,GetBuildResource(EStoredResource::Wood,Inventory),
-        [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},Candidate);
+        [&](const ERBuildingLayout::FBox& Box){return DoorPanelClear(GetWorld(),FixedGrid,CurrentStructure.Get(),Box);},Candidate,DockWater);
     if(Result.Status==EFurnishStatus::Success && Layout.FoundationCount()+Layout.EdgeCount()+Layout.RoofCount()+Candidate.size()+Upper.Count()>MaxIsolatedSavePieces)
         Result.Status=EFurnishStatus::StageRejected;
     FOccupancy UpperCheck;
     if(Result.Status==EFurnishStatus::Success && !TryMakeUpperLayout(Layout.Capture(),Candidate,Upper,UpperCheck))
         Result.Status=EFurnishStatus::StageRejected;
     return Result;
+}
+
+int32 AERH2BuildRuntime::GetDockCount() const
+{
+    int32 Count=0;
+    for(const auto& P:Furniture) if(ERBuildingLayout::IsDock(P.second.Kind)) ++Count;
+    return Count;
 }
 
 bool AERH2BuildRuntime::GetUtilityGroups(std::vector<ERBuildingLayout::FUtilityGroup>& Out) const

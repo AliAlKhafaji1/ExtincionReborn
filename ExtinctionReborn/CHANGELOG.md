@@ -207,3 +207,6 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 21 december 2026 – H2 ronde 27
 - Ground greenhouse module, independent cover instance material, daylight-dependent abstract water/growth/virtual harvest, v15 save compatibility. Derived outdoor pen planning with enclosure, gates, free tile counts and overview debug boxes. 34 portable suites passed under UBSan. Native facility/save tests added, not executed. No world/creature/asset changes.
+
+## 27 december 2026 – H2 ronde 28
+- Four oriented one-bank wood dock modules with explicit opt-in test-water cells, staged 16 Wood cost, clearance/claim/support checks, decorative deck planks, F10 selection and read-only settlement count. Appended furniture kinds in v16 isolated saves; older records readable, old schemas cannot contain docks. 35 portable C++17 suites passed under UBSan; native save-record test extended, not run. Preserved newer H2 test-driver/runtime changes and untouched H1 inventory/equipment and world/creature/assets.
