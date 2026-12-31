@@ -137,7 +137,7 @@ void UERCharacterPreviewWidget::BuildInterface()
     // Only show controls for installed, skeleton-compatible cosmetic variants.
     auto* AppearanceRow=WidgetTree->ConstructWidget<UHorizontalBox>();
     Root->AddChildToVerticalBox(AppearanceRow)->SetPadding(FMargin(0,4,0,0));
-    for (int32 Slot=0;Slot<3;++Slot)
+    for (int32 AppearanceIndex=0;AppearanceIndex<3;++AppearanceIndex)
     {
         auto* Button=WidgetTree->ConstructWidget<UButton>();
         auto* Label=CreateText(TEXT(""),10,ERCharacterPreviewUI::White);
@@ -148,8 +148,8 @@ void UERCharacterPreviewWidget::BuildInterface()
         auto* Layout=AppearanceRow->AddChildToHorizontalBox(Button);
         Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         Layout->SetPadding(FMargin(1,0));
-        if (Slot==0) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleHair);
-        else if (Slot==1) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBeard);
+        if (AppearanceIndex==0) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleHair);
+        else if (AppearanceIndex==1) Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBeard);
         else Button->OnClicked.AddDynamic(this,&UERCharacterPreviewWidget::CycleBrows);
     }
 
@@ -360,11 +360,11 @@ void UERCharacterPreviewWidget::CycleHair() { CycleAppearance(0); }
 void UERCharacterPreviewWidget::CycleBeard() { CycleAppearance(1); }
 void UERCharacterPreviewWidget::CycleBrows() { CycleAppearance(2); }
 
-void UERCharacterPreviewWidget::CycleAppearance(int32 Slot)
+void UERCharacterPreviewWidget::CycleAppearance(int32 AppearanceIndex)
 {
     auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
     if (Player && Player->EquipmentView && Player->IsInventoryOpen() &&
-        Player->EquipmentView->CycleAppearance(Slot))
+        Player->EquipmentView->CycleAppearance(AppearanceIndex))
     {
         StatusDelay=0.f;
         UpdateAppearanceControls();
@@ -374,12 +374,12 @@ void UERCharacterPreviewWidget::CycleAppearance(int32 Slot)
 void UERCharacterPreviewWidget::UpdateAppearanceControls()
 {
     auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn());
-    for (int32 Slot=0;Slot<AppearanceButtons.Num();++Slot)
+    for (int32 AppearanceIndex=0;AppearanceIndex<AppearanceButtons.Num();++AppearanceIndex)
     {
-        auto* Button=AppearanceButtons[Slot].Get();
-        auto* Label=AppearanceLabels[Slot].Get();
+        auto* Button=AppearanceButtons[AppearanceIndex].Get();
+        auto* Label=AppearanceLabels[AppearanceIndex].Get();
         const FString Name=Player && Player->EquipmentView ?
-            Player->EquipmentView->AppearanceLabel(Slot) : FString();
+            Player->EquipmentView->AppearanceLabel(AppearanceIndex) : FString();
         Button->SetVisibility(Name.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
         if (!Name.IsEmpty() && Label->GetText().ToString()!=Name)
             Label->SetText(FText::FromString(Name));

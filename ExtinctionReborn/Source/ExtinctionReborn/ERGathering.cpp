@@ -27,21 +27,30 @@ int32 UERInventoryComponent::Harvest(FName Resource, const FString& Name, int32 
     return Added;
 }
 
+FName UERInventoryComponent::RepairMaterial(FName Tool)
+{
+    return (Tool=="StoneAxe" || Tool=="StonePickaxe") ? FName("Stone") : FName("Metal");
+}
+
+int32 UERInventoryComponent::RepairCost() const
+{
+    return StationAvailable(TEXT("RepairStation")) ? 1 : 2;
+}
+
 FString UERInventoryComponent::RepairSelectedTool()
 {
     const int32 Slot = SelectedToolSlot();
     if (Slot == INDEX_NONE) return TEXT("SELECT A TOOL FIRST");
     if (InventorySlots[Slot].Durability >= 100) return TEXT("TOOL ALREADY AT 100%");
     const FName Id=InventorySlots[Slot].ItemID;
-    const bool Stone=Id==TEXT("StoneAxe") || Id==TEXT("StonePickaxe");
-    const FName Supply=Stone ? FName(TEXT("Stone")) : FName(TEXT("Metal"));
-    // Match crafting station access: a deployed station must be within reach.
-    const int32 Cost=StationAvailable(TEXT("RepairStation")) ? 1 : 2;
+    const FName Supply=RepairMaterial(Id);
+    const int32 Cost=RepairCost();
     if (!HasItem(Supply,Cost) || !HasItem(TEXT("Fiber"),1))
         return FString::Printf(TEXT("REPAIR NEEDS %d %s AND 1 FIBER"),Cost,*Supply.ToString());
     RemoveItem(Supply,Cost);
     RemoveItem(TEXT("Fiber"),1);
     InventorySlots[Slot].Durability = 100;
+    RefreshHotbar();
     return TEXT("TOOL REPAIRED");
 }
 

@@ -6,6 +6,19 @@
 
 namespace ERMotion
 {
+    bool IsStride(FName Clip)
+    {
+        static const TSet<FName> Cycles={"Walk","WalkLeft","WalkRight","WalkBack",
+            "Run","RunLeft","RunRight","RunBack","CrouchWalk","CrouchWalkLeft","CrouchWalkRight","CrouchWalkBack"};
+        return Cycles.Contains(Clip);
+    }
+    float TransferStride(FName From,FName To,float Time,float Length,float NextLength)
+    {
+        if (!IsStride(From) || !IsStride(To) || !FMath::IsFinite(Time) ||
+            !FMath::IsFinite(Length) || !FMath::IsFinite(NextLength) ||
+            Length<=KINDA_SMALL_NUMBER || NextLength<=0.f || Time<=0.f) return 0.f;
+        return FMath::Fmod(Time,Length)/Length*NextLength;
+    }
     FName Direction(FName State,const FVector& Local)
     {
         if (State!="Walk" && State!="Run" && State!="CrouchWalk") return State;
@@ -25,6 +38,18 @@ namespace ERMotion
     }
 }
 #if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERStridePhase,"ExtinctionReborn.H1.StridePhase",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FERStridePhase::RunTest(const FString&)
+{
+    using ERMotion::TransferStride;
+    TestEqual(TEXT("Turn during walk"),TransferStride("Walk","WalkLeft",.25f,1.f,2.f),.5f);
+    TestEqual(TEXT("Run after crouch"),TransferStride("CrouchWalkRight","RunBack",1.5f,2.f,1.f),.75f);
+    TestEqual(TEXT("Loop boundary"),TransferStride("Run","Walk",1.f,1.f,2.f),0.f);
+    TestEqual(TEXT("Land"),TransferStride("Fall","Walk",.4f,1.f,1.f),0.f);
+    TestEqual(TEXT("Gather ends"),TransferStride(NAME_None,"Walk",.5f,1.f,1.f),0.f);
+    TestEqual(TEXT("No length"),TransferStride("Run","Walk",.5f,0.f,1.f),0.f);
+    return true;
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERSurvivorMotion,"ExtinctionReborn.H1.SurvivorMotion",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FERSurvivorMotion::RunTest(const FString&)
 {
@@ -212,7 +237,12 @@ void UEREquipmentView::Sync(UERInventoryComponent* Bag,bool First)
         if (!Clip) return;
         if (Last!=Wanted)
         {
+            // Only transfer between aligned in-place locomotion cycles, never actions or jumps.
+            const auto* PreviousClip=Last.IsNone()?nullptr:Find(Last);
+            const float Start=PreviousClip ? ERMotion::TransferStride(Last,Wanted,Mesh->GetPosition(),
+                PreviousClip->GetPlayLength(),Clip->GetPlayLength()) : 0.f;
             Mesh->PlayAnimation(Clip,Wanted!="Jump");
+            if (Start>0.f) Mesh->SetPosition(Start,false);
             Last=Wanted;
         }
         const float Base=Wanted=="Idle"?0.f:State=="Walk"?450.f:State=="Run"?850.f:State=="Swim"||State=="CrouchWalk"?220.f:0.f;
