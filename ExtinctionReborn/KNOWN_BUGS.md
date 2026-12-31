@@ -81,3 +81,57 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+## 20 december 2026 – H2 ronde 11 (afzonderlijke branch)
+Native deurcollision, zichtlijn, weergave en test-save I/O zijn niet in UE 5.8 uitgevoerd. Deur is een testpaneel zonder animatie; upgrade-economie heeft nog geen inventory- of materiaaladapter. Nederzettingsanalyse is geen gameplay. Layout-only testload herstelt geen inventory. Zie H2_BUILDING_LAYOUT.md ronde 11.
+
+## 20 december 2026 – H2 ronde 12 (afzonderlijke branch)
+Upgrades hebben nu native test-inventory- en tieropslagcode; daadwerkelijke UE-betalingen, materiaalcomponenten en save-I/O niet geverifieerd. Als geen drie materialen zijn toegewezen blijven de kubussen visueel gelijk. Deuren/poorten zijn niet geanimeerd. Layout-only load herstelt of verrekent geen inventory; alleen wegwerp-testmap/slot gebruiken. Zie H2_ACCEPTANCE.md.
+
+## 20 december 2026 – H2 ronde 13 (afzonderlijke branch)
+Kistinhoud is alleen tijdelijk; test-save/-load geweigerd zolang een kist niet leeg is. Uitloggen of beëindigen met kistinhoud kan grondstoffen verliezen; uitsluitend wegwerpinventory gebruiken. Native licht, collisions, invoer en opslag nog niet UE-geverifieerd. Water en plantbakken zijn geen farming/waternetwerk. Geen productie-integratie.
+
+## 20 december 2026 – H2 ronde 14 (afzonderlijke branch)
+Trap is boxgeometrie naar één dakniveau. Werkelijke capsule/step-up, zichtbaarheid en collision nog niet bevestigd in UE. Geen algemene verdiepingen of bruggen.
+
+## 20 december 2026 – H2 ronde 15 (afzonderlijke branch)
+Brug en tweede bouwlaag zijn boxprototypes, traversal/collision en UE-opslag niet bevestigd. Water/plantbak is handmatige testsimulatie zonder fysieke leidingen, weersysteem, zaden of echte oogstitems. Upper doorframes hebben geen deurpanelen; upper upgrades/meubels niet ondersteund. Test-save blijft layout-only en kistinhoud vluchtig. Productie-integratie en definitieve modellen ontbreken.
+
+## 20 december 2026 – H2 ronde 16
+In de expliciete geïsoleerde economie zijn kistinhoud en testportemonnee nu onderdeel van v7 checkpoints; in de normale H1-voorraadmodus blijft de eerdere layout-only beperking gelden. A/B-regels zijn zelfstandig getest, maar echte schrijffouten, schijfcorruptie, viewport/HUD en UE-build nog niet geverifieerd. Geen checksum of productie-savegarantie. Overige openstaande punten uit ronde 15 blijven gelden.
+
+## 21 december 2026 – H2 ronde 17
+Bovenste deurframes hebben nu optionele panelen in de H2-testcode. Deuren blijven statisch aan/uit, zonder scharnieranimatie. De Unreal-collision, zichtlijn, v8 migratie en herstart moeten nog lokaal worden gecontroleerd. Bovenste upgrades en meubels ontbreken. Geen productie-integratie of wijziging aan de bestaande wereld.
+
+## 21 december 2026 – H2 ronde 18
+Bovenste constructies hebben nu Wood/Stone/Metal tiers in testcode; echte materialen moeten lokaal geconfigureerd en visueel beoordeeld worden. Geen derde bouwlaag, bovenste meubels, bewegende deuren, echte leidingen/bedrading, eigendom of productie-save. Native compile, playtest, migratie en collision niet geverifieerd.
+
+## 21 december 2026 – H2 ronde 19
+Bovenste kisten/tafels/bedden zijn boxprototypes, één meubel per tegel; traplanding blijft leeg. Kistinhoud wordt alleen in de opt-in wallet-modus opgeslagen. Geen bovenste nutsvoorzieningen, slaapfunctionaliteit of definitieve meubels. Native UE-build, zichtlijn, collision en echte save/restart niet geverifieerd. Eerdere openstaande beperkingen blijven gelden.
+
+## 21 december 2026 – H2 ronde 20
+Shelter is een horizontale roosteranalyse van overdekte tegels en openingen; ramen, lage hekken en open deuren tellen als open. Geen volledige weersafdichting, ventilatie, pathfinding, temperatuur of eigendom. Debugweergave en Unreal-build niet geverifieerd; overige open punten blijven gelden.
+
+## 21 december 2026 – H2 ronde 21
+Generator is boxprototype met uitsluitend spelwaarden en handmatige energiepulsen. Geen tijdgestuurd verbruik, fysieke kabels, echte elektrische/fuel-simulatie of bovenste generator. Normale H1-inventory testmodus weigert save/load met aanwezige generatorlading (walletmodus ondersteunt v11). Werkelijke UE-invoer/licht/rendering/opslag ontbreekt.
+
+## 21 december 2026 – H2 ronde 22
+Expliciete nutsverbindingen zijn gedeelde abstracte conduits op grondfunderingen, zichtbaar als tijdelijke debuglijnen. Geen gescheiden fysieke kabels/leidingen, bovenste netwerken of brugconduits. Automatische modus blijft default. Native input, rendering, collision en opslag niet geverifieerd. Geen productie-integratie of eigendom.
+
+## 21 december 2026 – H2 ronde 23
+Claims zijn alleen voor twee verwisselbare testidentiteiten binnen één stand-alone testactor; geen echte accounts, multiplayerbeveiliging, replicatie of afzonderlijke portemonnees. Uitbreiding blijft ongeclaimd tot opnieuw geclaimd; gemengde groepen kunnen niet als geheel geclaimd/vrijgegeven worden. Globale omgevingspulsen en geïsoleerde save/load gelden voor de testwereld, niet per eigenaar. Native build, UI en echte speeltest niet geverifieerd; eerdere beperkingen blijven gelden.
+
+## 21 december 2026 – H2 ronde 24
+Structuurdetails zijn visuele reliefprototypes boven de bestaande boxen, geen definitieve sculpted/PBR assets. Blender-preview gebruikt aparte originele procedurele materialen, niet de UE-materialen. UE-build, material setup, collision/zichtlijn, rendering en performance blijven ongeverifieerd. Bij te groot detailbudget valt de overlay terug op bestaande boxen. Meubelmodellen blijven prototypes.
+
+## 21 december 2026 – H2 ronde 25
+Meubel- en conduitdetails zijn niet-colliding boxaccenten. De bestaande drie detailmaterialen worden hergebruikt: Wood = hout, Metal = trim, Stone = neutrale placeholder. Geen echte stoffen, glas, kabels of afzonderlijke fysieke leidingnetwerken. De twee vloermarkeringen tonen dezelfde abstracte verbinding. Planteraccenten veranderen niet met groeifase. Bij te groot detailbudget valt de gehele overlay terug op de oorspronkelijke boxen. Werkelijke UE-build/rendering, collision/zichtlijn, performance, definitieve assets en productie-integratie blijven open.
+
+## 21 december 2026 – H2 ronde 26
+Opt-in Separate modus heeft nu gescheiden abstracte spelgrafen voor water/stroom, niet werkelijke vloeistof-/stroomsimulatie. Elke verbinding heeft één niet-colliding vloermarkering; afzonderlijke definitieve kabel-/leidingmeshes ontbreken. Beide grafen blijven beperkt tot grondfunderingen. Oude gedeelde en automatische modi blijven compatibel; split gebruikt een eigen slot, geen automatische omzetting van gedeelde verbindingen. UE-build, input/UI, save-restart, materialen en definitieve productie-integratie nog niet geverifieerd.
+
+## 21 december 2026 – H2 ronde 27
+Kas is een compacte spelmodule, geen wandelbare kas/volwaardig farming-systeem. Afdekpanelen gebruiken optioneel GreenhouseCoverMaterial; zonder toegewezen transparant materiaal blijven standaard kubusvlakken opaak. De groei gebruikt alleen handmatige testpulsen, daglichtschakelaar en een abstracte waterhoeveelheid; geen zaden, oogstitems, temperatuur, gewasmodellen of zichtbare groeifasen. Dierenverblijfanalyse is horizontale roostervalidatie van onoverdekte funderingsgebieden; geen dieren, soortspecifieke behoeften, echte capaciteit, navmesh of ontsnappingssimulatie. Native UE-build/visuele controle/save-restart nog niet uitgevoerd. Definitieve assets, havens en productie-integratie blijven open.
+
+## 27 december 2026 – H2 ronde 28
+Steigers zijn losse ééntegelprototypes; geen echte waterdetectie, dynamisch waterniveau, drijfvermogen, aanlegplaatsen of boten. Testwater is een afgebakende lokale, door de editor aangewezen set die bij BeginPlay wordt bevroren; een ontbrekende, te grote, dubbele of ongeldige configuratie staat geen dockplaatsing toe. Niet geschikt voor een willekeurige terrein-/waterhoogte of voor productie. Een bestaande v16 steigersave kan alleen worden herladen wanneer locatie, steun en testwaterset nog geschikt zijn; maak een uniek testslot per testconfiguratie. Geometrie, doorsnede, collision, traversal, native save/restart en UE5.8 compile zijn niet lokaal geverifieerd. 35 draagbare suites geslaagd; geen wereld- of assetwijzigingen.

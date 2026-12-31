@@ -292,3 +292,88 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+
+## 20 december 2026 – voortzetting H2 op GitHub
+De afzonderlijke branch chatgpt/h2-basebuilding bevat grid-, occupancy- en logische snapshotregels. De bestaande lokale ERFoundation-proef is niet in deze branch beschikbaar. Geen synchronisatie naar de hoofdkaart, H1 of de lokale editor. Standalone tests geslaagd; UE 5.8 compile/PIE nog niet uitgevoerd. Exact hervatpunt en beperkingen: H2_BUILDING_LAYOUT.md, ronde 3.
+
+
+## 20 december 2026 – H2 ronde 4 op GitHub
+Native previewactor en geteste 3D-geometrie toegevoegd op chatgpt/h2-basebuilding. De afzonderlijke lokale funderingsproef is nog niet beschikbaar via GitHub; geen runtime-integratie of mapwijziging. Zie H2_BUILDING_LAYOUT.md ronde 4 voor afmetingen, tests, beperkingen en hervatpunt.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 5
+De GitHub-branch chatgpt/h2-basebuilding ondersteunt nu dakoccupancy en preview. Snapshot v2 blijft compatibel met roofless v1. Geen daadwerkelijke SaveGame- of runtime-integratie; actuele lokale ERFoundation-bron ontbreekt nog op GitHub. Zie H2_BUILDING_LAYOUT.md ronde 5 voor hervatpunt en beperkingen.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 6
+De GitHub-branch chatgpt/h2-basebuilding heeft nu native gerichte bouwplaatsingslogica en een optionele editor-only sandbox voor bevestigen/annuleren. Alle zes zelfstandige suites geslaagd. Werkelijke spelerinvoer, terrein, collision, kosten, actorplaatsing en opslag moeten worden gekoppeld na vergelijking van de nog niet gepubliceerde lokale funderingsbron. Zie H2_BUILDING_LAYOUT.md ronde 6.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 7
+chatgpt/h2-basebuilding bevat nu betaalde logische plaatsing en optionele inventorybridge zonder wijziging van H1-bestanden. Terrein- en obstakelgegevens moeten nog door echte traces worden aangeleverd; sandboxwaarden zijn gesimuleerd. Alle zeven standalone suites geslaagd, UE-tests niet uitgevoerd. Zie H2_BUILDING_LAYOUT.md ronde 7 voor exact vervolg.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 8
+chatgpt/h2-basebuilding heeft een native world-queryadapter en sandboxoptie voor actuele terrein- en overlapqueries. Acht standalone suites geslaagd, geen UE 5.8 build/PIE. Native queries nog niet geverifieerd, lokale ERFoundation-bron ontbreekt nog op GitHub. Zie H2_BUILDING_LAYOUT.md ronde 8.
+
+
+## 20 december 2026 – geïsoleerde H2 ronde 9
+chatgpt/h2-basebuilding bevat native optionele standalone bouwruntime met staging, logisch debiteren, fysiek constructieactor en opruimingsregels. Negen standalone suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen spelerinput of echte saves. Zie H2_BUILDING_LAYOUT.md ronde 9 voor hervatpunt.
+
+## 20 december 2026 – geïsoleerde H2 ronde 10
+chatgpt/h2-basebuilding bevat native opt-in numpad-testbediening, bouwpreview en geïsoleerde layout-save/load voor ER_H2Test_* maps. Tien standalone suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen productie-input, occlusiecontrole of inventoryherstel bij load. Zie H2_BUILDING_LAYOUT.md ronde 10.
+
+## 20 december 2026 – geïsoleerde H2 ronde 11
+chatgpt/h2-basebuilding bevat native testdeurpanelen, zichtlijncontrole, optionele gesloten-deurrecords en nederzettingsanalyse; materiaalupgrades Wood/Stone/Metal alleen pure testlogica. Twaalf standalone suites geslaagd, UE 5.8 build/PIE ontbreekt. Zie H2_BUILDING_LAYOUT.md ronde 11.
+
+## 20 december 2026 – geïsoleerde H2 ronde 12
+chatgpt/h2-basebuilding bevat native test-upgrades voor bestaande Stone/Metal, hekken en poorten, afzonderlijke materiaalniveaus en v3 save-layout. Veertien standalone suites geslaagd. Alle runtimeacties zijn beperkt tot ER_H2Test_*; UE-build/PIE ontbreekt. Zie H2_ACCEPTANCE.md en H2_BUILDING_LAYOUT.md ronde 12.
+
+## 20 december 2026 – geïsoleerde H2 ronde 13
+chatgpt/h2-basebuilding bevat native testmeubels, grondstoffenkisten, lege-meubelrecords en voorgestelde zon/lichtnetwerken. Zestien zelfstandige suites geslaagd. Native runtime nog niet UE-geverifieerd. H1 en hoofdwereld ongewijzigd.
+
+## 20 december 2026 – geïsoleerde H2 ronde 14
+chatgpt/h2-basebuilding bevat native traptestprototypes naar aangrenzende dakvloer. Zeventien zelfstandige suites geslaagd; UE 5.8 build/PIE ontbreekt. Geen volwaardig meerlaagssysteem.
+
+## 20 december 2026 – geïsoleerde H2 ronde 15
+chatgpt/h2-basebuilding bevat native testbruggen, virtuele water-/plantbaknetwerken, tweede bouwlaag en v6 testopslag. Twintig standalone suites geslaagd. UE 5.8 nog niet beschikbaar, geen native build/playtest. H1 en hoofdwereld behouden.
+
+## 20 december 2026 – geïsoleerde H2 ronde 16
+Native opt-in testportemonnee, v7 testopslag met kistinhoud en A/B checkpoints, en een read-only Slate-bedieningspaneel toegevoegd. 22 zelfstandige C++17-suites geslaagd. UE-build en lokale speeltest blijven open; H1/main/wereld/assets niet gewijzigd.
+
+## 21 december 2026 – geïsoleerde H2 ronde 17
+Deuren op de onderste en bovenste bouwlaag hebben gescheiden standen; test-save v8 bewaart bovenste deurpanelen. 23 zelfstandige C++17-suites geslaagd. Native build, speeltest en definitieve modellen ontbreken.
+
+## 21 december 2026 – geïsoleerde H2 ronde 18
+Bovenste wanden, raam-/deurframes en daken ondersteunen nu de bestaande Wood/Stone/Metal test-economie, geometrie en v9 test-save. Virtuele vloeren blijven de bestaande onderste daken. 24 zelfstandige C++17-suites geslaagd. Unreal en definitieve visuals ontbreken.
+
+## 21 december 2026 – geïsoleerde H2 ronde 19
+Kist, tafel en bed op bovenverdieping, afzonderlijke voorraad en v10 testopslag toegevoegd. 25 zelfstandige C++17-suites geslaagd. UE-native build en speelsessie blijven open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 20
+Native shelter-zoneanalyse voor twee verdiepingen toegevoegd: overdekte zones, openingen, gesloten deuren, bedden en visueel testoverzicht. 26 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 21
+Abstract generatorprototype met begrensde reserve, staged betaling, handmatige energiepuls, zonneprioriteit en v11 testopslag. 27 zelfstandige C++17-suites geslaagd. Native build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 22
+Opt-in expliciete nutsverbindingen, staged aanleg/verwijdering, gescheiden utiliteitsgroepen, debugweergave en v12 testopslag. 28 zelfstandige C++17-suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 23
+Opt-in nederzettingsclaims met twee lokale testidentiteiten, bouw-/interactiecontrole en v13 testopslag toegevoegd. 29 zelfstandige C++17-suites geslaagd. Werkelijke Unreal-build en speeltest open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 24
+Originele procedurele architectuurdetails voor Wood/Stone/Metal met afzonderlijke niet-colliding instancing, detailbudget en Blender-previewrecept. 30 zelfstandige C++17-suites geslaagd. Werkelijke UE-build/rendering blijft open.
+
+## 21 december 2026 – geïsoleerde H2 ronde 25
+Meubelaccenten (beide verdiepingen), brug-/trapdetails en zichtbare abstracte conduitmarkeringen toegevoegd boven de bestaande collision-geometrie. Geen wijziging aan saveformaat v13, kosten, inventaris, H1, map of assets. 31 zelfstandige C++17-suites geslaagd. Eerstvolgende taak: lokale UE-build en het gehele H2-acceptatieplan met huidige H1-ontwikkelkopie uitvoeren; zie H2_ACCEPTANCE.md.
+
+## 21 december 2026 – geïsoleerde H2 ronde 26
+Optionele gescheiden stroom- en waternetwerken op grondfunderingen met onafhankelijke verbindingen, betaling, analyse en zichtmarkeringen. Automatisch en gedeeld expliciet gedrag blijven beschikbaar. Test-save v14, aparte Split-slots, oudere v1-v13 compatibel in de oude modi. UE-build en speeltest open. Volgende: lokale UE5.8-validatie plus de open productie- en masterlijstonderdelen in H2_ACCEPTANCE.md. H1 en hoofdwereld behouden.
+
+## 21 december 2026 – geïsoleerde H2 ronde 27
+Bouwbare compacte kasmodule met eigen frame-/afdekgeometrie, daglicht, 6 in-game watereenheden per groeipuls en virtuele oogst; grondfundering zonder dak verplicht. Afgeleide dierenverblijfanalyse van onoverdekte funderingen, omheining, gesloten poorten en vrije tegels. Geen dieren geplaatst. Test-save v15 en 34 zelfstandige C++17-suites geslaagd. Werkelijke UE-build/rendering, native save/restart, productie-integratie en resterende havens/modernbouw blijven open; zie H2_ACCEPTANCE.md.
+
+## 27 december 2026 – taakverdeling en geïsoleerde H2 ronde 28
+Codex: H1, personage, animaties, inventory, gereedschappen, visuele effecten en Unreal-tests. Claude: C++-codecontrole, optimalisatie en bugonderzoek. Antigravity: wereldontwikkeling, landschap, vegetatie, rivieren en biomen. ChatGPT: H2, basebuilding, architectuur en GitHub-coördinatie. Werk in eigen branches, behoud elkaars wijzigingen, overleg bij grensoverschrijdende aanpassingen. Houten steigerprototype met vier bankoriëntaties, 16 Wood, opt-in editor-geconfigureerde testwatertegels, exacte éénbanksteun, bestaande clearance- en claimcontroles, detailgeometrie en v16 opslag. 35 zelfstandige suites geslaagd. Werkelijke UE-build/rendering/save-restart, echt water/oevers/vaartuigen, moderne bouwassets en productie-integratie blijven open; zie H2_ACCEPTANCE.md.

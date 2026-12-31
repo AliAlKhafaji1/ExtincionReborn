@@ -131,3 +131,88 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 - Volgende stap: in ER_MainWorld draaien na een back-up en met Antigravity afstemmen.
 - Tools/claude_vervang.py: vervangt een model op alle plekken door een geselecteerd nieuw model (bedoeld voor CC0-modellen van Poly Haven). Niet in Unreal getest.
 - Tools/claude_landschap.py: maakt M_Claude_Landschap (gras, rots, zand, sneeuw op helling en hoogte), koppelt het aan de geladen landschappen en meldt meerdere landschappen. Niet in Unreal getest.
+
+## 20 december 2026 – H2 ronde 3 (afzonderlijke branch)
+- ERBuildingOccupancy.h: versieerbare deterministische snapshot en transactioneel herstel van funderingen en canonieke muurslots, met validatie.
+- ERBuildingSnapshotTests.cpp en Tools/H2SnapshotTests.cpp: regressie- en hersteltests. Drie standalone H2-suites geslaagd; geen Unreal-build of PIE. Geen wijziging aan H1, kaart, assets of echte saves. Zie H2_BUILDING_LAYOUT.md.
+
+
+## 20 december 2026 – H2 ronde 4 (afzonderlijke branch)
+- ERBuildingGeometry.h, ERH2StructurePreview.h/.cpp, ERBuildingGeometryTests.cpp en Tools/H2GeometryTests.cpp: gevalideerde 3D-boxweergave en optionele native editor-preview van een testhuis, met openingen en optionele OBJ-export. Vier standalone testsuites geslaagd, geen UE-build of PIE. Geen H1-, map-, asset- of savewijziging.
+
+
+## 20 december 2026 – H2 ronde 5 (afzonderlijke branch)
+- ERBuildingOccupancy.h: dakslots, steun- en verwijderregels, snapshot v2 met compatibele v1-migratie. ERBuildingGeometry.h en ERH2StructurePreview: vier platte dakpanelen met zichtbaarheidsschakelaar. Tests/ERBuildingRoofTests.cpp en Tools/H2RoofTests.cpp plus bijgewerkte snapshot- en geometrietests. Vijf standalone suites geslaagd; geen Unreal-build of PIE.
+
+
+## 20 december 2026 – H2 ronde 6
+- ERBuildingPlacement.h, ERH2PlacementSandbox.h/.cpp, Tests/ERBuildingPlacementTests.cpp en Tools/H2PlacementTests.cpp: getypeerde plaatsingscommando's, bereik, snapping, preview, confirm, annuleren en optionele editor-sandbox. Zes standalone suites geslaagd. Unreal-build en editorproef nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 7 (afzonderlijke branch)
+- ERBuildingTransaction.h, ERH2InventoryBridge.h/.cpp, editor-sandbox en tests: voorlopige houtkosten, blokkade-/terreingegevensvalidatie, transactionele logische plaatsing en gesimuleerd budget. Alle zeven zelfstandige suites geslaagd. Unreal-build, echte traces en gameplay-integratie nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 8
+- ERBuildingWorldQueries.h, ERH2WorldQueryBridge.h/.cpp, sandbox en tests: native grondtraces en overlapquerybroncode, exacte querygeometrie, optionele wereldchecks. Acht zelfstandige suites geslaagd; Unreal-build en werkelijke wereldqueries nog niet uitgevoerd.
+
+
+## 20 december 2026 – H2 ronde 9
+- ERBuildingStaging.h, ERH2PhysicalStructure.h/.cpp, ERH2BuildRuntime.h/.cpp, inventorybridge en tests: transactionele staging en native fysieke testconstructie. Negen standalone suites geslaagd. UE-collision/publicatie en gameplay nog niet getest.
+
+## 20 december 2026 – H2 ronde 10
+- ERBuildingAim.h, ERBuildingRestore.h, ERH2TestDriver.h/.cpp, ERH2TestSave.h/.cpp, ERH2BuildRuntime.h/.cpp en tests: projectie, preview, testinvoer, begrensde en gevalideerde geïsoleerde layoutopslag. Tien standalone suites geslaagd; UE-build en speeltest niet uitgevoerd. Geen productie-save of echte assets.
+
+## 20 december 2026 – H2 ronde 11
+- ERBuildingDoors.h, ERBuildingSettlement.h, ERBuildingUpgrades.h, testdriver/runtime, physical structure, test-save, tests en reproduceerbaar testscript: deurpanelen, zichtlijn, groepsanalyse, voorlopige materiaalupgrade-regels. Twaalf standalone suites geslaagd. Werkelijke UE-build, gameplay-upgrades en definitieve opslag ontbreken.
+
+## 20 december 2026 – H2 ronde 12
+- Materiaalupgrade-adapter, staged debits, tier-geometrie, save records, hekken/poorten, roof support, v3 migratie en testinput. Veertien zelfstandige C++17-suites geslaagd. Unreal-build en speeltests niet uitgevoerd; geen definitieve assets.
+
+## 20 december 2026 – H2 ronde 13
+- Meubels, testkisten, transactionele grondstoffenoverdracht, v4 test-save, zonnepaneel-/lampnetwerk, watercapaciteit- en plantbakprototype, testbediening. Zestien standalone suites geslaagd; UE en echte gameplay/persistentie niet geverifieerd.
+
+## 20 december 2026 – H2 ronde 14
+- Vier traprichtingen, daklandingondersteuning, geometrie en testinvoer, testdekking. Zeventien zelfstandige suites geslaagd; UE-looptest niet uitgevoerd.
+
+## 20 december 2026 – H2 ronde 15
+- Bruggen, virtuele water-/gewassimulatie, tweede bouwlaag, v6 save-records en regressietests. Twintig zelfstandige suites geslaagd; UE en productie-integratie niet uitgevoerd.
+
+## 20 december 2026 – H2 ronde 16
+- Opt-in testwallet, begrensde voorraad, v7 snapshots inclusief kistinhoud en A/B checkpointrotatie. Native read-only F1 Slate-bedieningspaneel. 22 zelfstandige suites geslaagd; UE-validatie ontbreekt.
+
+## 21 december 2026 – H2 ronde 17
+- Afzonderlijke upper-doorstand, clearance en staged publish; v8 records en v1–v7 leescompatibiliteit. 23 zelfstandige suites geslaagd. UE-build en speeltest open.
+
+## 21 december 2026 – H2 ronde 18
+- Upper material-tier progression, staged payment, panel material participation, v9 save/load records and independent regression suite. 24 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 19
+- Upper chest/table/bed placement, preview, stock transfer, landing protection and v10 migration. 25 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 20
+- Roofed shelter zones on both levels, door-aware openings, furnishing counts, debug overlay and native test. 26 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 21
+- Abstract ground generator, staged charge, demand-driven manual consumption, solar priority and v11 save rules. 27 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 22
+- Optional explicit conduit graph, staged link costs, support guard, shared power/water network, debug lines and v12 records. 28 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 23
+- Opt-in local settlement claims, two test identities, request guards, overview and v13 records. 29 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 24
+- Material-specific procedural facade/deck details, non-colliding instance components, configurable accents, detail budget, Blender preview recipes. 30 zelfstandige suites geslaagd; UE-validatie open.
+
+## 21 december 2026 – H2 ronde 25
+- Original non-colliding furnishing accents on both storeys, bridge/stair surfaces and persistent markers for explicit abstract utility links. Shared architectural detail budget and fallback; no schema or gameplay changes. 31 standalone C++17 suites passed under UBSan. Added native test, not executed. Updated local acceptance and remaining-scope checklist.
+
+## 21 december 2026 – H2 ronde 26
+- Independent opt-in power and water connectivity, channel-specific staged costs/removal/support validation, isolated pulses, non-colliding channel markings and UI selection. v14 test-save with separate slot namespace and backward compatibility for shared/auto modes. 32 portable suites passed under UBSan; native save test added to existing suite, not run.
+
+## 21 december 2026 – H2 ronde 27
+- Ground greenhouse module, independent cover instance material, daylight-dependent abstract water/growth/virtual harvest, v15 save compatibility. Derived outdoor pen planning with enclosure, gates, free tile counts and overview debug boxes. 34 portable suites passed under UBSan. Native facility/save tests added, not executed. No world/creature/asset changes.
+
+## 27 december 2026 – H2 ronde 28
+- Four oriented one-bank wood dock modules with explicit opt-in test-water cells, staged 16 Wood cost, clearance/claim/support checks, decorative deck planks, F10 selection and read-only settlement count. Appended furniture kinds in v16 isolated saves; older records readable, old schemas cannot contain docks. 35 portable C++17 suites passed under UBSan; native save-record test extended, not run. Preserved newer H2 test-driver/runtime changes and untouched H1 inventory/equipment and world/creature/assets.

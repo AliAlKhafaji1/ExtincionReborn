@@ -3,13 +3,44 @@
 #include "ERSurvivalComponent.h"
 #include "GameFramework/Actor.h"
 
+namespace
+{
+    bool CanStackItems(
+        const FERInventoryItem& A,
+        const FERInventoryItem& B)
+    {
+        return !A.IsEmpty()
+            && !B.IsEmpty()
+            && !A.Instance.IsValid()
+            && !B.Instance.IsValid()
+            && A.MaxStack > 1
+            && A.MaxStack == B.MaxStack
+            && A.ItemID == B.ItemID
+            && A.ItemName == B.ItemName
+            && A.Durability == B.Durability
+            && A.MaxDurability == B.MaxDurability
+            && A.Quality == B.Quality
+            && A.Rarity == B.Rarity
+            && A.Level == B.Level
+            && A.UpgradeLevel == B.UpgradeLevel
+            && A.RepairCount == B.RepairCount
+            && A.TradeValue == B.TradeValue
+            && A.Spoilage == B.Spoilage
+            && A.ShelfLifeSeconds == B.ShelfLifeSeconds
+            && A.ColdResistance == B.ColdResistance
+            && A.WaterResistance == B.WaterResistance
+            && A.CustomName == B.CustomName;
+    }
+}
+
 // ====================================
 // INITIALIZATION
 // ====================================
 
 UERInventoryComponent::UERInventoryComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.TickInterval = 1.0f;
 }
 
 void UERInventoryComponent::BeginPlay()
@@ -36,7 +67,7 @@ void UERInventoryComponent::InitializeInventory()
 void UERInventoryComponent::InitializeHotbar()
 {
     HotbarSlots.Init(NAME_None, 10);
-    BarInstances.Init(FGuid(),10);
+    BarInstances.Init(FGuid(), 10);
 
     ActiveHotbarIndex = INDEX_NONE;
 }
@@ -57,11 +88,56 @@ int32 UERInventoryComponent::AddItem(
     }
 
     MaxStack = FMath::Max(1, MaxStack);
-    const bool bTool = FERInventoryItem::IsTool(ItemID);
-    Quantity = FMath::Min(Quantity, FMath::Max(0,CapacityGrams()-WeightGrams())/FERInventoryItem::Grams(ItemID));
-    if (Quantity == 0) return 0;
-    if (!WearSlot(ItemID).IsNone()) MaxStack = 1;
-    if (bTool) MaxStack = 1;
+
+    const bool bTool =
+        FERInventoryItem::IsTool(ItemID);
+
+    const bool bEquipment =
+        bTool || !WearSlot(ItemID).IsNone();
+
+    const int32 UnitGrams =
+        FMath::Max(1, FERInventoryItem::Grams(ItemID));
+
+    Quantity = FMath::Min(
+        Quantity,
+        FMath::Max(0, CapacityGrams() - WeightGrams())
+        / UnitGrams
+    );
+
+    if (Quantity <= 0)
+    {
+        return 0;
+    }
+
+    if (bEquipment)
+    {
+        MaxStack = 1;
+    }
+
+    FERInventoryItem NewItem;
+
+    NewItem.ItemID = ItemID;
+    NewItem.ItemName = ItemName;
+    NewItem.Quantity = 1;
+    NewItem.MaxStack = MaxStack;
+
+    NewItem.MaxDurability = bEquipment ? 100 : 0;
+    NewItem.Durability = NewItem.MaxDurability;
+
+    NewItem.Quality = 100;
+    NewItem.Rarity = 0;
+    NewItem.Level = 1;
+    NewItem.UpgradeLevel = 0;
+    NewItem.RepairCount = 0;
+    NewItem.TradeValue = 0;
+    NewItem.Spoilage = 0.0f;
+    // Game balance defaults, measured in active game seconds.
+    NewItem.ShelfLifeSeconds = ItemID == TEXT("Berries") ? 1800.0f
+        : ItemID == TEXT("CookedFish") ? 3600.0f
+        : ItemID == TEXT("RoastedBerries") ? 5400.0f : 0.0f;
+    NewItem.ColdResistance = 0.0f;
+    NewItem.WaterResistance = 0.0f;
+    NewItem.CustomName.Reset();
 
     int32 Remaining = Quantity;
 
@@ -74,7 +150,7 @@ int32 UERInventoryComponent::AddItem(
             break;
         }
 
-        if (Item.IsEmpty() || Item.ItemID != ItemID)
+        if (bEquipment || !CanStackItems(Item, NewItem))
         {
             continue;
         }
@@ -116,12 +192,13 @@ int32 UERInventoryComponent::AddItem(
                 Remaining
             );
 
-        Item.ItemID = ItemID;
-        Item.ItemName = ItemName;
+        Item = NewItem;
+
         Item.Quantity = AmountToAdd;
-        Item.MaxStack = MaxStack;
-        Item.Durability = bTool ? 100 : 0;
-        Item.Instance = bTool ? FGuid::NewGuid() : FGuid();
+
+        Item.Instance = bEquipment
+            ? FGuid::NewGuid()
+            : FGuid();
 
         Remaining -= AmountToAdd;
     }
@@ -145,7 +222,12 @@ bool UERInventoryComponent::RemoveItem(
         return false;
     }
 
-    if (StationLocked(ItemID) && GetItemCount(ItemID)<=Quantity) return false;
+    if (StationLocked(ItemID) &&
+        GetItemCount(ItemID) <= Quantity)
+    {
+        return false;
+    }
+
     int32 Remaining = Quantity;
 
     for (FERInventoryItem& Item : InventorySlots)
@@ -276,9 +358,9 @@ bool UERInventoryComponent::MoveItem(
         return true;
     }
 
-    // MERGE MATCHING ITEMS
+    // MERGE COMPATIBLE ITEMS
 
-    if (SourceItem.ItemID == TargetItem.ItemID)
+    if (CanStackItems(SourceItem, TargetItem))
     {
         const int32 AvailableSpace =
             FMath::Max(
@@ -373,46 +455,13 @@ bool UERInventoryComponent::AssignHotbarItem(
     int32 HotbarIndex,
     FName ItemID)
 {
-    if (!HotbarSlots.IsValidIndex(HotbarIndex) ||
-        ItemID.IsNone() ||
-        !HasItem(ItemID))
+    if (!HotbarSlots.IsValidIndex(HotbarIndex) || ItemID.IsNone()) return false;
+    for (int32 I = 0; I < InventorySlots.Num(); ++I)
     {
-        return false;
+        if (!InventorySlots[I].IsEmpty() && InventorySlots[I].ItemID == ItemID)
+            return AssignInventorySlotToHotbar(I, HotbarIndex);
     }
-
-    // PREVENT DUPLICATE SHORTCUTS
-
-    for (int32 Index = 0;
-        Index < HotbarSlots.Num();
-        Index++)
-    {
-        if (Index != HotbarIndex &&
-            HotbarSlots[Index] == ItemID)
-        {
-            HotbarSlots[Index] = NAME_None;
-
-            if (ActiveHotbarIndex == Index)
-            {
-                ActiveHotbarIndex = INDEX_NONE;
-            }
-        }
-    }
-
-    HotbarSlots[HotbarIndex] = ItemID;
-    BarInstances.SetNum(HotbarSlots.Num());
-    BarInstances[HotbarIndex].Invalidate();
-    const int32 Slot=ResolveSlot(HotbarIndex);
-    if (Slot!=INDEX_NONE) BarInstances[HotbarIndex]=InventorySlots[Slot].Instance;
-
-    UE_LOG(
-        LogTemp,
-        Log,
-        TEXT("ER Hotbar: %s assigned to slot %d"),
-        *ItemID.ToString(),
-        HotbarIndex + 1
-    );
-
-    return true;
+    return false;
 }
 
 // ====================================
@@ -423,28 +472,21 @@ bool UERInventoryComponent::AssignInventorySlotToHotbar(
     int32 InventoryIndex,
     int32 HotbarIndex)
 {
-    if (!InventorySlots.IsValidIndex(
-        InventoryIndex))
-    {
-        return false;
-    }
-
-    const FERInventoryItem& Item =
-        InventorySlots[InventoryIndex];
-
-    if (Item.IsEmpty())
-    {
-        return false;
-    }
-
-    if (!Item.IsGatheringTool()) return AssignHotbarItem(HotbarIndex,Item.ItemID);
-    if (!HotbarSlots.IsValidIndex(HotbarIndex)) return false;
+    if (!InventorySlots.IsValidIndex(InventoryIndex) || !HotbarSlots.IsValidIndex(HotbarIndex)) return false;
+    FERInventoryItem& Item = InventorySlots[InventoryIndex];
+    if (Item.IsEmpty()) return false;
     BarInstances.SetNum(HotbarSlots.Num());
-    if (!Item.Instance.IsValid()) InventorySlots[InventoryIndex].Instance=FGuid::NewGuid();
-    for (int32 I=0; I<BarInstances.Num(); ++I)
-        if (I!=HotbarIndex && BarInstances[I]==Item.Instance) ClearHotbarSlot(I);
-    HotbarSlots[HotbarIndex]=Item.ItemID;
-    BarInstances[HotbarIndex]=Item.Instance;
+    if (!Item.Instance.IsValid() && (Item.IsGatheringTool() || !WearSlot(Item.ItemID).IsNone()))
+        Item.Instance = FGuid::NewGuid();
+    for (int32 I = 0; I < HotbarSlots.Num(); ++I)
+    {
+        if (I == HotbarIndex) continue;
+        if (Item.Instance.IsValid() ? BarInstances[I] == Item.Instance
+            : (!BarInstances[I].IsValid() && HotbarSlots[I] == Item.ItemID))
+            ClearHotbarSlot(I);
+    }
+    HotbarSlots[HotbarIndex] = Item.ItemID;
+    BarInstances[HotbarIndex] = Item.Instance;
     return true;
 }
 
@@ -461,7 +503,11 @@ bool UERInventoryComponent::ClearHotbarSlot(
     }
 
     HotbarSlots[HotbarIndex] = NAME_None;
-    if (BarInstances.IsValidIndex(HotbarIndex)) BarInstances[HotbarIndex].Invalidate();
+
+    if (BarInstances.IsValidIndex(HotbarIndex))
+    {
+        BarInstances[HotbarIndex].Invalidate();
+    }
 
     if (ActiveHotbarIndex == HotbarIndex)
     {
@@ -488,7 +534,12 @@ bool UERInventoryComponent::MoveHotbarItem(
     }
 
     BarInstances.SetNum(HotbarSlots.Num());
-    Swap(BarInstances[FromIndex],BarInstances[ToIndex]);
+
+    Swap(
+        BarInstances[FromIndex],
+        BarInstances[ToIndex]
+    );
+
     Swap(
         HotbarSlots[FromIndex],
         HotbarSlots[ToIndex]
@@ -545,33 +596,23 @@ FName UERInventoryComponent::GetHotbarItemID(
 FERInventoryItem UERInventoryComponent::GetHotbarItem(
     int32 HotbarIndex) const
 {
-    const FName ItemID =
-        GetHotbarItemID(HotbarIndex);
-    if (FERInventoryItem::IsTool(ItemID))
+    const FName ItemID = GetHotbarItemID(HotbarIndex);
+    if (ItemID.IsNone()) return FERInventoryItem();
+    if (BarInstances.IsValidIndex(HotbarIndex) && BarInstances[HotbarIndex].IsValid())
     {
-        const int32 I=ResolveSlot(HotbarIndex);
-        return I==INDEX_NONE ? FERInventoryItem() : InventorySlots[I];
-    }
-
-    if (ItemID.IsNone())
-    {
+        for (const FERInventoryItem& Item : InventorySlots)
+            if (!Item.IsEmpty() && Item.ItemID == ItemID && Item.Instance == BarInstances[HotbarIndex]) return Item;
         return FERInventoryItem();
     }
-
     for (const FERInventoryItem& Item : InventorySlots)
     {
-        if (!Item.IsEmpty() &&
-            Item.ItemID == ItemID)
+        if (!Item.IsEmpty() && Item.ItemID == ItemID)
         {
             FERInventoryItem Result = Item;
-
-            Result.Quantity =
-                GetItemCount(ItemID);
-
+            if (!Item.Instance.IsValid() && !Item.IsPerishable()) Result.Quantity = GetItemCount(ItemID);
             return Result;
         }
     }
-
     return FERInventoryItem();
 }
 
@@ -618,21 +659,33 @@ bool UERInventoryComponent::UseHotbarSlot(
         return false;
     }
 
-    // EAT BERRIES
+    // EQUIP CLOTHING
 
     if (!WearSlot(ItemID).IsNone())
-        return ToggleGear(ItemID);
-
-    if (ItemID == TEXT("Berries") || ItemID == TEXT("CookedFish") || ItemID == TEXT("RoastedBerries"))
     {
-        if (Survival->Hunger >= 100.0f)
+        return ToggleGear(ItemID);
+    }
+
+    // EAT FOOD
+
+    if (ItemID == TEXT("Berries") ||
+        ItemID == TEXT("CookedFish") ||
+        ItemID == TEXT("RoastedBerries"))
+    {
+        if (Survival->Hunger >= 100.0f || GetHotbarItem(HotbarIndex).IsSpoiled())
         {
             return false;
         }
 
         if (RemoveItem(ItemID, 1))
         {
-            Survival->Eat(ItemID==TEXT("CookedFish")?40.f:ItemID==TEXT("RoastedBerries")?30.f:10.f);
+            Survival->Eat(
+                ItemID == TEXT("CookedFish")
+                ? 40.f
+                : ItemID == TEXT("RoastedBerries")
+                ? 30.f
+                : 10.f
+            );
 
             UE_LOG(
                 LogTemp,
@@ -697,9 +750,27 @@ void UERInventoryComponent::RefreshHotbar()
         const FName ItemID =
             HotbarSlots[Index];
 
-        if (!ItemID.IsNone() && ResolveSlot(Index)==INDEX_NONE)
+        if (!ItemID.IsNone() &&
+            GetHotbarItem(Index).IsEmpty())
         {
             ClearHotbarSlot(Index);
         }
     }
+}
+
+
+void UERInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (DeltaTime <= 0.0f) return;
+    auto AgeItem = [DeltaTime](FERInventoryItem& Item)
+    {
+        if (!Item.IsEmpty() && Item.IsPerishable())
+            Item.Spoilage = FMath::Clamp(Item.Spoilage + 100.0f * DeltaTime / Item.ShelfLifeSeconds, 0.0f, 100.0f);
+    };
+    for (FERInventoryItem& Item : InventorySlots) AgeItem(Item);
+    for (FERInventoryItem& Item : Stored) AgeItem(Item);
+    for (FERPlacedChest& Chest : Chests)
+        for (FERInventoryItem& Item : Chest.Items) AgeItem(Item);
+    for (FERGroundStack& Stack : Ground) AgeItem(Stack.Item);
 }
