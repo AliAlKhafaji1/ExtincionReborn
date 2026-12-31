@@ -124,3 +124,8 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ### Hoofdstuk 1
 [Stations, tests en acties](../../ChatGPT/ExtinctionReborn/Development/H1_STATIONS_V2.md). UE 5.8 Development Editor gebouwd. 11/11 regressietests, 35 recepten, negen gereedschappen, vier stations met herstel na herstart en afzonderlijke bestaande opslagkisten. Volgende stap is de smeltoven en de interfacecontrole. Draagbare modellen en karakteranimaties ontbreken. H2 blijft gepauzeerd.
+
+## 31 december 2026 – sfeer en begroeiing (Claude)
+- Tools/claude_wereld.py: editorscript voor zon, lucht, wolken, mist en het verspreiden van geselecteerde objecten. Slaat niets op.
+- Alleen met een nagebootste unreal-module doorlopen. Niet in Unreal getest.
+- Volgende stap: in ER_MainWorld draaien na een back-up en met Antigravity afstemmen.
