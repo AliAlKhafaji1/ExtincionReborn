@@ -130,3 +130,4 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 - Alleen met een nagebootste unreal-module doorlopen. Niet in Unreal getest.
 - Volgende stap: in ER_MainWorld draaien na een back-up en met Antigravity afstemmen.
 - Tools/claude_vervang.py: vervangt een model op alle plekken door een geselecteerd nieuw model (bedoeld voor CC0-modellen van Poly Haven). Niet in Unreal getest.
+- Tools/claude_landschap.py: maakt M_Claude_Landschap (gras, rots, zand, sneeuw op helling en hoogte), koppelt het aan de geladen landschappen en meldt meerdere landschappen. Niet in Unreal getest.
