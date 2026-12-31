@@ -244,3 +244,7 @@ In de bestaande GitHub-broncode werd werktijd afgeteld terwijl brandstof, ingred
 
 ## 19 december 2026 – lokale build- en testprocedure
 Nieuwe BuildAndCheck.bat in de GitHub-root controleert de aparte checkout, Content en het opgegeven UE-pad, stopt wanneer editorprocessen actief zijn of procescontrole faalt, inventariseert verwachte H1-assetbestanden, bouwt Editor en start de ExtinctionReborn automation suite met NullRHI. Rapport per run in Saved/ERChecks. Geen PowerShell-policywijziging, procesbeëindiging, git pull, bronkopie of verwijdering van saves. Positieve status vereist proces-exitcode, vers JSON-rapport, succesvolle testafsluitregel en elf verwachte testnamen met Success. Statische controle op labels, veiligheidsbeperkingen en alle elf testnamen uitgevoerd; geen Windows-uitvoering, compile of visuele test mogelijk in deze omgeving. Volgende stap: gebruiker voert deze batch eenmaal uit op de GitHub-kopie en deelt het resultaat; vervolgens fouten en ontbrekende 3D-assets gericht herstellen. H1 blijft open; hoofdversie ongewijzigd.
+
+## 31 december 2026 – alles samengevoegd (Claude)
+- Branch claude/alles-samen: H1, H1-preview, H2, voedselfix, editorscripts en het nieuwsontwerp samengevoegd. In documenten zijn bij botsingen beide versies behouden.
+- Niet gecompileerd en niet in Unreal getest. main is niet met deze samenvoeging bijgewerkt.
