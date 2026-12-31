@@ -1,5 +1,6 @@
 # Extinction Reborn: sfeer en begroeiing voor de open kaart. Alleen in de editor.
-# Gebruik: selecteer (optioneel) je boom, struik en rots, dan Tools > Execute Python Script.
+# Gebruik: Tools > Execute Python Script. Zonder selectie kopieert het je verzamelpunten
+# (ERResourceNode). Wil je andere objecten, selecteer die dan eerst.
 # Het script slaat niets op. Ongedaan maken: Ctrl+Z.
 import math
 import random
@@ -74,11 +75,26 @@ def is_bron(actor):
     return maat.x < 1500 and maat.y < 1500  # nooit een vloer kopieren
 
 
+def verzamelpunten(alle):
+    # Een per model, en geen standaardvormen zoals de kubus.
+    per_model = {}
+    for actor in alle:
+        if actor.get_class().get_name() != "ERResourceNode" or not is_bron(actor):
+            continue
+        model = actor.get_component_by_class(
+            unreal.StaticMeshComponent).get_editor_property("static_mesh").get_path_name()
+        if not model.startswith("/Engine/"):
+            per_model.setdefault(model, actor)
+    return list(per_model.values())[:5]
+
+
 def begroeiing():
     alle = actors_api.get_all_level_actors()
     bronnen = [a for a in actors_api.get_selected_level_actors() if is_bron(a)]
     if not bronnen:
-        unreal.log_warning("Claude: niets geselecteerd, alleen de sfeer aangepast.")
+        bronnen = verzamelpunten(alle)
+    if not bronnen:
+        unreal.log_warning("Claude: geen objecten gevonden, alleen de sfeer aangepast.")
         return
     if any(str(a.get_folder_path()) == MAP for a in alle):
         unreal.log_warning("Claude: begroeiing staat er al, niets toegevoegd.")
