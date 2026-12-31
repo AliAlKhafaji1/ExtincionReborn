@@ -216,3 +216,9 @@ Grotere voorvertoning, draaien en scrollen getest in PIE. Beide builds 9/9. Verr
 
 ## 27 december 2026 – H2 ronde 28
 - Four oriented one-bank wood dock modules with explicit opt-in test-water cells, staged 16 Wood cost, clearance/claim/support checks, decorative deck planks, F10 selection and read-only settlement count. Appended furniture kinds in v16 isolated saves; older records readable, old schemas cannot contain docks. 35 portable C++17 suites passed under UBSan; native save-record test extended, not run. Preserved newer H2 test-driver/runtime changes and untouched H1 inventory/equipment and world/creature/assets.
+## 27 december 2026 – voedsel en bederf (Claude)
+- Voedselstapels met verschillende leeftijd gaan samen; het bederf wordt gemiddeld naar aantal. Bedorven en vers blijven gescheiden.
+- Eten, koken, verzorging en RemoveItem gebruiken alleen niet-bedorven voorraad, oudste eerst.
+- Bij terughalen uit een kist en oprapen van de grond blijft het bederf behouden.
+- Nieuwe test: Tests/ERSpoilageTests.cpp. Niet gecompileerd en niet in Unreal getest.
+- Volgende stap: Development Editor bouwen en de tests onder ExtinctionReborn.Inventory draaien.

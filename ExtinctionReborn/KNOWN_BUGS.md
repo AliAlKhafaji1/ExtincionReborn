@@ -135,3 +135,6 @@ Kas is een compacte spelmodule, geen wandelbare kas/volwaardig farming-systeem. 
 
 ## 27 december 2026 – H2 ronde 28
 Steigers zijn losse ééntegelprototypes; geen echte waterdetectie, dynamisch waterniveau, drijfvermogen, aanlegplaatsen of boten. Testwater is een afgebakende lokale, door de editor aangewezen set die bij BeginPlay wordt bevroren; een ontbrekende, te grote, dubbele of ongeldige configuratie staat geen dockplaatsing toe. Niet geschikt voor een willekeurige terrein-/waterhoogte of voor productie. Een bestaande v16 steigersave kan alleen worden herladen wanneer locatie, steun en testwaterset nog geschikt zijn; maak een uniek testslot per testconfiguratie. Geometrie, doorsnede, collision, traversal, native save/restart en UE5.8 compile zijn niet lokaal geverifieerd. 35 draagbare suites geslaagd; geen wereld- of assetwijzigingen.
+## 27 december 2026 – voedsel en bederf
+- Bedorven voedsel kan niet meer worden gegeten of verwerkt. Het blijft in de rugzak tot je het weggooit of neerlegt.
+- Oudere saves bevatten voedsel zonder houdbaarheid. Dat bederft niet en stapelt niet met nieuw voedsel.

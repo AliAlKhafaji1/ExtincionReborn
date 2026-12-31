@@ -165,6 +165,17 @@ public:
 
     int32 GetItemCount(FName ItemID) const;
 
+    // Like GetItemCount, but without spoiled food.
+    int32 GetUsableCount(FName ItemID) const;
+
+    // Takes unspoiled items only, oldest food first. Changes nothing on failure.
+    static bool ConsumeFrom(TArray<FERInventoryItem>& Slots, FName ItemID, int32 Quantity);
+
+    static bool CanStack(const FERInventoryItem& A, const FERInventoryItem& B);
+
+    // Moves Count units into Destination and averages spoilage by quantity.
+    static void Merge(FERInventoryItem& Destination, const FERInventoryItem& Source, int32 Count);
+
     int32 GetFreeSlots() const;
 
     bool IsInventoryFull() const;
@@ -281,6 +292,9 @@ private:
     bool bInventoryOpen = false;
 
     int32 SelectedToolSlot() const;
+
+    // Adds Quantity units of Source and keeps its state (spoilage, durability).
+    int32 AddStack(const FERInventoryItem& Source, int32 Quantity);
 
     UPROPERTY()
     bool bBackpack = false;

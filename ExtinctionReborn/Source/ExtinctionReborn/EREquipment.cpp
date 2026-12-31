@@ -320,10 +320,9 @@ bool UERInventoryComponent::WithdrawLast(FString* Error)
     {
         for (auto& Dest:Candidate)
         {
-            if (Dest.ItemID!=V.ItemID || Dest.Instance.IsValid() || Dest.Durability!=V.Durability ||
-                Dest.MaxStack<=Dest.Quantity) continue;
+            if (!CanStack(Dest,V) || Dest.MaxStack<=Dest.Quantity) continue;
             const int32 Count=FMath::Min(Left,Dest.MaxStack-Dest.Quantity);
-            Dest.Quantity+=Count;
+            Merge(Dest,V,Count);
             Left-=Count;
             if (!Left) break;
         }
@@ -386,7 +385,7 @@ bool UERInventoryComponent::PickUpNearby()
     }
     else
     {
-        const int32 Added=AddItem(Item.ItemID,Item.ItemName,Item.Quantity,Item.MaxStack);
+        const int32 Added=AddStack(Item,Item.Quantity);
         if (!Added) return false;
         Item.Quantity-=Added;
         if (Item.Quantity>0) return true;
