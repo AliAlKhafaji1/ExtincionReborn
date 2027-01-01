@@ -24,13 +24,13 @@
 namespace ERCraftingUI
 {
     const FLinearColor Panel(
-        0.025f, 0.035f, 0.045f, 0.96f);
+        0.009f, 0.019f, 0.024f, 0.96f);
 
     const FLinearColor ItemBackground(
-        0.055f, 0.075f, 0.09f, 1.0f);
+        0.018f, 0.036f, 0.043f, 1.0f);
 
     const FLinearColor Accent(
-        1.0f, 0.38f, 0.08f, 1.0f);
+        0.93f, 0.58f, 0.21f, 1.0f);
 
     const FLinearColor White(
         0.92f, 0.95f, 0.98f, 1.0f);

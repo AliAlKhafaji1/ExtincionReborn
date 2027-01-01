@@ -1,5 +1,7 @@
 
 #include "ERInventorySlotWidget.h"
+#include "ERInventoryComponent.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "ERInventoryWidget.h"
 
 #include "Blueprint/WidgetTree.h"
@@ -10,6 +12,7 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/SizeBox.h"
+#include "Components/ProgressBar.h"
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/ScaleBox.h"
@@ -24,12 +27,13 @@ void UERInventorySlotWidget::InitializeSlot(
     const FString& NewItemName,
     int32 NewQuantity,
     UTexture2D* NewIcon,
-    bool bNewHotbarSlot)
+    bool bNewHotbarSlot, int32 NewWear)
 {
     InventoryOwner = NewInventoryOwner;
     SlotIndex = NewIndex;
     ItemName = NewItemName;
     ItemQuantity = NewQuantity;
+    WearValue = NewWear;
     ItemIcon = NewIcon;
     bHotbarSlot = bNewHotbarSlot;
 
@@ -75,11 +79,11 @@ void UERInventorySlotWidget::BuildSlot()
         WidgetTree->ConstructWidget<USizeBox>();
 
     ItemSize->SetWidthOverride(
-        bHotbarSlot ? 110.0f : 94.0f
+        bHotbarSlot ? 110.0f : 83.0f
     );
 
     ItemSize->SetHeightOverride(
-        bHotbarSlot ? 72.0f : 100.0f
+        bHotbarSlot ? 72.0f : 70.0f
     );
 
     SlotBackground->SetContent(ItemSize);
@@ -132,7 +136,7 @@ void UERInventorySlotWidget::BuildSlot()
             WidgetTree->ConstructWidget<USizeBox>();
 
         const float IconDimension =
-            bHotbarSlot ? 48.0f : 72.0f;
+            bHotbarSlot ? 56.0f : 58.0f;
 
         IconSize->SetWidthOverride(IconDimension);
         IconSize->SetHeightOverride(IconDimension);
@@ -209,6 +213,7 @@ void UERInventorySlotWidget::BuildSlot()
         NameBox->SetStretch(EStretch::ScaleToFit);
         NameBox->SetStretchDirection(EStretchDirection::DownOnly);
         NameBox->SetContent(NameText);
+        if(ItemIcon) NameBox->SetVisibility(ESlateVisibility::Collapsed);
         UOverlaySlot* NamePosition = ItemOverlay->AddChildToOverlay(NameBox);
         NamePosition->SetPadding(FMargin(0.f,0.f,ItemQuantity >= 100 ? 33.f : 23.f,0.f));
 
@@ -226,7 +231,7 @@ void UERInventorySlotWidget::BuildSlot()
                     TEXT("x%d"), ItemQuantity
                 ),
                 12,
-                FLinearColor(1.0f, 0.38f, 0.08f)
+                FLinearColor(1.f, 0.54f, 0.075f)
             );
 
         UOverlaySlot* QuantityPosition =
@@ -242,6 +247,27 @@ void UERInventorySlotWidget::BuildSlot()
             VAlign_Bottom
         );
 
+        if (WearValue>=0)
+        {
+            QuantityText->SetVisibility(ESlateVisibility::Collapsed);
+            NamePosition->SetPadding(FMargin(0,0,0,8));
+            auto* Box=WidgetTree->ConstructWidget<USizeBox>();
+            Box->SetHeightOverride(8.f);
+            auto* Meter=WidgetTree->ConstructWidget<UProgressBar>();
+            const float Fraction=FMath::Clamp(WearValue*.01f,0.f,1.f);
+            Meter->SetPercent(Fraction);
+            auto WearStyle=Meter->GetWidgetStyle();
+            WearStyle.BackgroundImage=FSlateRoundedBoxBrush(FLinearColor(.015f,.014f,.012f),1.f,FLinearColor(.26f,.22f,.13f),1.f);
+            WearStyle.FillImage=FSlateRoundedBoxBrush(FLinearColor::White,1.f);
+            Meter->SetWidgetStyle(WearStyle);
+            Meter->SetBorderPadding(FVector2D(1,1));
+            Meter->SetFillColorAndOpacity(FERInventoryItem::WearTint64(Fraction));
+            Box->SetContent(Meter);
+            auto* MeterSlot=ItemOverlay->AddChildToOverlay(Box);
+            MeterSlot->SetHorizontalAlignment(HAlign_Fill);
+            MeterSlot->SetVerticalAlignment(VAlign_Bottom);
+            MeterSlot->SetPadding(FMargin(3,0,3,1));
+        }
         const FString HelpText =
             bHotbarSlot
             ? TEXT("Right click to remove shortcut")
@@ -303,7 +329,7 @@ void UERInventorySlotWidget::UpdateAppearance()
     if (bSelected)
     {
         SlotBorder->SetBrushColor(
-            FLinearColor(1.0f, 0.38f, 0.08f)
+            FLinearColor(1.f, 0.54f, 0.075f)
         );
     }
     else if (bHovered)
@@ -315,14 +341,14 @@ void UERInventorySlotWidget::UpdateAppearance()
     else
     {
         SlotBorder->SetBrushColor(
-            FLinearColor(0.15f, 0.20f, 0.24f)
+            FLinearColor(0.17f, 0.145f, 0.105f)
         );
     }
 
     SlotBackground->SetBrushColor(
         bHovered || bSelected
         ? FLinearColor(0.12f, 0.15f, 0.18f)
-        : FLinearColor(0.055f, 0.075f, 0.09f)
+        : FLinearColor(0.007f, 0.009f, 0.012f)
     );
 }
 
@@ -424,9 +450,7 @@ void UERInventorySlotWidget::NativeOnDragDetected(
             SlotIndex,
             ItemName,
             ItemQuantity,
-            ItemIcon,
-            bHotbarSlot
-        );
+            ItemIcon, bHotbarSlot, WearValue);
 
         DragVisual->SetRenderOpacity(0.85f);
 

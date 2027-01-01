@@ -1,5 +1,9 @@
-
 #include "ERResourceNode.h"
+#include "ERWeatherSubsystem.h"
+
+#include "ERAquatic.h"
+
+
 #include "ERInventoryComponent.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -15,6 +19,17 @@
 AERResourceNode::AERResourceNode()
 {
     PrimaryActorTick.bCanEverTick = false;
+    for (const FString& Prefix : {FString(TEXT("Fiber")),FString(TEXT("Granite")),FString(TEXT("Trunk")),FString(TEXT("Stump"))})
+    {
+        const int32 Count=(Prefix=="Fiber" || Prefix=="Granite")?9:1;
+        for (int32 I=1;I<=Count;++I)
+        {
+            const FString Name=Count==1?Prefix:Prefix+FString::FromInt(I);
+            const FString Path=FString::Printf(TEXT("/Game/ExtinctionReborn/Effects/Harvest/%s.%s"),*Name,*Name);
+            ConstructorHelpers::FObjectFinder<UStaticMesh> Part(*Path);
+            Pieces.Add(Part.Object);
+        }
+    }
 
     ResourceMesh =
         CreateDefaultSubobject<UStaticMeshComponent>(
@@ -57,6 +72,20 @@ AERResourceNode::AERResourceNode()
 void AERResourceNode::BeginPlay()
 {
     Super::BeginPlay();
+    if (IsLoose())
+        ResourceMesh->SetReceivesDecals(false);
+    FullMesh=ResourceMesh->GetStaticMesh();
+    if (IsLoose() || ResourceType==ERResourceType::Fish || ResourceType==ERResourceType::Fiber || ResourceType==ERResourceType::Berries)
+    {
+        TInlineComponentArray<UPrimitiveComponent*> Parts(this);
+        for (auto* Part : Parts)
+        {
+            Part->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
+            Part->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
+            Part->SetCanEverAffectNavigation(false);
+        }
+        ResourceMesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    }
 
     MaxResources =
         FMath::Max(1, MaxResources);
@@ -76,6 +105,7 @@ void AERResourceNode::EndPlay(
         RespawnTimer
     );
 
+    ResetDamage();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -108,6 +138,7 @@ FName AERResourceNode::GetResourceID() const
     case ERResourceType::Fish: return FName(TEXT("Fish"));
     case ERResourceType::Clay: return FName(TEXT("Clay"));
     case ERResourceType::Sand: return FName(TEXT("Sand"));
+    case ERResourceType::Diamond: return FName(TEXT("Diamond"));
     case ERResourceType::Coal: return FName(TEXT("Coal"));
     case ERResourceType::Iron: return FName(TEXT("Iron"));
     case ERResourceType::Copper: return FName(TEXT("Copper"));
@@ -183,9 +214,24 @@ bool AERResourceNode::GatherResource(
         return false;
     }
 
-    const int32 AddedAmount = Inventory->Harvest(
-        ItemID, GetResourceName(), AmountPerGather, RemainingResources, GetMaxStack());
+    if (NeedsAxe())
+    {
+        const auto Axe=Inventory->GetHotbarItem(Inventory->ActiveHotbarIndex);
+        if ((Axe.ItemID!="MetalAxe" && Axe.ItemID!="StoneAxe") || Axe.Durability<=0) return false;
+    }
+    if (NeedsPickaxe())
+    {
+        const auto Pick = Inventory->GetHotbarItem(Inventory->ActiveHotbarIndex);
+        if ((Pick.ItemID!="StonePickaxe" && Pick.ItemID!="MetalPickaxe") || Pick.Durability<=0) return false;
+    }
+    auto* Ecology=ItemID=="Fish" && !IsLoose() && ActorHasTag("ER_LilyPool")
+        ? GetWorld()->GetSubsystem<UERAquaticSubsystem>() : nullptr;
+    const int32 Limit=Ecology ? FMath::Min(RemainingResources,Ecology->FishingLimit(GetActorLocation())) : RemainingResources;
+    if(Limit<=0) return false;
+    const int32 AddedAmount = IsLoose() ? Inventory->AddItem(ItemID,GetResourceName(),RemainingResources,GetMaxStack()) : Inventory->Harvest(
+        ItemID, GetResourceName(), AmountPerGather, Limit, GetMaxStack());
 
+    if(Ecology && AddedAmount>0) Ecology->LandCatch(GetActorLocation(),AddedAmount);
     if (AddedAmount <= 0)
     {
         return false;
@@ -206,6 +252,8 @@ bool AERResourceNode::GatherResource(
         RemainingResources
     );
 
+    const FVector Away=Inventory->GetOwner()?GetActorLocation()-Inventory->GetOwner()->GetActorLocation():FVector::ForwardVector;
+    if (!IsLoose()) ShowDamage(Away);
     if (RemainingResources <= 0)
     {
         DepleteResource();
@@ -223,7 +271,7 @@ void AERResourceNode::DepleteResource()
     bDepleted = true;
     RemainingResources = 0;
 
-    SetActorHiddenInGame(true);
+    SetActorHiddenInGame(!Falling && !ActorHasTag(TEXT("ER_LilyPool")));
     SetActorEnableCollision(false);
 
     if (bCanRespawn)
@@ -232,7 +280,7 @@ void AERResourceNode::DepleteResource()
             RespawnTimer,
             this,
             &AERResourceNode::RespawnResource,
-            FMath::Max(0.1f, RespawnTime),
+            FMath::Max(0.1f, RespawnTime) * ((ResourceType==ERResourceType::Fiber || ResourceType==ERResourceType::Berries) && GetWorld()->GetSubsystem<UERWeatherSubsystem>() ? FMath::Lerp(1.7f,.72f,GetWorld()->GetSubsystem<UERWeatherSubsystem>()->Soil61) : 1.f),
             false
         );
     }
@@ -248,6 +296,7 @@ void AERResourceNode::RespawnResource()
 
     bDepleted = false;
 
+    ResetDamage();
     SetActorHiddenInGame(false);
     SetActorEnableCollision(true);
 
@@ -257,4 +306,64 @@ void AERResourceNode::RespawnResource()
         TEXT("ER Resource: %s respawned"),
         *GetResourceName()
     );
+}
+
+void AERResourceNode::ShowDamage(FVector Away)
+{
+    if (!FullMesh || Pieces.Num()!=20 || GetNetMode()==NM_DedicatedServer) return;
+    const FName Model=FullMesh->GetFName();
+    const bool Fern=Model=="SM_wdvlditia_VarA" && ResourceType==ERResourceType::Fiber;
+    const bool Granite=Model=="pkjsG_tier_0" && NeedsPickaxe();
+    if ((Fern || Granite) && RemainingResources>0)
+    {
+        const int32 Stage=FMath::Clamp(int32(10LL*(MaxResources-RemainingResources)/FMath::Max(1,MaxResources)),1,9);
+        if (auto* Next=Pieces[(Fern?0:9)+Stage-1].Get())
+        {
+            ResourceMesh->SetMobility(EComponentMobility::Movable);
+            ResourceMesh->SetStaticMesh(Next);
+        }
+        return;
+    }
+    if (Model!="SM_BlackAlder_Forest_01" || ResourceType!=ERResourceType::Wood ||
+        RemainingResources>0 || !Pieces[18] || !Pieces[19]) return;
+    const FTransform Base=ResourceMesh->GetComponentTransform();
+    const FVector Pivot=Base.TransformPosition(FVector(0,0,65));
+    const FVector Axis=FVector::CrossProduct(FVector::UpVector,Away.GetSafeNormal2D()).GetSafeNormal(UE_SMALL_NUMBER,FVector::RightVector);
+    ResourceMesh->SetMobility(EComponentMobility::Movable);
+    ResourceMesh->SetStaticMesh(Pieces[19]);
+    Falling=NewObject<UStaticMeshComponent>(this,NAME_None,RF_Transient);
+    Falling->SetStaticMesh(Pieces[18]);
+    Falling->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Falling->SetCanEverAffectNavigation(false);
+    Falling->SetWorldTransform(Base);
+    Falling->RegisterComponent();
+    const double Start=GetWorld()->GetTimeSeconds();
+    GetWorldTimerManager().SetTimer(FallTimer,FTimerDelegate::CreateWeakLambda(this,[this,Base,Pivot,Axis,Start]()
+    {
+        const double Age=GetWorld()->GetTimeSeconds()-Start;
+        if (Age>=15.0 || !IsValid(Falling))
+        {
+            GetWorldTimerManager().ClearTimer(FallTimer);
+            if (IsValid(Falling)) Falling->DestroyComponent();
+            Falling=nullptr;
+            return;
+        }
+        const double T=FMath::Min(1.,Age/2.35);
+        const double Landing=FMath::Max(0.,Age-2.35);
+        const double Bounce=.036*FMath::Abs(FMath::Sin(11.*Landing))*FMath::Exp(-5.*Landing);
+        const FQuat Tilt(Axis,1.572*T*T-Bounce);
+        const double Settle=FMath::SmoothStep(2.19,2.52,Age);
+        const double Fade=FMath::SmoothStep(9.,15.,Age);
+        const FVector Sink=FVector::UpVector*((Pivot.Z-Base.GetLocation().Z)*.64*Settle+
+            (Pieces[18]->GetBounds().BoxExtent.GetMax()*Base.GetScale3D().GetAbsMax()*.55+85.)*Fade);
+        Falling->SetWorldLocationAndRotation(Pivot+Tilt.RotateVector(Base.GetLocation()-Pivot)-Sink,Tilt*Base.GetRotation());
+    }),1.f/60.f,true);
+}
+
+void AERResourceNode::ResetDamage()
+{
+    GetWorldTimerManager().ClearTimer(FallTimer);
+    if (IsValid(Falling)) Falling->DestroyComponent();
+    Falling=nullptr;
+    if (FullMesh && ResourceMesh->GetStaticMesh()!=FullMesh) ResourceMesh->SetStaticMesh(FullMesh);
 }

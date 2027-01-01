@@ -11,6 +11,7 @@ class UERPlayerSave : public USaveGame
 public:
     UPROPERTY() int32 Version = 1;
     UPROPERTY() FString Map;
+    UPROPERTY() TArray<double> AquaticState;
     UPROPERTY() FVector Position = FVector::ZeroVector;
     UPROPERTY() FRotator View = FRotator::ZeroRotator;
     UPROPERTY() TArray<FERInventoryItem> Slots;
@@ -20,11 +21,19 @@ public:
     UPROPERTY() TArray<FGuid> ToolLinks;
     UPROPERTY() TArray<FERInventoryItem> Stored;
     UPROPERTY() TArray<FERPlacedChest> Chests;
+    UPROPERTY() TMap<FName,FTransform> StationPoses;
+    UPROPERTY() TArray<FTransform> Floors58;
+    UPROPERTY() TArray<FVector4> Crops58;
     UPROPERTY() TArray<FERGroundStack> Ground;
     UPROPERTY() TMap<FName,FName> Clothing;
     UPROPERTY() bool bLargePack=false;
     UPROPERTY() bool bBoots = false;
     UPROPERTY() int32 XP = 0;
+    UPROPERTY() FIntVector Training63 = FIntVector::ZeroValue;
+    UPROPERTY() FString Tribe63;
+    UPROPERTY() FVector Camp63 = FVector::ZeroVector;
+    UPROPERTY() bool bCamp63 = false;
+
     UPROPERTY() float Health = 100;
     UPROPERTY() float Hunger = 100;
     UPROPERTY() float Thirst = 100;

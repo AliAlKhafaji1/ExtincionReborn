@@ -12,13 +12,13 @@
 namespace EREquipmentUI
 {
     const FLinearColor Panel(
-        0.025f, 0.035f, 0.045f, 0.96f);
+        0.004f, 0.006f, 0.010f, 0.96f);
 
     const FLinearColor ItemBackground(
-        0.055f, 0.075f, 0.09f, 1.0f);
+        0.007f, 0.009f, 0.012f, 1.0f);
 
     const FLinearColor Accent(
-        1.0f, 0.38f, 0.08f, 1.0f);
+        1.f, 0.54f, 0.075f, 1.0f);
 
     const FLinearColor White(
         0.92f, 0.95f, 0.98f, 1.0f);
@@ -92,7 +92,7 @@ void UEREquipmentWidget::BuildInterface()
     UBorder* Root =
         CreatePanel(
             EREquipmentUI::Panel,
-            16.0f);
+            5.0f);
 
     WidgetTree->RootWidget = Root;
 
@@ -104,8 +104,8 @@ void UEREquipmentWidget::BuildInterface()
 
     EquipmentContainer->AddChildToVerticalBox(
         CreateText(
-            TEXT("EQUIPMENT"),
-            23,
+            TEXT("GEAR"),
+            16,
             EREquipmentUI::White))
         ->SetPadding(
             FMargin(0, 0, 0, 16));
@@ -145,7 +145,7 @@ void UEREquipmentWidget::CreateEquipmentSlot(
     UBorder* EquipmentEntry =
         CreatePanel(
             EREquipmentUI::ItemBackground,
-            12.0f);
+            8.0f);
 
     UVerticalBox* EntryContent =
         WidgetTree->ConstructWidget<UVerticalBox>();
@@ -156,7 +156,7 @@ void UEREquipmentWidget::CreateEquipmentSlot(
     EntryContent->AddChildToVerticalBox(
         CreateText(
             DisplayName,
-            15,
+            12,
             EREquipmentUI::White));
 
     UTextBlock* ItemLabel =
@@ -207,6 +207,7 @@ void UEREquipmentWidget::RefreshEquipment()
                 ? *EquippedItem
                 : TEXT("EMPTY")));
 
+        ItemLabel->SetAutoWrapText(true);
         ItemLabel->SetColorAndOpacity(
             FSlateColor(
                 bHasItem

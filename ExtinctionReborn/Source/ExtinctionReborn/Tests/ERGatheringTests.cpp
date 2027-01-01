@@ -22,7 +22,7 @@ bool FERGatheringTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Mismatch"),Gather(TEXT("Stone")),5);
     TestEqual(TEXT("No wear"),Bag->GetHotbarItem(0).Durability,100);
     TestEqual(TEXT("Node cap"),Gather(TEXT("Wood"),7),7);
-    TestEqual(TEXT("Wear"),Bag->GetHotbarItem(0).Durability,95);
+    TestEqual(TEXT("Wear"),Bag->GetHotbarItem(0).Durability,96);
     Bag->RepairSelectedTool();
     TestEqual(TEXT("Missing fiber leaves stone"),Bag->GetItemCount(TEXT("Stone")),5);
     Bag->AddItem(TEXT("Fiber"),TEXT("Fiber"),1);
@@ -30,10 +30,10 @@ bool FERGatheringTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Repair"),Bag->GetHotbarItem(0).Durability,100);
     TestEqual(TEXT("Cost"),Bag->GetItemCount(TEXT("Stone")),3);
     TestEqual(TEXT("Fiber cost"),Bag->GetItemCount(TEXT("Fiber")),0);
-    for (int32 I=0; I<20; ++I)
+    for (int32 I=0; I<25; ++I)
         TestEqual(TEXT("Boost"),Gather(TEXT("Wood")),10);
     TestEqual(TEXT("Broken fallback"),Gather(TEXT("Wood")),5);
-    TestEqual(TEXT("No negative durability"),Bag->GetHotbarItem(0).Durability,0);
+    TestTrue(TEXT("No broken axe retained"),Bag->GetHotbarItemID(0).IsNone() && Bag->GetItemCount("StoneAxe")==0);
 
     Bag->ClearInventory();
     Bag->InventorySlots.SetNum(2);
@@ -46,6 +46,28 @@ bool FERGatheringTest::RunTest(const FString& Parameters)
     Bag->AddItem(TEXT("Metal"),TEXT("Metal"),88);
     TestEqual(TEXT("Partial room"),Gather(TEXT("Metal")),2);
     TestEqual(TEXT("Exactly full"),Bag->GetItemCount(TEXT("Metal")),100);
+
+    // Portable repair station remains compatible with the original inventory rules.
+    {
+        auto* RepairBag=NewObject<UERInventoryComponent>();
+        RepairBag->InventorySlots.SetNum(8);
+        RepairBag->HotbarSlots.Init(NAME_None,10);
+        RepairBag->AddItem(TEXT("StoneAxe"),TEXT("Stone Axe"),1,1);
+        RepairBag->AssignHotbarItem(0,TEXT("StoneAxe"));
+        RepairBag->SelectHotbarSlot(0);
+        TestTrue(TEXT("Repair test wear"),RepairBag->WearTool(TEXT("StoneAxe"),10));
+        RepairBag->AddItem(TEXT("Stone"),TEXT("Stone"),1);
+        RepairBag->AddItem(TEXT("Fiber"),TEXT("Fiber"),1);
+        RepairBag->RepairSelectedTool();
+        TestEqual(TEXT("No station: wear unchanged"),RepairBag->GetHotbarItem(0).Durability,90);
+        TestEqual(TEXT("No station: stone unchanged"),RepairBag->GetItemCount(TEXT("Stone")),1);
+        TestEqual(TEXT("No station: fiber unchanged"),RepairBag->GetItemCount(TEXT("Fiber")),1);
+        RepairBag->AddItem(TEXT("RepairStation"),TEXT("Repair Station"),1,1);
+        TestEqual(TEXT("Portable station repair"),RepairBag->RepairSelectedTool(),FString(TEXT("TOOL REPAIRED")));
+        TestEqual(TEXT("Station restores tool"),RepairBag->GetHotbarItem(0).Durability,100);
+        TestEqual(TEXT("Station consumes one stone"),RepairBag->GetItemCount(TEXT("Stone")),0);
+        TestEqual(TEXT("Station consumes one fiber"),RepairBag->GetItemCount(TEXT("Fiber")),0);
+    }
 
     auto* Crafting = NewObject<UERCraftingComponent>();
     Bag->ClearInventory();
@@ -95,7 +117,7 @@ bool FEREquipmentTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Remove pack"),Bag->ToggleGear(TEXT("WovenPack")));
     TestEqual(TEXT("Base capacity"),Bag->InventorySlots.Num(),3);
     TestEqual(TEXT("Returned once"),Bag->GetItemCount(TEXT("WovenPack")),1);
-    TestEqual(TEXT("Tool wear retained"),Bag->GetHotbarItem(0).Durability,95);
+    TestEqual(TEXT("Tool wear retained"),Bag->GetHotbarItem(0).Durability,96);
     TestEqual(TEXT("Wood retained"),Bag->GetItemCount(TEXT("Wood")),10);
     TestFalse(TEXT("Boots need room"),Bag->ToggleGear(TEXT("TrailBoots")));
     Bag->RemoveItem(TEXT("Wood"),10);

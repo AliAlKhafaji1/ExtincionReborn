@@ -28,9 +28,32 @@ struct FERInventoryItem
     UPROPERTY()
     FGuid Instance;
 
+    UPROPERTY() int32 MaxDurability = 0;
+    UPROPERTY() int32 Quality = 100;
+    UPROPERTY() int32 Rarity = 0;
+    UPROPERTY() int32 Level = 1;
+    UPROPERTY() int32 UpgradeLevel = 0;
+    UPROPERTY() int32 RepairCount = 0;
+    UPROPERTY() int32 TradeValue = 0;
+    UPROPERTY() float Spoilage = 0.f;
+    UPROPERTY() float ShelfLifeSeconds = 0.f;
+    UPROPERTY() float ColdResistance = 0.f;
+    UPROPERTY() float WaterResistance = 0.f;
+    UPROPERTY() FString CustomName;
+
     static bool IsTool(FName Id);
     bool IsGatheringTool() const { return IsTool(ItemID); }
     static int32 Grams(FName Id);
+    int32 WearPercent64() const
+    {
+        if (!IsGatheringTool() || IsEmpty()) return -1;
+        return FMath::Clamp(FMath::CeilToInt(100.f*Durability/(MaxDurability>0?MaxDurability:100)),0,100);
+    }
+    static FLinearColor WearTint64(float Remaining)
+    {
+        return Remaining<=.2f ? FLinearColor(1.f,.045f,.012f) :
+            Remaining<=.5f ? FLinearColor(1.f,.61f,.01f) : FLinearColor(.29f,.92f,.025f);
+    }
 
     bool IsEmpty() const
     {
@@ -178,7 +201,9 @@ public:
     TArray<int32> FindItems(const FString& Search, FName Category) const;
     TMap<FName,TWeakObjectPtr<AActor>> Deployed;
     bool StationAvailable(FName Id) const;
+    bool StageStations(const TMap<FName,FTransform>& Poses,TMap<FName,TWeakObjectPtr<AActor>>& Pending);
     void PackStations();
+    float CampfireWarmth() const;
     bool StationLocked(FName Id) const { return Deployed.FindRef(Id).IsValid(); }
     static FName CategoryOf(FName Id);
     UPROPERTY() bool bLargePack = false;
@@ -187,7 +212,10 @@ public:
     int32 ColdProtection() const;
     int32 RainProtection() const;
     bool WearTool(FName Expected, int32 Loss);
+    static bool MatchesResource(FName Tool,FName Resource);
     int32 Harvest(FName Resource, const FString& Name, int32 BaseAmount, int32 Available, int32 StackLimit);
+    static FName RepairMaterial(FName Tool);
+    int32 RepairCost() const;
     FString RepairSelectedTool();
 
     bool ToggleGear(FName Gear);

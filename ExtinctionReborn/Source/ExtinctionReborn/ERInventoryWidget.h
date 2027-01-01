@@ -13,6 +13,7 @@ class UEREquipmentWidget;
 class UERItemDetailsWidget;
 class UERCharacterPreviewWidget;
 
+class UButton;
 class UVerticalBox;
 class UHorizontalBox;
 class UTextBlock;
@@ -110,6 +111,42 @@ private:
     int32 SelectedSlotIndex = INDEX_NONE;
 
     void BuildInterface();
+    UPROPERTY() TObjectPtr<UTextBlock> Clock64;
+    UPROPERTY() TObjectPtr<UTextBlock> Weather64;
+    UPROPERTY() TObjectPtr<UTextBlock> Level64;
+    UPROPERTY() TArray<TObjectPtr<class UProgressBar>> Bars64;
+    UPROPERTY() TArray<TObjectPtr<UTextBlock>> Values64;
+    UPROPERTY() TObjectPtr<UVerticalBox> Status64;
+    UPROPERTY() TObjectPtr<class UScrollBox> Details64;
+    UFUNCTION() void Back64();
+    void Refresh64();
+    UPROPERTY() TArray<TObjectPtr<UButton>> Tabs63;
+    UPROPERTY() TObjectPtr<UHorizontalBox> Content63;
+    UPROPERTY() TObjectPtr<class UEditableTextBox> Name63;
+    UPROPERTY() TObjectPtr<UTextBlock> Footer63;
+    UPROPERTY() TObjectPtr<UTextBlock> Live63;
+    UPROPERTY() TObjectPtr<class UCanvasPanelSlot> Marker63;
+    UPROPERTY() TObjectPtr<class UImage> Heading65;
+    UPROPERTY() TObjectPtr<class UTexture2D> Compass65;
+    void UpdateHeading65();
+    UPROPERTY() TObjectPtr<class UTexture2D> Atlas63;
+    void Open63(int32 Index);
+    void Train63(int32 Index);
+    void Update63();
+    int32 Page63=0;
+    float Timer63=0;
+    UFUNCTION() void ShowCharacter();
+    UFUNCTION() void ShowSkills();
+    UFUNCTION() void ShowMap();
+    UFUNCTION() void ShowTribe();
+    UFUNCTION() void RunTraining();
+    UFUNCTION() void FoodTraining();
+    UFUNCTION() void WaterTraining();
+    UFUNCTION() void SaveTribe();
+    UFUNCTION() void MarkCamp();
+    UFUNCTION() void LeaveTribe();
+    UFUNCTION() void ResetTraining();
+
 
     void UpdateSelectedItem();
 

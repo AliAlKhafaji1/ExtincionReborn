@@ -12,6 +12,12 @@ class EXTINCTIONREBORN_API AERGameMode : public AGameModeBase
 public:
 
     AERGameMode();
+    UPROPERTY() TObjectPtr<class UStaticMesh> CreekBank;
+    UPROPERTY() TObjectPtr<class UStaticMesh> CreekFlow;
+    UPROPERTY() TObjectPtr<class UStaticMesh> FallenWood;
+    float NightBlend=0.f;
+    FTimerHandle SkyTimer;
+    void BeginDayCycle();
 #if !UE_BUILD_SHIPPING
     void StartWildlifePreview();
 private:
@@ -23,5 +29,15 @@ private:
 
 protected:
 
+    struct FDriftIsland
+    {
+        TWeakObjectPtr<AActor> Actor;
+        FVector Origin;
+        int32 Index;
+    };
+    TArray<FDriftIsland> Islands;
+    double DriftTime = 0;
+    virtual void Tick(float DeltaSeconds) override;
     virtual void BeginPlay() override;
 };
+

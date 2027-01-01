@@ -69,6 +69,14 @@ private:
     int32 OrderIndex=0;
     UFUNCTION() void SearchChanged(const FText& Value);
     UFUNCTION() void CycleFilter();
+    UPROPERTY() TArray<TObjectPtr<class UButton>> Filters64;
+    UFUNCTION() void AllItems();
+    UFUNCTION() void ToolsItems();
+    UFUNCTION() void GearItems();
+    UFUNCTION() void FoodItems();
+    UFUNCTION() void StationItems();
+    UFUNCTION() void MaterialItems();
+
     UFUNCTION() void CycleSort();
     UFUNCTION() void Unequip();
     UFUNCTION() void Withdraw();

@@ -1,5 +1,6 @@
 
 #include "ERBackpackWidget.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
@@ -25,7 +26,7 @@
 namespace ERBackpackUI
 {
     const FLinearColor Panel(
-        0.025f, 0.035f, 0.045f, 0.96f);
+        0.004f, 0.006f, 0.010f, 0.96f);
 
     const FLinearColor White(
         0.92f, 0.95f, 0.98f, 1.0f);
@@ -143,6 +144,8 @@ void UERBackpackWidget::BuildInterface()
             ERBackpackUI::Panel,
             16.0f);
 
+    Root->SetBrushColor(FLinearColor::White);
+    Root->SetBrush(FSlateRoundedBoxBrush(ERBackpackUI::Panel,8.f,FLinearColor(.47f,.29f,.08f),1.f));
     WidgetTree->RootWidget = Root;
 
     UVerticalBox* BackpackContent =
@@ -184,7 +187,7 @@ void UERBackpackWidget::BuildInterface()
     auto MakeControl=[&](UTextBlock* Label){
         auto* Button=WidgetTree->ConstructWidget<UButton>();
         Button->SetContent(Label);
-        Button->SetBackgroundColor(FLinearColor(.075f,.13f,.18f,1.f));
+        Button->SetBackgroundColor(FLinearColor(.025f,.026f,.027f,1.f));
         auto* ControlSlot=Row->AddChildToHorizontalBox(Button);
         ControlSlot->SetPadding(FMargin(0,0,3,0));
         ControlSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -192,7 +195,6 @@ void UERBackpackWidget::BuildInterface()
     };
     FilterLabel=CreateText(TEXT("All"),13,ERBackpackUI::White);
     SortLabel=CreateText(TEXT("Sort"),13,ERBackpackUI::White);
-    MakeControl(FilterLabel)->OnClicked.AddDynamic(this,&UERBackpackWidget::CycleFilter);
     MakeControl(SortLabel)->OnClicked.AddDynamic(this,&UERBackpackWidget::CycleSort);
     MakeControl(CreateText(TEXT("Unequip"),13,ERBackpackUI::White))->OnClicked.AddDynamic(this,&UERBackpackWidget::Unequip);
     MakeControl(CreateText(TEXT("Withdraw"),13,ERBackpackUI::White))->OnClicked.AddDynamic(this,&UERBackpackWidget::Withdraw);
@@ -200,6 +202,21 @@ void UERBackpackWidget::BuildInterface()
     // Scrollable inventory
 
     MakeControl(CreateText(TEXT("Next"),13,ERBackpackUI::White))->OnClicked.AddDynamic(this,&UERBackpackWidget::NextStored);
+    Row=WidgetTree->ConstructWidget<UHorizontalBox>();
+    BackpackContent->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,6,0,6));
+    Filters64.Reset();
+    Filters64.Add(MakeControl(CreateText(TEXT("All"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::AllItems);
+    Filters64.Add(MakeControl(CreateText(TEXT("Tools"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::ToolsItems);
+    Filters64.Add(MakeControl(CreateText(TEXT("Gear"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::GearItems);
+    Filters64.Add(MakeControl(CreateText(TEXT("Food"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::FoodItems);
+    Filters64.Add(MakeControl(CreateText(TEXT("Stations"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::StationItems);
+    Filters64.Add(MakeControl(CreateText(TEXT("Materials"),11,ERBackpackUI::White)));
+    Filters64.Last()->OnClicked.AddDynamic(this,&UERBackpackWidget::MaterialItems);
     StorageLabel=CreateText(TEXT(""),15,ERBackpackUI::White);
     BackpackContent->AddChildToVerticalBox(StorageLabel);
     UScrollBox* InventoryScroll =
@@ -221,10 +238,10 @@ void UERBackpackWidget::BuildInterface()
         FMargin(3));
 
     InventoryGrid->SetMinDesiredSlotWidth(
-        100.0f);
+        72.0f);
 
     InventoryGrid->SetMinDesiredSlotHeight(
-        106.0f);
+        72.0f);
 
     InventoryScroll->AddChild(InventoryGrid);
 
@@ -253,6 +270,8 @@ void UERBackpackWidget::RefreshBackpack()
     const bool Filtering=InventoryComponent && (!Search.IsEmpty() || FilterIndex!=0);
     TArray<int32> Visible;
     if (Filtering) Visible=InventoryComponent->FindItems(Search,Categories[FilterIndex]);
+    for(int32 I=0;I<Filters64.Num();++I)
+        Filters64[I]->SetBackgroundColor(I==FilterIndex?FLinearColor(.6f,.24f,.025f):FLinearColor(.025f,.026f,.027f));
     if (FilterLabel) FilterLabel->SetText(FText::FromString(FilterIndex==0?FString(TEXT("All")):Categories[FilterIndex].ToString()));
 
     if (SelectedSlotIndex >= SlotCount)
@@ -290,7 +309,7 @@ void UERBackpackWidget::RefreshBackpack()
             CurrentItem.ItemName,
             CurrentItem.Quantity,
             GetItemIcon(CurrentItem.ItemID),
-            false);
+            false,CurrentItem.WearPercent64());
 
         ItemWidget->SetSelected(
             Index == SelectedSlotIndex);
@@ -426,3 +445,15 @@ void UERBackpackWidget::Withdraw()
         StorageLabel->SetText(FText::FromString(Message));
     }
 }
+
+void UERBackpackWidget::AllItems(){ FilterIndex=0;RefreshBackpack(); }
+
+void UERBackpackWidget::ToolsItems(){ FilterIndex=1;RefreshBackpack(); }
+
+void UERBackpackWidget::GearItems(){ FilterIndex=2;RefreshBackpack(); }
+
+void UERBackpackWidget::FoodItems(){ FilterIndex=3;RefreshBackpack(); }
+
+void UERBackpackWidget::StationItems(){ FilterIndex=4;RefreshBackpack(); }
+
+void UERBackpackWidget::MaterialItems(){ FilterIndex=5;RefreshBackpack(); }

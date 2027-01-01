@@ -1,10 +1,21 @@
-
 #include "ERSurvivalComponent.h"
+#include "ERCharacter.h"
+
+
+#include "ERWeatherSubsystem.h"
 #include "ERInventoryComponent.h"
 #include "GameFramework/Actor.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
+
+float UERInventoryComponent::CampfireWarmth() const
+{
+    const auto* Pit=Deployed.FindRef(TEXT("Campfire")).Get();
+    if (!Pit || !GetOwner()) return 0.f;
+    const double Distance=FVector::Dist(Pit->GetActorLocation(),GetOwner()->GetActorLocation());
+    return 16.f*FMath::Clamp((500.f-float(Distance))/350.f,0.f,1.f);
+}
 
 namespace ERWeather
 {
@@ -66,8 +77,13 @@ void UERSurvivalComponent::TickComponent(
         return;
     }
 
-    const float TargetC=ERWeather::Outside.GetValueOnGameThread();
-    const float TargetRain=ERWeather::Rain.GetValueOnGameThread();
+    float TargetC=ERWeather::Outside.GetValueOnGameThread();
+    float TargetRain=ERWeather::Rain.GetValueOnGameThread();
+    if (const auto* Climate=GetWorld()->GetSubsystem<UERWeatherSubsystem>(); Climate && Climate->Ready)
+    {
+        if (!(ERWeather::Outside->GetFlags() & ECVF_SetByMask)) TargetC=Climate->Temperature;
+        if (!(ERWeather::Rain->GetFlags() & ECVF_SetByMask)) TargetRain=Climate->Wet;
+    }
     ApplyWeather(FMath::FInterpConstantTo(AmbientCelsius,TargetC,DeltaTime,2.f),
         FMath::FInterpConstantTo(RainIntensity,TargetRain,DeltaTime,.2f));
     if (const APawn* Pawn=Cast<APawn>(GetOwner()))
@@ -81,7 +97,7 @@ void UERSurvivalComponent::TickComponent(
     if (AmbientCelsius<8.f || RainIntensity>0.f)
     {
         const auto* Bag=GetOwner()->FindComponentByClass<UERInventoryComponent>();
-        const float Loss=Exposure(AmbientCelsius,RainIntensity,Bag?Bag->ColdProtection():0,Bag?Bag->RainProtection():0);
+        const float Loss=Exposure(AmbientCelsius+(Bag?Bag->CampfireWarmth():0.f),RainIntensity,Bag?Bag->ColdProtection():0,Bag?Bag->RainProtection():0);
         if (Loss>0) TakeSurvivalDamage(Loss*DeltaTime);
     }
     UpdateSurvival(DeltaTime);
@@ -90,16 +106,22 @@ void UERSurvivalComponent::TickComponent(
 
 // SURVIVAL SYSTEM
 
+static int32 ERTraining63(AActor* Owner,int32 Index)
+{
+    const auto* Player=Cast<AERCharacter>(Owner);
+    return Player?Player->Training63[Index]:0;
+}
+
 void UERSurvivalComponent::UpdateSurvival(float DeltaTime)
 {
     Hunger = FMath::Clamp(
-        Hunger - HungerDrain * DeltaTime,
+        Hunger - HungerDrain * DeltaTime * (1.f - .03f * ERTraining63(GetOwner(),1)),
         0.0f,
         100.0f
     );
 
     Thirst = FMath::Clamp(
-        Thirst - ThirstDrain * DeltaTime,
+        Thirst - ThirstDrain * DeltaTime * (1.f - .03f * ERTraining63(GetOwner(),2)),
         0.0f,
         100.0f
     );
@@ -127,7 +149,7 @@ void UERSurvivalComponent::UpdateStamina(float DeltaTime)
     else
     {
         Stamina = FMath::Clamp(
-            Stamina + StaminaRecovery * DeltaTime,
+            Stamina + StaminaRecovery * DeltaTime * (1.f + .03f * ERTraining63(GetOwner(),0)),
             0.0f,
             100.0f
         );

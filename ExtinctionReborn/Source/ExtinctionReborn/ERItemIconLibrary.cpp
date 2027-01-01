@@ -33,7 +33,8 @@ UERItemIconLibrary::GetCraftedItemIDs()
         FName(TEXT("BuildingHammer")),
         FName(TEXT("Flashlight")),
         FName(TEXT("MetalAxe")),
-        FName(TEXT("TrailBoots"))
+        FName(TEXT("TrailBoots")), FName(TEXT("MetalPickaxe")), FName(TEXT("FishingRod")),
+        FName(TEXT("RepairStation")), FName(TEXT("CookStation")), FName(TEXT("Workbench"))
     };
 }
 
@@ -97,6 +98,8 @@ FString UERItemIconLibrary::GetItemIconPath(
         }
     }
 
+    if (ItemID!="Rope" && ItemID!="WoodenPlank" && ItemID!="Metal" && ItemID!="Berries" && ItemID!="Water")
+        return FString::Printf(TEXT("/Game/ExtinctionReborn/UI/Product14Clear/T_%s.T_%s"),*ItemName,*ItemName);
     const FString AssetName =
         TEXT("T_Icon_") + ItemName;
 

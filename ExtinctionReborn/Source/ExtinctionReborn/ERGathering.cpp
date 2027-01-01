@@ -6,41 +6,63 @@ int32 UERInventoryComponent::SelectedToolSlot() const
     return Index!=INDEX_NONE && InventorySlots[Index].IsGatheringTool() ? Index : INDEX_NONE;
 }
 
+bool UERInventoryComponent::MatchesResource(FName Tool,FName Resource)
+{
+    static const TSet<FName> Ores={TEXT("Stone"),TEXT("Metal"),TEXT("Iron"),TEXT("Copper"),TEXT("Gold"),
+        TEXT("Silver"),TEXT("Crystal"),TEXT("RareMineral"),TEXT("Diamond"),TEXT("Coal")};
+    return ((Tool==TEXT("StoneAxe") || Tool==TEXT("MetalAxe")) && Resource==TEXT("Wood")) ||
+        ((Tool==TEXT("StonePickaxe") || Tool==TEXT("MetalPickaxe")) && Ores.Contains(Resource)) ||
+        (Tool==TEXT("Shovel") && (Resource==TEXT("Clay") || Resource==TEXT("Sand"))) ||
+        ((Tool=="FishingRod" || Tool=="FishingNet") && Resource=="Fish") || (Tool=="FishingMagnet" && Resource=="Salvage");
+}
+
 int32 UERInventoryComponent::Harvest(FName Resource, const FString& Name, int32 BaseAmount,
     int32 Available, int32 StackLimit)
 {
     if (BaseAmount <= 0 || Available <= 0) return 0;
     const int32 Slot = SelectedToolSlot();
     const FName Tool = Slot == INDEX_NONE ? NAME_None : InventorySlots[Slot].ItemID;
-    static const TSet<FName> Ores={TEXT("Stone"),TEXT("Metal"),TEXT("Iron"),TEXT("Copper"),TEXT("Gold"),
-        TEXT("Silver"),TEXT("Crystal"),TEXT("RareMineral"),TEXT("Coal")};
     const bool Metal=Tool==TEXT("MetalAxe") || Tool==TEXT("MetalPickaxe");
-    const bool Match=((Tool==TEXT("StoneAxe") || Tool==TEXT("MetalAxe")) && Resource==TEXT("Wood")) ||
-        ((Tool==TEXT("StonePickaxe") || Tool==TEXT("MetalPickaxe")) && Ores.Contains(Resource)) ||
-        (Tool==TEXT("Shovel") && (Resource==TEXT("Clay") || Resource==TEXT("Sand"))) ||
-        (Tool==TEXT("FishingRod") && Resource==TEXT("Fish"));
+    const bool Match=MatchesResource(Tool,Resource);
     const bool Boost=Match && InventorySlots[Slot].Durability>0;
-    if (Resource==TEXT("Fish") && !Boost) return 0;
+    if ((Resource=="Fish" || Resource=="Salvage") && !Boost) return 0;
+    if (Resource=="Salvage")
+    {
+        const int32 Count=AddItem("Iron",TEXT("Iron"),1,50);
+        if(Count>0) WearTool(Tool,6);
+        return Count;
+    }
     const int32 Requested = FMath::Min<int64>(Available,int64(BaseAmount)*(Boost ? (Metal ? 3 : 2) : 1));
     const int32 Added=AddItem(Resource, Name, Requested, StackLimit);
-    if (Boost && Added>0) WearTool(Tool,Metal ? 2 : 5);
+    if (Boost && Added>0) WearTool(Tool,Metal ? 2 : Tool=="StoneAxe"?4:5);
     return Added;
+}
+
+FName UERInventoryComponent::RepairMaterial(FName Tool)
+{
+    if(Tool=="FishingNet") return "Rope";
+    return (Tool=="StoneAxe" || Tool=="StonePickaxe") ? FName("Stone") : FName("Metal");
+}
+
+int32 UERInventoryComponent::RepairCost() const
+{
+    return StationAvailable(TEXT("RepairStation")) ? 1 : 2;
 }
 
 FString UERInventoryComponent::RepairSelectedTool()
 {
     const int32 Slot = SelectedToolSlot();
     if (Slot == INDEX_NONE) return TEXT("SELECT A TOOL FIRST");
-    if (InventorySlots[Slot].Durability >= 100) return TEXT("TOOL ALREADY AT 100%");
+    if (InventorySlots[Slot].Durability >= 100) return TEXT("TOOL ALREADY IN PERFECT CONDITION");
     const FName Id=InventorySlots[Slot].ItemID;
-    const bool Stone=Id==TEXT("StoneAxe") || Id==TEXT("StonePickaxe");
-    const FName Supply=Stone ? FName(TEXT("Stone")) : FName(TEXT("Metal"));
-    const int32 Cost=HasItem(TEXT("RepairStation")) ? 1 : 2;
+    const FName Supply=RepairMaterial(Id);
+    const int32 Cost=RepairCost();
     if (!HasItem(Supply,Cost) || !HasItem(TEXT("Fiber"),1))
         return FString::Printf(TEXT("REPAIR NEEDS %d %s AND 1 FIBER"),Cost,*Supply.ToString());
     RemoveItem(Supply,Cost);
     RemoveItem(TEXT("Fiber"),1);
     InventorySlots[Slot].Durability = 100;
+    RefreshHotbar();
     return TEXT("TOOL REPAIRED");
 }
 
