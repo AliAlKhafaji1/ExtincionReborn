@@ -1,4 +1,5 @@
 #include "ERGameMode.h"
+#include "Gameplay/SaveSystem/SWSession.h"
 #include "ERLavaBomb.h"
 #include "ERAquatic.h"
 #include "ERCharacter.h"
@@ -49,6 +50,10 @@ AERGameMode::AERGameMode()
 void AERGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    if(auto* Session=Cast<USWSession>(GetGameInstance());Session && GetNetMode()==NM_Standalone && !FParse::Param(FCommandLine::Get(),TEXT("ERCheckSave")) && (GetWorld()->GetMapName().EndsWith(TEXT("ER_MainMenu"))||GetWorld()->GetMapName().EndsWith(TEXT("ER_MainWorld")))){
+        GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,Session](){Session->Start(GetWorld());}));
+        if(!Session->Active || GetWorld()->GetMapName().EndsWith(TEXT("ER_MainMenu")))return;
+    }
     if (GetNetMode() == NM_Standalone)
     {
         for (TActorIterator<AActor> It(GetWorld()); It; ++It)
@@ -369,7 +374,8 @@ void AERGameMode::BeginDayCycle()
     GetWorldTimerManager().SetTimer(SkyTimer,FTimerDelegate::CreateWeakLambda(this,[this,Sun,Sky,Original,Lux,Ambient,Period,Moon]()
     {
         if (!Sun.IsValid()) return;
-        const double Phase=GetWorld()->GetTimeSeconds()/Period*2.*PI+.29;
+        auto* Session=Cast<USWSession>(GetGameInstance());
+        const double Phase=Session && Session->Active && !Session->Cycle ? 1.2 : (GetWorld()->GetTimeSeconds()+(Session?Session->Played:0.))/Period*2.*PI+.29;
         const float Height=FMath::Sin(Phase);
         const float Day=FMath::SmoothStep(-.055f,.29f,Height);
         NightBlend=1.f-FMath::SmoothStep(-.18f,.18f,Height);

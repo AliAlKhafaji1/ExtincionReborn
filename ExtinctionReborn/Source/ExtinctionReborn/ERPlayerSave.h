@@ -11,6 +11,16 @@ class UERPlayerSave : public USaveGame
 public:
     UPROPERTY() int32 Version = 1;
     UPROPERTY() FString Map;
+    UPROPERTY() FString WorldTitle;
+    UPROPERTY() int64 CreatedAt=0;
+    UPROPERTY() int64 SavedAt=0;
+    UPROPERTY() double Played=0;
+    UPROPERTY() int32 Minutes=5;
+    UPROPERTY() bool Cycle=true;
+    UPROPERTY() bool Climate=true;
+    UPROPERTY() float ForecastTimer=0;
+    UPROPERTY() float ForecastRoll=0;
+    UPROPERTY() TMap<FString,FVector2D> Harvested;
     UPROPERTY() TArray<double> AquaticState;
     UPROPERTY() FVector Position = FVector::ZeroVector;
     UPROPERTY() FRotator View = FRotator::ZeroRotator;

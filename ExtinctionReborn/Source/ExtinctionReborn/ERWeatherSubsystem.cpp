@@ -1,4 +1,5 @@
 #include "ERWeatherSubsystem.h"
+#include "Gameplay/SaveSystem/SWSession.h"
 #include "ERResourceNode.h"
 #include "ERSurvivalComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -57,7 +58,8 @@ void UERWeatherSubsystem::Tick(float Dt)
         Ready=true;
         UE_LOG(LogTemp,Display,TEXT("WX38 FX %d"),FX!=nullptr);
     }
-    const int32 Forced=WeatherMode.GetValueOnGameThread();
+    auto* Session=Cast<USWSession>(W->GetGameInstance());
+    const int32 Forced=Session && Session->Active && !Session->Climate ? 0 : WeatherMode.GetValueOnGameThread();
     if((Timer-=Dt)<=0) { Timer=FMath::FRandRange(90.f,230.f); Roll=FMath::FRand(); }
     FVector Eye;
     FRotator View;

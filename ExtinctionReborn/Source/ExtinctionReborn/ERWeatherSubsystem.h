@@ -31,6 +31,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<class APostProcessVolume> Volume;
     UPROPERTY(Transient) TObjectPtr<class UAudioComponent> Thunder;
     float Levels[6]={};
+    friend class USWSession;
     float Timer=0, Roll=0, Bolt=0, Delay=-1, SoundTime=0, Surge=0, Retry=0, Cover=0, Flash=0;
     bool Sheltered=false;
 };

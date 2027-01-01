@@ -1,4 +1,6 @@
 #include "ERPlayerSave.h"
+#include "UnrealClient.h"
+#include "Gameplay/SaveSystem/SWSession.h"
 #include "ERAquatic.h"
 #include "ERCraftingComponent.h"
 #include "ERCharacter.h"
@@ -120,7 +122,9 @@ bool AERCharacter::TransferPlayer(bool bSaving)
 #endif
     const FString Backup = Slot + TEXT("_Previous");
     const int32 Base = Bag->InventorySlots.Num() - Bag->PackSlots();
-    auto* Previous = UERPlayerSave::Read(Slot, MapName, Base);
+    auto* Session=Cast<USWSession>(GetGameInstance());
+    const bool Managed=Session && Session->Active && !Session->Key.IsEmpty();
+    auto* Previous = Managed ? USWSession::Read(Session->Key) : UERPlayerSave::Read(Slot, MapName, Base);
     if (bSaving)
     {
         if (!Stats->IsAlive() || !GetCharacterMovement()->IsMovingOnGround())
@@ -152,13 +156,21 @@ bool AERCharacter::TransferPlayer(bool bSaving)
         Save->Hunger = Stats->Hunger;
         Save->Thirst = Stats->Thirst;
         Save->Stamina = Stats->Stamina;
+        if(Managed){
+            if(Session->Restore)return false;
+            Session->Capture(Save);
+            bool Ok=USWSession::Write(Session->Key,Save);
+            if(Ok && !FParse::Param(FCommandLine::Get(),TEXT("NullRHI")))
+                FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(USWSession::Path(Session->Key)+TEXT(".png")),false,false);
+            return Notify(Ok?TEXT("World saved"):TEXT("Save failed"),Ok);
+        }
         if (!Save->ValidFor(MapName, Base) ||
             (Previous && !UGameplayStatics::SaveGameToSlot(Previous, Backup, 0)) ||
             !UGameplayStatics::SaveGameToSlot(Save, Slot, 0))
             return Notify(TEXT("Player save failed"), false);
         return Notify(TEXT("Player saved"), true);
     }
-    auto* Save = Previous ? Previous : UERPlayerSave::Read(Backup, MapName, Base);
+    auto* Save = Previous || Managed ? Previous : UERPlayerSave::Read(Backup, MapName, Base);
     if (!Save) return Notify(TEXT("No valid player save"), false);
     TArray<FERPlacedChest> Pending=Save->Chests;
     if (!Bag->StageChests(Pending)) return Notify(TEXT("Chest restore failed"),false);
@@ -170,7 +182,11 @@ bool AERCharacter::TransferPlayer(bool bSaving)
     }
     for (auto& Old:Bag->Deployed) if (Old.Value.IsValid()) Old.Value->SetActorEnableCollision(false);
     for (auto& Old:Bag->Chests) if (Old.Actor.IsValid()) Old.Actor->SetActorEnableCollision(false);
-    if (!TeleportTo(Save->Position, FRotator(0, Save->View.Yaw, 0)))
+    const FRotator Facing(0,Save->View.Yaw,0);
+    const bool AlreadyHere=Managed && GetActorLocation().Equals(Save->Position,2.);
+    if(AlreadyHere)SetActorRotation(Facing);
+    if (!AlreadyHere && !TeleportTo(Save->Position,Facing)
+        && !(Managed && TeleportTo(Save->Position+FVector(0,0,15),Facing)))
     {
         for (auto& Temp:Pending) if (Temp.Actor.IsValid()) Temp.Actor->Destroy();
         for (auto& Old:Bag->Chests) if (Old.Actor.IsValid()) Old.Actor->SetActorEnableCollision(true);
@@ -216,6 +232,7 @@ bool AERCharacter::TransferPlayer(bool bSaving)
     Camp63=Save->Camp63;
     bCamp63=Save->bCamp63 && !Camp63.ContainsNaN() && !Tribe63.IsEmpty();
     if(auto* Ecology=GetWorld()->GetSubsystem<UERAquaticSubsystem>()) Ecology->Restore(Save->AquaticState);
+    if(Managed)Session->Apply(Save);
     Stats->Health = Save->Health;
     Stats->Hunger = Save->Hunger;
     Stats->Thirst = Save->Thirst;

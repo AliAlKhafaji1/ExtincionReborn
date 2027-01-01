@@ -109,6 +109,7 @@ private:
     FTimerHandle FallTimer;
     void ShowDamage(FVector Away);
     void ResetDamage();
+    friend class USWSession;
     FTimerHandle RespawnTimer;
 
     void DepleteResource();

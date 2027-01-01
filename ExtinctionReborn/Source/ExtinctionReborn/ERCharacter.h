@@ -83,6 +83,7 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "ER|Camera")
     float MouseSensitivity = 1.0f;
+    friend class USWSession;
 
     UPROPERTY(EditAnywhere, Category = "ER|Interaction")
     float InteractionDistance = 350.0f;
