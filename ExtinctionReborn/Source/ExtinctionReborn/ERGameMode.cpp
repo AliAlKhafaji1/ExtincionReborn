@@ -68,7 +68,7 @@ void AERGameMode::BeginPlay()
 #endif
 
     UE_LOG(LogTemp, Log,
-        TEXT("Extinction Reborn - GameMode Started"));
+        TEXT("SurvivalWorld - GameMode Started"));
 
     if (GEngine)
     {
@@ -76,7 +76,7 @@ void AERGameMode::BeginPlay()
             -1,
             5.0f,
             FColor::Green,
-            TEXT("EXTINCTION REBORN - WORLD LOADED")
+            TEXT("SurvivalWorld - WORLD LOADED")
         );
     }
 }

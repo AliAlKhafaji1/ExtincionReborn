@@ -222,13 +222,13 @@ void UERInventoryWidget::BuildInterface()
 
     Header->AddChildToHorizontalBox(
         CreateText(
-            TEXT("EXTINCTION"),
+            TEXT("SURVIVAL"),
             32,
             ERUI::White));
 
     Header->AddChildToHorizontalBox(
         CreateText(
-            TEXT("REBORN"),
+            TEXT("WORLD"),
             32,
             ERUI::Accent))
         ->SetPadding(

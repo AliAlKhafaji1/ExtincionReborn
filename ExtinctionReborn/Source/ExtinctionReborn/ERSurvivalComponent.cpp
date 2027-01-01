@@ -47,7 +47,7 @@ void UERSurvivalComponent::BeginPlay()
     Super::BeginPlay();
 
     UE_LOG(LogTemp, Log,
-        TEXT("Extinction Reborn - Survival System Started"));
+        TEXT("SurvivalWorld - Survival System Started"));
 }
 
 void UERSurvivalComponent::TickComponent(
