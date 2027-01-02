@@ -1,5 +1,6 @@
 
 #include "ERCreature.h"
+#include "ERAquatic.h"
 #include "ERWolfAnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Engine/SkeletalMesh.h"
@@ -529,8 +530,24 @@ void AERCreature::TickSwimming(float Seconds)
     const FVector Offset(Radius * FMath::Sin(Phase), Radius * .64f * FMath::Cos(Phase),
                          Bottom ? 0.f : 54.f * FMath::Sin(.73f * Phase));
     const FVector Here = GetActorLocation();
-    const FVector Desired = ((FlightOrigin + Offset - Here)*2.5f).GetClampedToMaxSize(Move->MaxFlySpeed);
+    FVector Desired = ((FlightOrigin + Offset - Here)*2.5f).GetClampedToMaxSize(Move->MaxFlySpeed);
+    if (CreatureID == TEXT("Tuna") && ActorHasTag(TEXT("ER_Tuna40")))
+    {
+        if(auto* Ecosystem=GetWorld()->GetSubsystem<UERAquaticSubsystem>())
+        {
+            Move->MaxFlySpeed=365.f;
+            Move->RotationRate.Yaw=94.f;
+            Desired=Ecosystem->Guide(this,FlightOrigin,Seconds);
+        }
+    }
     Move->Velocity = FMath::VInterpTo(Move->Velocity, Desired, Seconds, 4.f);
+    // Swimming drives velocity directly, so acceleration-based facing has no heading.
+    if ((ActorHasTag(TEXT("ER_Arapaima48")) || ActorHasTag(TEXT("ER_Tuna40"))) &&
+        Move->Velocity.SizeSquared2D() > 25.f)
+    {
+        const FRotator Heading(0, Move->Velocity.Rotation().Yaw, 0);
+        SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), Heading, Seconds, Move->RotationRate.Yaw));
+    }
     CurrentMovementSpeed = Move->Velocity.Size();
     if (ActiveClip != WalkAnimation)
     {
@@ -538,5 +555,17 @@ void AERCreature::TickSwimming(float Seconds)
         GetMesh()->PlayAnimation(WalkAnimation, true);
     }
     GetMesh()->SetPlayRate(FMath::Clamp(CurrentMovementSpeed / FMath::Max(1.f, WalkSpeed), .45f, 1.75f));
+}
+
+
+bool AERCreature::IsPredatory() const
+{
+    const FName Id=CreatureID;
+    return CreatureType == EERCreatureType::Zombie || Id == TEXT("Velociraptor") || Id == TEXT("TRex") || Id == TEXT("Spinosaurus") ||
+        Id == TEXT("Allosaurus") || Id == TEXT("Carnotaurus") || Id == TEXT("Giganotosaurus") ||
+        Id == TEXT("Utahraptor") || Id == TEXT("DireWolf") || Id == TEXT("SaberToothCat") ||
+        Id == TEXT("Tiger") || Id == TEXT("Leopard") || Id == TEXT("Alligator") ||
+        Id == TEXT("Wolf") || Id == TEXT("PackWolf") || Id == TEXT("Lion") || Id == TEXT("Lioness") ||
+        Id == TEXT("Crocodile") || Id == TEXT("Barghest") || Id == TEXT("MountainDragon") || Id == TEXT("Griffon");
 }
 

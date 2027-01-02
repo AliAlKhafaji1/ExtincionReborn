@@ -1,3 +1,5 @@
+#include "Components/PointLightComponent.h"
+#include "TimerManager.h"
 #include "ERInventoryComponent.h"
 #include "GameFramework/Actor.h"
 #include "Engine/World.h"
@@ -39,7 +41,50 @@ static AStaticMeshActor* SpawnStation(AActor* Owner,UStaticMesh* Model,const FVe
     Part->SetMobility(EComponentMobility::Movable);
     if (!Part->SetStaticMesh(Model)) { A->Destroy(); return nullptr; }
     Part->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+    if (Model->GetFName()==TEXT("SM_Campfire"))
+    {
+        auto* Light=NewObject<UPointLightComponent>(A);
+        Light->SetupAttachment(Part);
+        Light->SetMobility(EComponentMobility::Movable);
+        Light->SetCastShadows(false);
+        Light->SetLightColor(FLinearColor(1.f,.31f,.065f));
+        Light->SetAttenuationRadius(480.f);
+        Light->SetWorldLocation(Part->Bounds.Origin+FVector(0,0,45));
+        Light->SetIntensity(950.f);
+        Light->RegisterComponent();
+        FTimerHandle Flicker;
+        A->GetWorldTimerManager().SetTimer(Flicker,FTimerDelegate::CreateWeakLambda(Light,[Light](){
+            const float T=Light->GetWorld()->GetTimeSeconds();
+            Light->SetIntensity(950.f+190.f*FMath::PerlinNoise1D(T*6.f)+85.f*FMath::Sin(T*11.f));
+        }),.05f,true);
+    }
     return A;
+}
+
+static UStaticMesh* StationModel(FName Id)
+{
+    const FString Name=TEXT("SM_")+Id.ToString();
+    const FString Path=TEXT("/Game/ExtinctionReborn/Equipment/")+Name;
+    auto* Mesh=FPackageName::DoesPackageExist(Path)?LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+Name)):nullptr;
+    return Mesh && Mesh->GetBodySetup() && Mesh->GetBodySetup()->AggGeom.GetElementCount()>0 ? Mesh : nullptr;
+}
+
+bool UERInventoryComponent::StageStations(const TMap<FName,FTransform>& Poses,TMap<FName,TWeakObjectPtr<AActor>>& Pending)
+{
+    if (!Pending.IsEmpty() || !GetOwner() || !GetWorld()) return false;
+    for (const auto& Pair:Poses)
+    {
+        auto* Model=StationModel(Pair.Key);
+        auto* Actor=Model?SpawnStation(GetOwner(),Model,Pair.Value.GetLocation(),FRotator(0,Pair.Value.Rotator().Yaw,0)):nullptr;
+        if (!Actor)
+        {
+            for (auto& Temp:Pending) if (Temp.Value.IsValid()) Temp.Value->Destroy();
+            Pending.Reset();
+            return false;
+        }
+        Pending.Add(Pair.Key,Actor);
+    }
+    return true;
 }
 
 bool UERInventoryComponent::StageChests(TArray<FERPlacedChest>& Records)
@@ -125,17 +170,21 @@ void AERCharacter::DeployStation()
         Bag->Deployed.Remove(Id);
         return Notify(TEXT("Station packed."));
     }
-    const FString Package=TEXT("/Game/ExtinctionReborn/Equipment/SM_")+Id.ToString();
-    UStaticMesh* StationMesh=FPackageName::DoesPackageExist(Package) ?
-        LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".SM_")+Id.ToString())) : nullptr;
-    if (!StationMesh || !StationMesh->GetBodySetup() || StationMesh->GetBodySetup()->AggGeom.GetElementCount()==0) return Notify(TEXT("Station model or collision unavailable."));
+    UStaticMesh* StationMesh=StationModel(Id);
+    if (!StationMesh) return Notify(TEXT("Station model or collision unavailable."));
     const FRotator Facing(0,GetControlRotation().Yaw,0);
-    const FRotator Rotation(0,Facing.Yaw-(Id==TEXT("StorageChest") ? 90.f : 0.f),0);
+    const FRotator Rotation(0,Facing.Yaw-(Id==TEXT("StorageChest") ? 90.f : (Id=="Workbench" || Id=="RepairStation") ? -90.f : Id==TEXT("CookStation") ? 180.f : 0.f),0);
     const FVector Point=GetActorLocation()+Facing.Vector()*220.f;
     FHitResult Floor;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(ERStation),false,this);
-    if (!GetWorld()->LineTraceSingleByChannel(Floor,Point+FVector(0,0,60),Point-FVector(0,0,240),
-        ECC_Visibility,Params) || Floor.ImpactNormal.Z<.99f || (Cast<AStaticMeshActor>(Floor.GetActor()) && Floor.GetActor()->GetOwner()==this))
+    // A zero-width ray can miss exactly on a heightfield triangle edge.
+    auto FindSupport=[&](FHitResult& Out,const FVector& From,const FVector& To)
+    {
+        if (GetWorld()->LineTraceSingleByChannel(Out,From,To,ECC_Visibility,Params)) return true;
+        return GetWorld()->SweepSingleByChannel(Out,From,To,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(1.f),Params) && !Out.bStartPenetrating;
+    };
+    if (!FindSupport(Floor,Point+FVector(0,0,60),Point-FVector(0,0,240)) || Floor.ImpactNormal.Z<.99f || (Cast<AStaticMeshActor>(Floor.GetActor()) && Floor.GetActor()->GetOwner()==this))
         return Notify(TEXT("Find level ground."));
     const auto Bounds=StationMesh->GetBounds();
     const FVector Extent=Bounds.BoxExtent;
@@ -149,7 +198,7 @@ void AERCharacter::DeployStation()
         {
             const FVector Foot=Floor.ImpactPoint+Rotation.RotateVector(FVector(X*Extent.X*.93,Y*Extent.Y*.93,0));
             FHitResult Support;
-            if (!GetWorld()->LineTraceSingleByChannel(Support,Foot+FVector(0,0,6),Foot-FVector(0,0,6),ECC_Visibility,Params)
+            if (!FindSupport(Support,Foot+FVector(0,0,6),Foot-FVector(0,0,6))
                 || FMath::Abs(Support.ImpactPoint.Z-Floor.ImpactPoint.Z)>2.0 || Support.ImpactNormal.Z<.99)
                 return Notify(TEXT("All corners need solid ground."));
         }
@@ -177,18 +226,18 @@ void AERCharacter::DeployStation()
 bool FERInventoryItem::IsTool(FName Id)
 {
     static const TSet<FName> Tools={TEXT("StoneAxe"),TEXT("StonePickaxe"),TEXT("MetalAxe"),TEXT("MetalPickaxe"),
-        TEXT("Shovel"),TEXT("BuildingHammer"),TEXT("FishingRod"),TEXT("Flashlight"),TEXT("Binoculars")};
+        TEXT("Shovel"),TEXT("BuildingHammer"),TEXT("FishingRod"),TEXT("FishingNet"),TEXT("FishingMagnet"),TEXT("Flashlight"),TEXT("Binoculars")};
     return Tools.Contains(Id);
 }
 
 int32 FERInventoryItem::Grams(FName Id)
 {
     static const TMap<FName,int32> Mass={
-        {TEXT("Wood"),250},{TEXT("Stone"),300},{TEXT("Fiber"),15},{TEXT("Water"),500},
+        {TEXT("Wood"),100},{TEXT("Stone"),300},{TEXT("Fiber"),15},{TEXT("Water"),500},
         {TEXT("Metal"),350},{TEXT("Iron"),350},{TEXT("Silver"),400},{TEXT("Gold"),500},
         {TEXT("Clay"),260},{TEXT("Sand"),200},{TEXT("Berries"),20},{TEXT("Wool"),50},
         {TEXT("WovenPack"),800},{TEXT("ExpeditionPack"),1300},{TEXT("WoodenPlank"),1000},
-        {TEXT("DiveTank"),7500},{TEXT("Campfire"),2400},{TEXT("Workbench"),5000},{TEXT("Furnace"),6000}};
+        {TEXT("FishingNet"),950},{TEXT("FishingMagnet"),2100},{TEXT("DiveTank"),7500},{TEXT("Campfire"),2400},{TEXT("Workbench"),5000},{TEXT("Furnace"),6000}};
     if (const int32* G=Mass.Find(Id)) return *G;
     return IsTool(Id) ? 1500 : 150;
 }
@@ -247,7 +296,7 @@ FName UERInventoryComponent::CategoryOf(FName Id)
 {
     if (FERInventoryItem::IsTool(Id)) return TEXT("Tools");
     if (!WearSlot(Id).IsNone()) return TEXT("Gear");
-    if (Id==TEXT("Water") || Id==TEXT("Berries") || Id==TEXT("Fish") || Id==TEXT("CookedFish")) return TEXT("Food");
+    if (Id==TEXT("Water") || Id==TEXT("Berries") || Id==TEXT("Fish") || Id==TEXT("CookedFish") || Id=="RawMeat" || Id=="CookedMeat") return TEXT("Food");
     if (Id==TEXT("Workbench") || Id==TEXT("Furnace") || Id==TEXT("CookStation") ||
         Id==TEXT("Campfire") || Id==TEXT("RepairStation") || Id==TEXT("StorageChest")) return TEXT("Stations");
     return TEXT("Materials");
@@ -283,6 +332,12 @@ bool UERInventoryComponent::WearTool(FName Expected,int32 Loss)
     const int32 I=SelectedToolSlot();
     if (I==INDEX_NONE || Loss<=0 || InventorySlots[I].ItemID!=Expected || InventorySlots[I].Durability<=0) return false;
     InventorySlots[I].Durability=FMath::Max(0,InventorySlots[I].Durability-Loss);
+    if (!InventorySlots[I].Durability)
+    {
+        InventorySlots[I]=FERInventoryItem();
+        ClearHotbarSlot(ActiveHotbarIndex);
+        RefreshHotbar();
+    }
     return true;
 }
 

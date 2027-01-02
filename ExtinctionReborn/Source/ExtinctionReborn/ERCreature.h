@@ -160,6 +160,7 @@ public:
     void WakeUp();
 
     void RestoreHealth(float Amount);
+    bool IsPredatory() const;
 
     bool IsAlive() const;
 

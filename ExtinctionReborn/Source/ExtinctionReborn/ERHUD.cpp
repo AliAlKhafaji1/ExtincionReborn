@@ -1,5 +1,8 @@
 
 #include "ERHUD.h"
+#include "EROcean.h"
+#include "GameFramework/PhysicsVolume.h"
+#include "ERItemIconLibrary.h"
 #include "ERCharacter.h"
 #include "ERSurvivalComponent.h"
 #include "ERInventoryComponent.h"
@@ -56,60 +59,7 @@ void AERHUD::BeginPlay()
 
 void AERHUD::LoadItemIcons()
 {
-    const TArray<FString> ItemNames =
-    {
-        TEXT("Wood"),
-        TEXT("Stone"),
-        TEXT("Fiber"),
-        TEXT("Berries"),
-        TEXT("Water"),
-        TEXT("Metal")
-    };
-
-    for (const FString& ItemName : ItemNames)
-    {
-        const FName ItemID(*ItemName);
-
-        const FString AssetName =
-            TEXT("T_Icon_") + ItemName;
-
-        const FString BasePath =
-            TEXT("/Game/ExtinctionReborn/UI/Icons/Resources/");
-
-        const FString AssetPath =
-            BasePath +
-            AssetName +
-            TEXT(".") +
-            AssetName;
-
-        UTexture2D* Icon =
-            LoadObject<UTexture2D>(
-                nullptr,
-                *AssetPath
-            );
-
-        if (!Icon)
-        {
-            const FString AlternateName =
-                AssetName + TEXT("_png");
-
-            const FString AlternatePath =
-                BasePath +
-                AlternateName +
-                TEXT(".") +
-                AlternateName;
-
-            Icon = LoadObject<UTexture2D>(
-                nullptr,
-                *AlternatePath
-            );
-        }
-
-        if (Icon)
-        {
-            ItemIcons.Add(ItemID, Icon);
-        }
-    }
+    UERItemIconLibrary::LoadAllIcons(ItemIcons);
 }
 
 UTexture2D* AERHUD::GetItemIcon(
@@ -153,6 +103,15 @@ void AERHUD::DrawHUD()
     UERSurvivalComponent* Survival=Pawn->FindComponentByClass<UERSurvivalComponent>();
     const bool InMenu=Inventory && Inventory->IsInventoryOpen();
     if (InMenu) return;
+    const APhysicsVolume* Water = Pawn->GetPhysicsVolume();
+    if (Water && Water->bWaterVolume && Water->ActorHasTag(TEXT("ER_Coast16")))
+    {
+        const bool Fresh = EROcean::IsFreshwater(Pawn->GetActorLocation());
+        DrawRect(FLinearColor(.01f,.025f,.04f,.78f),18.f,Canvas->ClipY-201.f,177.f,22.f);
+        DrawText(Fresh ? TEXT("FRESH WATER") : TEXT("SALT WATER"),
+            Fresh ? FLinearColor(.28f,1.f,.8f) : FLinearColor(.45f,.77f,1.f),
+            24.f,Canvas->ClipY-198.f,GEngine->GetSmallFont(),1.f);
+    }
     if (Survival && (Survival->bUnderwater || Survival->AirSeconds<45.f))
     {
         const float Top=Canvas->ClipY-172.f;
@@ -408,9 +367,17 @@ void AERHUD::DrawQuickAccess()
                 );
             }
 
-            const FString QuantityText = Item.IsGatheringTool() ?
-                FString::Printf(TEXT("%d%%"), Item.Durability) :
-                FString::Printf(
+            if (Item.IsGatheringTool())
+            {
+                const float Fraction=FMath::Clamp(Item.WearPercent64()*.01f,0.f,1.f);
+                const float Width=SlotSize-12*UIScale;
+                const float Left=X+6*UIScale, Top=Y+SlotSize-9*UIScale;
+                DrawRect(FLinearColor::Black,Left-UIScale,Top-UIScale,Width+2*UIScale,6*UIScale);
+                DrawRect(FERInventoryItem::WearTint64(Fraction),Left,Top,Width*Fraction,4*UIScale);
+            }
+            else
+            {
+                const FString QuantityText =                FString::Printf(
                     TEXT("x%d"),
                     Item.Quantity
                 );
@@ -434,6 +401,7 @@ void AERHUD::DrawQuickAccess()
                 GEngine->GetSmallFont(),
                 UIScale
             );
+            }
         }
 
         DrawText(
@@ -507,11 +475,9 @@ void AERHUD::DrawInteractionPanel()
     const float Width = 330.0f * S;
     const float Height = 126.0f * S;
 
-    const float X =
-        (Canvas->ClipX - Width) * 0.5f;
-
-    const float Y =
-        Canvas->ClipY * 0.5f + 36.0f * S;
+    // Keep the tool path and aiming reticle unobstructed.
+    const float X = 32.f * S;
+    const float Y = 68.f * S;
 
     // PANEL BORDER
 
@@ -675,7 +641,9 @@ void AERHUD::DrawInteractionPanel()
     );
 
     DrawText(
-        TEXT("GATHER RESOURCE"),
+        Resource->ResourceType==ERResourceType::Fish?TEXT("ROD / NET / MAGNET"):
+        Resource->LooseStone?TEXT("PICK UP STONE"):Resource->NeedsPickaxe()?TEXT("MINE WITH PICKAXE"):
+        Resource->NeedsAxe()?TEXT("CHOP WITH AXE"):Resource->LooseWood?TEXT("PICK UP WOOD"):TEXT("GATHER RESOURCE"),
         FLinearColor::White,
         X + 48.0f * S,
         Y + 97.0f * S,

@@ -24,7 +24,7 @@ public:
         const FString& NewItemName,
         int32 NewQuantity,
         UTexture2D* NewIcon,
-        bool bNewHotbarSlot = false
+        bool bNewHotbarSlot = false, int32 NewWear = -1
     );
 
     void SetSelected(bool bNewSelected);
@@ -88,6 +88,7 @@ private:
     FString ItemName;
 
     int32 ItemQuantity = 0;
+    int32 WearValue = -1;
 
     bool bHovered = false;
     bool bSelected = false;

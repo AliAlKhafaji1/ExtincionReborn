@@ -23,10 +23,10 @@
 namespace ERDetailsUI
 {
     const FLinearColor Panel(
-        0.055f, 0.075f, 0.09f, 1.0f);
+        0.018f, 0.036f, 0.043f, 1.0f);
 
     const FLinearColor Accent(
-        1.0f, 0.38f, 0.08f, 1.0f);
+        0.93f, 0.58f, 0.21f, 1.0f);
 
     const FLinearColor White(
         0.92f, 0.95f, 0.98f, 1.0f);
@@ -256,7 +256,7 @@ void UERItemDetailsWidget::ShowEmptyDetails(
     if (IconSize) IconSize->SetVisibility(ESlateVisibility::Collapsed);
     if (DetailHeading) DetailHeading->SetText(FText::FromString(TEXT("ITEM DETAILS")));
     if (auto* Player=Cast<AERCharacter>(GetOwningPlayerPawn()))
-        if (Player->EquipmentView) Player->EquipmentView->HideInspection();
+        if (Player->EquipmentView) Player->EquipmentView->HideItemInspection();
     if (ItemImage)
     {
         ItemImage->SetToolTip(nullptr);
@@ -311,7 +311,7 @@ void UERItemDetailsWidget::RefreshItemDetails()
                 CurrentItem.ItemID)));
 
     QuantityText->SetText(FText::FromString(CurrentItem.IsGatheringTool()
-        ? FString::Printf(TEXT("%d%% | R: %d %s + 1 Fiber | %.2f kg"), CurrentItem.Durability,InventoryComponent->HasItem(TEXT("RepairStation"))?1:2, (CurrentItem.ItemID==TEXT("StoneAxe") || CurrentItem.ItemID==TEXT("StonePickaxe"))?TEXT("Stone"):TEXT("Metal"),FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)
+        ? FString::Printf(TEXT("R: %d %s + 1 Fiber | %.2f kg"), InventoryComponent->RepairCost(), *InventoryComponent->RepairMaterial(CurrentItem.ItemID).ToString(),FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)
         : FString::Printf(TEXT("Quantity: %d / %d | %.2f kg"), CurrentItem.Quantity, CurrentItem.MaxStack,CurrentItem.Quantity*FERInventoryItem::Grams(CurrentItem.ItemID)/1000.f)));
 
     DescriptionText->SetText(

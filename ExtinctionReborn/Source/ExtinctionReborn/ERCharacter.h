@@ -24,6 +24,11 @@ public:
     AERCharacter();
     UPROPERTY(VisibleAnywhere) TObjectPtr<class UEREquipmentView> EquipmentView;
     FERProgression Progression;
+    UPROPERTY() FIntVector Training63 = FIntVector::ZeroValue;
+    UPROPERTY() FString Tribe63;
+    UPROPERTY() FVector Camp63 = FVector::ZeroVector;
+    UPROPERTY() bool bCamp63 = false;
+
     void OfferWater();
     void OfferBerries();
     void OfferCare(FName Item);
@@ -34,6 +39,7 @@ public:
 
     virtual void Tick(float DeltaTime) override;
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
+    UPROPERTY(Transient) TObjectPtr<class UMaterialInterface> WaterOptics;
     float SubmersionBlend=0.f;
 
     UPROPERTY(VisibleAnywhere, Category = "ER|Survival")
@@ -43,6 +49,7 @@ public:
     TObjectPtr<UERInventoryComponent> InventoryComponent;
 
     AERResourceNode* GetFocusedResource() const;
+    bool IsInventoryOpen() const;
 
 protected:
 
@@ -76,6 +83,7 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "ER|Camera")
     float MouseSensitivity = 1.0f;
+    friend class USWSession;
 
     UPROPERTY(EditAnywhere, Category = "ER|Interaction")
     float InteractionDistance = 350.0f;
@@ -87,6 +95,20 @@ private:
     void UpdateFieldEquipment(float Delta);
     void PickupStack();
     void CheckFieldEquipment();
+    UPROPERTY(Transient)
+    TObjectPtr<class AStaticMeshActor> FoundationPreview;
+    void ToggleFoundation();
+    void CancelFoundation();
+    void ConfirmFoundation();
+    void UpdateFoundation();
+    FVector FoundationAim() const;
+    bool FoundationSite(FVector Aim,FVector& Result) const;
+    bool PlaceFoundation(FVector Aim);
+    void TestFoundation();
+    void BuildCabin();
+    void GrowFood();
+    void RecordCamp(class UERPlayerSave* Data);
+    void RestoreCamp(class UERPlayerSave* Data);
 
     UPROPERTY()
     TObjectPtr<UERInventoryWidget> InventoryWidget;
@@ -116,12 +138,22 @@ private:
     void OpenInventory();
     void CloseInventory();
 
-    bool IsInventoryOpen() const;
 
     void AddTestItems();
 
     void UpdateInteraction();
     void Interact();
+    void PrimaryStrike();
+    void AlternateStrike();
+    void StrikeTool(bool Side);
+    void GatherNode(AERResourceNode* Resource, bool Animate, const FHitResult* Contact=nullptr);
+    void HarvestBurst(FName Id,const FHitResult& Contact);
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> HarvestMeshes;
+    float StancePhase=0.f;
+    void UpdateStanceView(float Delta);
+    virtual void OnStartCrouch(float Adjust,float Scaled) override;
+    virtual void OnEndCrouch(float Adjust,float Scaled) override;
+    double NextStrikeTime=0;
     void RepairTool();
     void DeployStation();
     void TogglePack();
@@ -129,7 +161,7 @@ private:
     void ToggleGear(FName Gear);
     void ClearInteraction();
 
-    AERResourceNode* FindResource() const;
+    AERResourceNode* FindResource(FHitResult* Contact=nullptr) const;
 
     void UseHotbarSlot(int32 Index);
 

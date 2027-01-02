@@ -26,7 +26,7 @@ namespace ERHotbarUI
         0.40f, 0.48f, 0.55f, 1.0f);
 
     const FLinearColor Accent(
-        1.0f, 0.38f, 0.08f, 1.0f);
+        1.f, 0.54f, 0.075f, 1.0f);
 }
 
 // Initialization
@@ -190,10 +190,10 @@ void UERHotbarWidget::RefreshHotbar()
         ItemWidget->InitializeSlot(
             InventoryOwner.Get(),
             Index,
-            CurrentItem.IsGatheringTool()?FString::Printf(TEXT("%s %d%%"),*CurrentItem.ItemName,CurrentItem.Durability):CurrentItem.ItemName,
+            CurrentItem.ItemName,
             CurrentItem.Quantity,
             GetItemIcon(CurrentItem.ItemID),
-            true);
+            true,CurrentItem.WearPercent64());
 
         const bool bIsSelected =
             InventoryComponent &&

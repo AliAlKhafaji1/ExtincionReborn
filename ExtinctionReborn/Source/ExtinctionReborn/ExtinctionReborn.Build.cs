@@ -6,6 +6,7 @@ public class ExtinctionReborn : ModuleRules
     public ExtinctionReborn(ReadOnlyTargetRules Target)
         : base(Target)
     {
+        PublicIncludePaths.Add(ModuleDirectory);
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
         PublicDependencyModuleNames.AddRange(
@@ -17,6 +18,7 @@ public class ExtinctionReborn : ModuleRules
                 "InputCore",
                 "EnhancedInput",
                 "UMG",
+                "ImageCore",
                 "Slate",
                 "SlateCore",
                 "AIModule",

@@ -2,6 +2,9 @@
 #include "../ERSurvivalComponent.h"
 #include "../ERCraftingComponent.h"
 #include "../ERPlayerSave.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/AutomationTest.h"
 #include "Kismet/GameplayStatics.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -57,7 +60,13 @@ bool FERChapterOneTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERQueueTest,"ExtinctionReborn.Inventory.Processing",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FERQueueTest::RunTest(const FString& Parameters)
 {
-    auto* B=NewObject<UERInventoryComponent>();
+    UWorld* TestWorld=UWorld::CreateWorld(EWorldType::Game,false);
+    if(!TestWorld)return false;
+    ON_SCOPE_EXIT {TestWorld->DestroyWorld(false);};
+    auto* Owner=TestWorld->SpawnActor<AActor>();
+    auto* Campfire=TestWorld->SpawnActor<AActor>();
+    if(!Owner||!Campfire)return false;
+    auto* B=NewObject<UERInventoryComponent>(Owner);
     B->InventorySlots.SetNum(30); B->HotbarSlots.Init(NAME_None,10);
     auto* C=NewObject<UERCraftingComponent>();
     auto Give=[&](FName Id,int32 N){B->AddItem(Id,Id.ToString(),N);};
@@ -89,9 +98,21 @@ bool FERQueueTest::RunTest(const FString& Parameters)
     B->RemoveItem(TEXT("Coal"),2);
     C->Advance(4,B);
     TestEqual(TEXT("no partial loss"),B->GetItemCount(TEXT("Iron")),4);
+    TestEqual(TEXT("fuel pause keeps whole duration"),C->RemainingSeconds,3.f);
+    TestTrue(TEXT("fuel pause reason"),C->Describe(TEXT("Metal"),B).Contains(TEXT("PAUSED: NOT ENOUGH MATERIALS")));
     Give(TEXT("Coal"),2);
     C->Advance(1,B);
+    TestEqual(TEXT("not instant after fuel restored"),B->GetItemCount(TEXT("Metal")),1);
+    TestEqual(TEXT("remaining after one second"),C->RemainingSeconds,2.f);
+    B->RemoveItem(TEXT("Furnace"),1);
+    C->Advance(10,B);
+    TestEqual(TEXT("station pause"),C->RemainingSeconds,2.f);
+    TestTrue(TEXT("station pause reason"),C->Describe(TEXT("Metal"),B).Contains(TEXT("PAUSED: REQUIRES FURNACE")));
+    Give(TEXT("Furnace"),1);
+    C->Advance(2,B);
     TestEqual(TEXT("two"),B->GetItemCount(TEXT("Metal")),2);
+    TestEqual(TEXT("exact remaining fuel"),B->GetItemCount(TEXT("Coal")),1);
+    TestTrue(TEXT("queue empty"),C->Jobs.IsEmpty());
     C->Enqueue(TEXT("Metal"),1,B); C->CancelJobs(); C->Advance(8,B);
     TestEqual(TEXT("cancel"),B->GetItemCount(TEXT("Iron")),2);
     Give(TEXT("StorageChest"),1);
@@ -103,7 +124,13 @@ bool FERQueueTest::RunTest(const FString& Parameters)
         B->ClearInventory();
         if (!R.Station.IsNone()) Give(R.Station,1);
         for (const auto& In:R.Ingredients) Give(In.ItemID,In.Quantity);
+        if(R.RecipeID=="CookedMeat")
+        {
+            TestFalse(TEXT("Packed campfire cannot cook meat"),C->CanCraft(R.RecipeID,B));
+            B->Deployed.Add("Campfire",Campfire);
+        }
         TestTrue(*R.OutputItemName,C->CraftItem(R.RecipeID,B));
+        B->Deployed.Remove("Campfire");
         TestEqual(TEXT("recipe output"),B->GetItemCount(R.OutputItemID),R.OutputQuantity);
     }
     return true;

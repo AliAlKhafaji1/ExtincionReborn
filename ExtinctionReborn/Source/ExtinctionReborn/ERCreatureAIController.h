@@ -5,6 +5,7 @@
 #include "AIController.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "TimerManager.h"
+#include "Subsystems/WorldSubsystem.h"
 #include "ERCreatureAIController.generated.h"
 
 class AERCreature;
@@ -70,6 +71,9 @@ private:
     UPROPERTY()
     TObjectPtr<AERCreature> ControlledCreature;
 
+    FTimerHandle RangeTimer;
+    int32 RangeBand = -1;
+    void UpdateWildlifeRange();
     FTimerHandle SenseTimer;
     bool bReacting = false;
     double NextHit = 0.;
@@ -98,3 +102,29 @@ private:
 
     void FinishRest();
 };
+
+UCLASS()
+class UERPlacedWildlifeSubsystem : public UTickableWorldSubsystem
+{
+    GENERATED_BODY()
+    struct FDetail
+    {
+        int32 Band=-1;
+        float Detour=0,Original=0,Until=0,Food=0,Water=0,Offset=0,YawOffset=0,Blocked=0;
+        FVector Goal=FVector::ZeroVector,Home=FVector::ZeroVector;
+        FName Task,Clip;
+        TWeakObjectPtr<USkeletalMeshComponent> Target;
+        TWeakObjectPtr<UAnimationAsset> Idle;
+        bool Moving=false;
+    };
+    UPROPERTY(Transient) TMap<FString,TObjectPtr<class UAnimSequence>> Animations;
+    void Simulate(float Dt,bool Decide);
+    TWeakObjectPtr<AActor> River;
+    TMap<TWeakObjectPtr<USkeletalMeshComponent>,FDetail> Details;
+    float Wait=0;
+public:
+    bool DoesSupportWorldType(EWorldType::Type T) const override { return T==EWorldType::Game || T==EWorldType::PIE; }
+    TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UERPlacedWildlifeSubsystem,STATGROUP_Tickables); }
+    void Tick(float Delta) override;
+};
+

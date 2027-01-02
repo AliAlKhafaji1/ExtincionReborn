@@ -29,7 +29,8 @@ enum class ERResourceType : uint8
     Leather,
     Wool,
     Bone,
-    Fish
+    Fish,
+    Diamond
 };
 
 UCLASS()
@@ -41,6 +42,7 @@ class EXTINCTIONREBORN_API AERResourceNode
 public:
 
     AERResourceNode();
+    double NextSalvageTime = 0.;
 
     UPROPERTY(VisibleAnywhere, Category = "ER|Resource")
     TObjectPtr<UStaticMeshComponent> ResourceMesh;
@@ -52,6 +54,13 @@ public:
     UPROPERTY(EditAnywhere, Category = "ER|Resource",
         meta = (ClampMin = "1"))
     int32 MaxResources = 100;
+    UPROPERTY(EditAnywhere, Category = "ER|Resource")
+    bool LooseWood=false;
+    UPROPERTY(EditAnywhere, Category = "ER|Resource")
+    bool LooseStone=false;
+    bool IsLoose() const { return LooseWood || LooseStone; }
+    bool NeedsPickaxe() const { return (ResourceType==ERResourceType::Stone && !LooseStone) || (ResourceType>=ERResourceType::Coal && ResourceType<=ERResourceType::RareMineral) || ResourceType==ERResourceType::Diamond; }
+    bool NeedsAxe() const { return ResourceType==ERResourceType::Wood && !LooseWood; }
 
     UPROPERTY(VisibleAnywhere, Category = "ER|Resource")
     int32 RemainingResources = 100;
@@ -94,6 +103,13 @@ protected:
 
 private:
 
+    UPROPERTY(Transient) TObjectPtr<class UStaticMesh> FullMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Falling;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Pieces;
+    FTimerHandle FallTimer;
+    void ShowDamage(FVector Away);
+    void ResetDamage();
+    friend class USWSession;
     FTimerHandle RespawnTimer;
 
     void DepleteResource();
