@@ -2,6 +2,9 @@
 #include "../ERSurvivalComponent.h"
 #include "../ERCraftingComponent.h"
 #include "../ERPlayerSave.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/AutomationTest.h"
 #include "Kismet/GameplayStatics.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -57,7 +60,13 @@ bool FERChapterOneTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FERQueueTest,"ExtinctionReborn.Inventory.Processing",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FERQueueTest::RunTest(const FString& Parameters)
 {
-    auto* B=NewObject<UERInventoryComponent>();
+    UWorld* TestWorld=UWorld::CreateWorld(EWorldType::Game,false);
+    if(!TestWorld)return false;
+    ON_SCOPE_EXIT {TestWorld->DestroyWorld(false);};
+    auto* Owner=TestWorld->SpawnActor<AActor>();
+    auto* Campfire=TestWorld->SpawnActor<AActor>();
+    if(!Owner||!Campfire)return false;
+    auto* B=NewObject<UERInventoryComponent>(Owner);
     B->InventorySlots.SetNum(30); B->HotbarSlots.Init(NAME_None,10);
     auto* C=NewObject<UERCraftingComponent>();
     auto Give=[&](FName Id,int32 N){B->AddItem(Id,Id.ToString(),N);};
@@ -115,7 +124,13 @@ bool FERQueueTest::RunTest(const FString& Parameters)
         B->ClearInventory();
         if (!R.Station.IsNone()) Give(R.Station,1);
         for (const auto& In:R.Ingredients) Give(In.ItemID,In.Quantity);
+        if(R.RecipeID=="CookedMeat")
+        {
+            TestFalse(TEXT("Packed campfire cannot cook meat"),C->CanCraft(R.RecipeID,B));
+            B->Deployed.Add("Campfire",Campfire);
+        }
         TestTrue(*R.OutputItemName,C->CraftItem(R.RecipeID,B));
+        B->Deployed.Remove("Campfire");
         TestEqual(TEXT("recipe output"),B->GetItemCount(R.OutputItemID),R.OutputQuantity);
     }
     return true;
