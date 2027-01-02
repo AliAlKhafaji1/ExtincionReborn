@@ -66,6 +66,18 @@ void AERVolcanicVent::PostUnregisterAllComponents()
 {
     FTSTicker::GetCoreTicker().RemoveTicker(EditorTicker);
     EditorTicker.Reset();
+    if(PreviewAsh)
+    {
+        if(Ash) Ash->SetIsTemporarilyHiddenInEditor(false);
+        PreviewAsh->DestroyComponent();
+        PreviewAsh=nullptr;
+    }
+    if(PreviewCinders)
+    {
+        if(Cinders) Cinders->SetIsTemporarilyHiddenInEditor(false);
+        PreviewCinders->DestroyComponent();
+        PreviewCinders=nullptr;
+    }
     Super::PostUnregisterAllComponents();
 }
 #endif
@@ -114,10 +126,46 @@ void AERVolcanicVent::UpdatePlume(FVector Eye,double Pulse)
         Glow->SetLightColor(Bolt?FLinearColor(.62,.75,1.):FLinearColor(1.,.135,.018));
         Glow->SetIntensity(float(12000.+Pulse*(180000.+32000.*sin(Seconds*11.))+(Bolt?290000.:0.)));
     }
-    for(auto* C:{Ash.Get(),Cinders.Get()})
+    auto* PlumeAsh=Ash.Get();
+    auto* PlumeCinders=Cinders.Get();
+#if WITH_EDITOR
+    if(GetWorld()->WorldType==EWorldType::Editor)
+    {
+        // ISM batch writes call Modify(). Keep the moving instance buffers outside
+        // the actor package, even when the map contains previously saved frames.
+        auto Preview=[this](UInstancedStaticMeshComponent* Source,
+                            TObjectPtr<UInstancedStaticMeshComponent>& Buffer)
+        {
+            if(!Buffer)
+            {
+                Buffer=NewObject<UInstancedStaticMeshComponent>(GetTransientPackage(),NAME_None,
+                    RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
+                Buffer->SetMobility(EComponentMobility::Movable);
+                Buffer->SetCanEverAffectNavigation(false);
+                Buffer->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Buffer->SetGenerateOverlapEvents(false);
+                Buffer->SetCastShadow(false);
+                Buffer->SetReceivesDecals(false);
+                Source->SetIsTemporarilyHiddenInEditor(true);
+            }
+            if(Buffer->GetStaticMesh()!=Source->GetStaticMesh())
+                Buffer->SetStaticMesh(Source->GetStaticMesh());
+            for(int32 Slot=0;Slot<Source->GetNumMaterials();++Slot)
+                if(Buffer->GetMaterial(Slot)!=Source->GetMaterial(Slot))
+                    Buffer->SetMaterial(Slot,Source->GetMaterial(Slot));
+            Buffer->SetWorldTransform(Source->GetComponentTransform());
+            Buffer->SetVisibility(Source->GetVisibleFlag() && !IsHiddenEd());
+            if(!Buffer->IsRegistered()) Buffer->RegisterComponentWithWorld(GetWorld());
+            return Buffer.Get();
+        };
+        PlumeAsh=Preview(Ash.Get(),PreviewAsh);
+        PlumeCinders=Preview(Cinders.Get(),PreviewCinders);
+    }
+#endif
+    for(auto* C:{PlumeAsh,PlumeCinders})
     {
         if(!C->GetStaticMesh()) continue;
-        const bool Smoke=C==Ash.Get(); if(Deep && !Smoke){if(C->GetInstanceCount()) C->ClearInstances(); continue;}
+        const bool Smoke=C==PlumeAsh; if(Deep && !Smoke){if(C->GetInstanceCount()) C->ClearInstances(); continue;}
         const int Count=Smoke?64:38;
         TArray<FTransform> Batch;
         Batch.Reserve(Count+(Smoke?0:Jets*Samples+26));

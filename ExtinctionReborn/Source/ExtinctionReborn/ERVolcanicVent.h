@@ -25,6 +25,11 @@ private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<class UInstancedStaticMeshComponent> Ash;
     UPROPERTY(VisibleAnywhere) TObjectPtr<class UInstancedStaticMeshComponent> Cinders;
     UPROPERTY(VisibleAnywhere) TObjectPtr<class UPointLightComponent> Glow;
+#if WITH_EDITORONLY_DATA
+    // The animation must never edit serialized World Partition instances.
+    UPROPERTY(Transient, DuplicateTransient) TObjectPtr<UInstancedStaticMeshComponent> PreviewAsh;
+    UPROPERTY(Transient, DuplicateTransient) TObjectPtr<UInstancedStaticMeshComponent> PreviewCinders;
+#endif
     double Seconds=0;
     double Timer=0;
     int32 LastBomb=-1;
